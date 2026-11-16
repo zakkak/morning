@@ -51,7 +51,7 @@ Skill names below are agent-neutral. Invoke them with your agent's syntax (see a
    - Select the feature first. The git extension isn't installed, and
      `.specify/feature.json` is git-ignored per checkout, so in a fresh clone run the
      scripts with `SPECIFY_FEATURE_DIRECTORY=specs/NNN-name` (it is then persisted to
-     `feature.json`). Otherwise they fail with "Feature directory not found".
+     `feature.json`). Otherwise they fail with "Failed to resolve feature paths".
 6. **Gate:** the maintainer approves the plan.
 7. `speckit-tasks`, then `speckit-analyze`.
 8. Implement: `speckit-implement`, on the branch named after the spec directory (for
