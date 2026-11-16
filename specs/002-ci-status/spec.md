@@ -17,6 +17,15 @@ This is generalised to a `ci-status` section type that works for any configured
 repository (ADR-0008). Its scope rules are in ADR-0005. The reference configuration is the
 graalvm/mandrel section in `examples/zakkak.yaml`.
 
+## Clarifications
+
+### Session 2026-11-16
+
+- Q: Should known-issue status come only from issue state, assignees and linked PRs, or also from labels? → A: State, `stateReason`, assignees and linked PRs only; no labels, nothing configurable.
+- Q: Does a `cancelled` job count as failed? → A: No. Cancelled is its own outcome (as in 001, research R11 B): no row, signature or LLM call; groups whose latest run has only cancelled and successful jobs appear in the footer as "cancelled"; a run cancelled as a whole is skipped in favour of the latest non-cancelled completed run.
+- Q: Does "seen before" compare job names or failure signatures? → A: Job names (after normalising matrix names) decide; if the job also failed in the previous run but with a different signature, the row says "seen before, different failure".
+- Q: Which unmatched signatures are analysed when they exceed the LLM call budget (`llm.max-calls`)? → A: "new" first, then "seen before, different failure", then the rest; ties by section then row order. Over-budget rows show "not analysed (budget)", with a one-line note of how many were skipped.
+
 ## User Scenarios & Testing *(mandatory)*
 
 ### User Story 1 - See which CI jobs failed, and whether it is new (Priority: P1)
@@ -37,13 +46,15 @@ the first time, and one job is fixed.
 1. **Given** a job that failed in both the latest and the previous run of its (workflow,
    branch), **When** I run `morning ci`, **Then** the row is marked "seen before".
 2. **Given** a job that fails only in the latest run, **Then** it is marked "new".
-3. **Given** the same failure signature on two branches, or in two configured sections,
+3. **Given** a job that failed in both runs, but with different failure signatures,
+   **Then** it is marked "seen before, different failure".
+4. **Given** the same failure signature on two branches, or in two configured sections,
    **Then** it is analysed once and both rows reference the same result.
-4. **Given** a run of a PR from a fork and `include-fork-prs` unset, **Then** the run is
+5. **Given** a run of a PR from a fork and `include-fork-prs` unset, **Then** the run is
    ignored.
-5. **Given** `branches`, `workflows` or `events` filters in a section, **Then** only
+6. **Given** `branches`, `workflows` or `events` filters in a section, **Then** only
    matching runs are considered.
-6. **Given** no previous run of the section, **Then** the window is the last 24h.
+7. **Given** no previous run of the section, **Then** the window is the last 24h.
    `--since` overrides the window.
 
 ---
@@ -52,8 +63,8 @@ the first time, and one job is fixed.
 
 For sections whose tracking strategy is `workflow-inputs`, each failed job links its
 tracking issue. Each known issue referenced from that tracking issue (in comments or as a
-cross-reference) is shown with a status: Fixed, Fix in progress, Being worked on, or Needs
-owner. Sections with strategy `none` show no tracked issue.
+cross-reference) is shown with a status: Fixed, Fix in progress, Being worked on, Needs
+owner, or Closed (not planned). Sections with strategy `none` show no tracked issue.
 
 **Why this priority**: It tells me what needs someone, but it builds on US1's rows.
 
@@ -68,6 +79,10 @@ issue with an open PR, and one unassigned issue with no PR.
    **Then** its status is "Fix in progress".
 3. **Given** an open, unassigned referenced issue with no PR, **Then** its status is
    "Needs owner".
+4. **Given** an open, assigned referenced issue with no PR, **Then** its status is
+   "Being worked on".
+5. **Given** a referenced issue closed as not planned, **Then** its status is
+   "Closed (not planned)".
 
 ---
 
@@ -92,12 +107,18 @@ call. The same signature on a later run is served from the cache.
    outside the section's `repo` and `related-repos`, **Then** the call is refused and
    nothing is fetched.
 3. **Given** `--no-llm`, **Then** the root cause column shows "not analysed".
+4. **Given** more unmatched signatures than `llm.max-calls`, **Then** "new" failures are
+   analysed first, then "seen before, different failure", then the rest (ties by section,
+   then row order); the remaining rows show "not analysed (budget)", and a note says how
+   many were skipped.
 
 ### Edge Cases
 
 - `workflow-inputs` strategy, but the workflow YAML has none of the configured keys and
   the job logs have none either: the tracked issue is shown as "none".
 - A run is still in progress at the end of the window: the latest *completed* run is used.
+- The latest run of a group was cancelled as a whole (for example superseded by a newer
+  push): the latest non-cancelled completed run is used instead.
 - A job log has expired (GitHub retention) or is too large: a cached excerpt is used if
   there is one; otherwise the row is marked "log unavailable".
 - The previous run of a group is weeks old (Weekly, Bi-weekly): it is still used for the
@@ -114,18 +135,33 @@ call. The same signature on a later run is served from the cache.
   unless `include-fork-prs` is set, after applying the optional `branches`, `workflows`
   and `events` filters.
 - **FR-002**: The system MUST group runs by (workflow, branch), and compare each group's
-  latest completed run with the previous completed run of the same group.
+  latest completed run with the previous completed run of the same group. Runs whose
+  conclusion is `cancelled` are skipped for both.
+- **FR-002a**: A job is failed if its conclusion is `failure` or `timed_out`. A
+  `cancelled` job is not a failure: it gets no row, no signature and no LLM call. A group
+  whose latest run has no failed jobs but at least one cancelled job is listed in the
+  footer as "cancelled" (with the count), not as green.
+- **FR-002b**: A failed job is "new" if no job with the same normalised name failed in
+  the previous run; "seen before" if it did with the same signature; and "seen before,
+  different failure" if it did with a different signature.
 - **FR-003**: With the `workflow-inputs` strategy, the system MUST derive tracking issues
   from the configured workflow input keys. Jobs MUST be mapped to issues with the same
   job-name prefix rules as Mandrel's `quarkus-ecosystem-issue.java`.
-- **FR-004**: The system MUST classify each referenced known issue as Fixed, Fix in
-  progress, Being worked on or Needs owner. [NEEDS CLARIFICATION: are issue state,
-  assignees and linked PRs enough, or should label conventions (for example `blocked`, or
-  upstream labels) also count, and should those be configurable per section?]
+- **FR-004**: The system MUST classify each referenced known issue from its state,
+  `stateReason`, assignees and linked PRs only (no labels):
+  - closed as completed, or its closing PR is merged → **Fixed**;
+  - closed as not planned → **Closed (not planned)**;
+  - open, with an open PR that references or closes it → **Fix in progress**;
+  - open, assigned, no open PR → **Being worked on**;
+  - open, unassigned, no open PR → **Needs owner**.
 - **FR-005**: The system MUST compute a normalised failure signature for each failed job,
   and match it deterministically before any LLM use.
 - **FR-006**: The system MUST make at most one LLM call per unmatched signature, and cache
   the result by signature hash.
+- **FR-006a**: LLM calls MUST stop at the per-run budget (`llm.max-calls`). Signatures
+  are analysed in the priority order "new", then "seen before, different failure", then
+  the rest, with ties broken by section, then row order. Unanalysed rows show "not
+  analysed (budget)", and the output notes how many were skipped.
 - **FR-007**: Output MUST be grouped by section, with the columns Workflow/branch/run,
   Event, Job, New?, Tracked/known issues, Known issue status, and Root cause. Links MUST
   be clickable.
@@ -135,7 +171,8 @@ call. The same signature on a later run is served from the cache.
 - **CiStatusSection** (config): name, repo, filters, `include-fork-prs`, tracking
   strategy and issue keys, `related-repos`.
 - **RunGroup**: section, workflow, branch, latest run, previous run.
-- **JobFailure**: job, run, signature hash, new or seen before, tracking issue.
+- **JobFailure**: job, run, signature hash, novelty (new, seen before, seen before with a
+  different failure), tracking issue.
 - **KnownIssue**: reference, title, state, assignees, linked PRs, status.
 - **FailureSignature**: hash, excerpt, jobs where seen, matched issue, verdict.
 

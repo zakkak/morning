@@ -138,10 +138,12 @@ The pipeline, per `ci-status` section:
    `branches`, `workflows` and `events` filters.
 2. **Group** by (workflow, branch). Take the latest completed run in the window and the
    previous completed run of the same group.
-3. **Jobs.** A job has failed if its conclusion is `failure`, `timed_out` or `cancelled`.
-   Fully green groups go to the footer.
+3. **Jobs.** A job has failed if its conclusion is `failure` or `timed_out`. `cancelled`
+   is its own outcome, not a failure (as in 001); runs cancelled as a whole are skipped.
+   Fully green groups, and groups with only cancelled jobs, go to the footer.
 4. **New vs seen before.** Compare failed job names with the previous run, after
-   normalising matrix names.
+   normalising matrix names; a different signature makes it "seen before, different
+   failure".
 5. **Tracking issues** (`workflow-inputs` strategy only). Read the configured
    `issue-keys` and `issue-repo` from the workflow YAML at `head_sha`, falling back to the
    job logs. Map jobs to issues with the updater's prefix logic.
