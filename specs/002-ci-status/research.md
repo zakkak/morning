@@ -353,10 +353,28 @@ How Mandrel actually does it (`github-issue-updater.yml`, `.github/quarkus-ecosy
     `morning: LLM API key not found. Set QUARKUS_LANGCHAIN4J_ANTHROPIC_API_KEY, or pass --no-llm.`
   - **Never required otherwise:** `morning prs`, `--no-llm`, `llm.enabled: false` or
     `--max-llm-calls=0` never need the key and never fail for its absence.
-  - **A key that is present but rejected,** for example a 401 or a transport failure, is
-    not caught by the pre-flight check. The program prints one warning and turns the LLM
-    off for the rest of the run. The remaining rows show "not analysed (LLM unavailable)",
-    and the tables stay complete.
+  - **LLM failures after start-up are errors** (maintainer decision, 2026-11-16). Each kind
+    has its own message (`contracts/cli.md`):
+    - **Key rejected:** HTTP 401 or 403 from the provider.
+    - **Provider unreachable:** connection refused, DNS failure, TLS failure or timeout.
+    - **Request failed:** any other provider error, for example a 429 or 5xx after the
+      client's retries, or an output that is not a valid verdict.
+  - **Classification:** the error is classified in `RootCauseService` from LangChain4j's
+    exception types (`AuthenticationException`, `TimeoutException`, …), or else from the
+    HTTP status or the `IOException` in the cause chain. Verify the exact types that
+    quarkus-langchain4j 1.15.1's Anthropic client throws while implementing, and pin them
+    with tests.
+  - **Retries:** transient failures (429, 5xx, timeouts) are retried by the provider client
+    (`max-retries`, 2) before they count as an error. A rejected key is never retried.
+  - **What happens on an error:**
+    - no further LLM call is made in this run;
+    - the message is printed once on stderr;
+    - the affected rows, and all later ones that needed the LLM, show
+      `not analysed (LLM error)`;
+    - the deterministic tables are still rendered;
+    - the exit code is **1**, the code for a run-time failure after API calls have begun.
+      Exit code 2 stays reserved for problems detected before any API call, such as a
+      missing key.
 - **Tests:**
   - End to end, with no network: `quarkus.langchain4j.anthropic.base-url` (a runtime
     setting) points at the same local WireMock, which serves canned Messages API

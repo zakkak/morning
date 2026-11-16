@@ -39,7 +39,11 @@ are sanitised from the 2026-11-16 Mandrel recordings, research R1):
   - a tool call for a foreign job ID or repo is refused, and WireMock shows no request for it;
   - `--no-llm`;
   - the budget order with `--max-llm-calls=1`;
-  - an authentication failure gives "LLM unavailable";
+  - LLM errors, each with its own message, exit code 1, the tables still rendered, and no
+    further LLM call:
+    - Anthropic stub returns 401 → "key rejected";
+    - connection refused (stub stopped) → "provider unreachable";
+    - 500 after retries → "request failed";
   - with no key: `ci` exits with code 2 and the key message, and makes no API request;
     `ci --no-llm`, `prs`, and `ci --max-llm-calls=0` succeed.
 - **Edge cases:**

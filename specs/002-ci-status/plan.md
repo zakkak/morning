@@ -200,7 +200,8 @@ Tests come with each step.
    - `SecretPatterns.redact`, `ReadOnlyGitHubGateway`, the tool GraphQL documents,
      `CiTools` and `ToolScope`;
    - `CiRootCauseAnalyst`, the prompts, `RootCauseService` (verdict cache, budget order,
-     unavailable handling, token usage);
+     LLM error classification (key rejected, unreachable, request failed: exit code 1),
+     token usage);
    - US3 scenarios, SC-001, and the sentinel checks.
 9. **Close-out:**
    - `docs/architecture.md`:

@@ -46,7 +46,7 @@ LLM: 2 calls, 1 cached, 0 skipped; 14,210 input / 512 output tokens
   `PR merged` or `PR closed` for referenced PRs.
 - **Root cause:**
   - `(<confidence>) <root cause>`, plus `matches <ref>` when one matched;
-  - otherwise one of `not analysed`, `not analysed (budget)`, `not analysed (LLM unavailable)`,
+  - otherwise one of `not analysed`, `not analysed (budget)`, `not analysed (LLM error)`,
     `log unavailable`.
 - **Footer lines, each only when non-empty:** the green groups; the cancelled groups;
   `<n> failures not analysed (budget <max>)`; warnings; the LLM usage line (absent with
@@ -63,11 +63,22 @@ A missing LLM key is a usage error (exit code 2, before any API call), but only 
 the LLM would be used: a `ci-status` section is selected, `--no-llm` is absent,
 `llm.enabled` is true, and the budget is greater than 0.
 
+An LLM failure during the run is an error with exit code 1:
+
+- the key was rejected;
+- the provider could not be reached;
+- any other provider failure.
+
+After the first failure, no further LLM call is made; its message is printed once, and the
+tables are still rendered. The rows that needed the LLM show `not analysed (LLM error)`.
+
 ## Messages (stderr)
 
 ```
 morning: LLM API key not found. Set QUARKUS_LANGCHAIN4J_ANTHROPIC_API_KEY, or pass --no-llm.
 morning: --since: cannot parse "<value>"; use an ISO-8601 time, a date, or 24h/3d
-morning: LLM unavailable (<reason>); remaining root causes not analysed   # key present but rejected, or transport error
+morning: LLM API key rejected (HTTP <401|403>). Check QUARKUS_LANGCHAIN4J_ANTHROPIC_API_KEY, or pass --no-llm.
+morning: LLM provider unreachable (<cause, e.g. "connect timed out: api.anthropic.com">). Check the network, or pass --no-llm.
+morning: LLM request failed (<status or cause>); remaining root causes not analysed.
 morning: section "<name>": tracking issue <ref>: older comments not read (streak longer than 30 comments)
 ```

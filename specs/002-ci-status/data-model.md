@@ -72,10 +72,11 @@ leak out of that package.
 | `LinkedPr` | `ref`, `state` (OPEN \| CLOSED \| MERGED), `closes` (boolean) | from `closedByPullRequestsReferences` (`closes` = true) or cross-references (false) |
 | `KnownIssueStatus` | enum `FIXED`, `CLOSED_NOT_PLANNED`, `FIX_IN_PROGRESS`, `BEING_WORKED_ON`, `NEEDS_OWNER`, `PR_OPEN`, `PR_MERGED`, `PR_CLOSED` | rules in research R6; the `PR_*` values are for references that are PRs |
 | `RootCause` | `state` (RootCauseState), `verdict` (Optional<CiRootCauseVerdict>), `source` (FRESH \| CACHED \| MATCHED_PREVIOUS) | |
-| `RootCauseState` | enum `ANALYSED`, `NOT_ANALYSED` (`--no-llm`), `NOT_ANALYSED_BUDGET`, `NOT_ANALYSED_UNAVAILABLE`, `LOG_UNAVAILABLE` | display strings are in `contracts/cli.md` |
+| `RootCauseState` | enum `ANALYSED`, `NOT_ANALYSED` (`--no-llm`), `NOT_ANALYSED_BUDGET`, `NOT_ANALYSED_LLM_ERROR`, `LOG_UNAVAILABLE` | display strings are in `contracts/cli.md` |
 | `CiStatusReport` | `section`, `repo`, `window` (from, to), `groups` (List<RunGroup>, failing ones only), `green` (List<GroupSummary>), `cancelled` (List<GroupSummary>), `llm` (LlmUsage), `warnings`, `apiRequests` (rest, graphql) | implements `render.SectionReport` |
 | `GroupSummary` | `workflowName`, `branch`, `runUrl`, `cancelledJobs` | |
 | `LlmUsage` | `calls`, `cachedHits`, `skippedBudget`, `inputTokens`, `outputTokens` | Principle IV report |
+| `LlmError` | `kind` (`KEY_REJECTED` \| `UNREACHABLE` \| `REQUEST_FAILED`), `detail` (HTTP status or cause, never request or response bodies) | at most one per run; drives the stderr message and exit code 1 |
 
 ### State transitions
 
@@ -87,7 +88,10 @@ A `RootCause` is resolved in this order, and the first rule that applies wins:
    another group, or another section → `ANALYSED` with source `CACHED`, or
    `MATCHED_PREVIOUS`.
 4. The run's budget is spent, with priority by novelty (FR-006a) → `NOT_ANALYSED_BUDGET`.
-5. The key was rejected, or a transport failure happened earlier in the run → `NOT_ANALYSED_UNAVAILABLE`. A *missing* key never gets here: it stops the run before any API call (research R9).
+5. An LLM error earlier in the run (key rejected, provider unreachable, or request failed)
+   → `NOT_ANALYSED_LLM_ERROR`. The error itself is reported as an `LlmError` record, and the
+   run exits with code 1. A *missing* key never gets here: it stops the run before any API
+   call (research R9).
 6. Otherwise one call is made → `ANALYSED` with source `FRESH`, and the result is cached.
 
 ## LLM (`llm`)

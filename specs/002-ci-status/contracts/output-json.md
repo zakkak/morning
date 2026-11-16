@@ -43,7 +43,8 @@ Changes are additive only.
   ],
   "green": [ { "workflow": "Repo Sync", "branch": "default", "runUrl": "…" } ],
   "cancelled": [ { "workflow": "Bi-weekly", "branch": "default", "runUrl": "…", "cancelledJobs": 4 } ],
-  "llm": { "calls": 1, "cachedHits": 1, "skippedBudget": 0, "inputTokens": 14210, "outputTokens": 512 },
+  "llm": { "calls": 1, "cachedHits": 1, "skippedBudget": 0, "inputTokens": 14210, "outputTokens": 512,
+           "error": null },
   "apiRequests": { "rest": 23, "graphql": 2 },
   "warnings": []
 }
@@ -59,4 +60,5 @@ Changes are additive only.
 - **Optional fields:** `signature` is absent when the log is unavailable; `previousRun` is
   absent when there is none.
 - **Token usage:** `llm` is always present; with `--no-llm` every count is 0.
+- **LLM error:** `llm.error` is null, or `{ "kind": "KEY_REJECTED" | "UNREACHABLE" | "REQUEST_FAILED", "detail": "…" }`.
 - **No secrets:** no token, key or raw log appears in the output; excerpts are not included.
