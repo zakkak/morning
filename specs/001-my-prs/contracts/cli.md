@@ -5,8 +5,9 @@ morning [GLOBAL OPTIONS] [COMMAND]
 
 COMMAND
   prs        run the my-prs section(s)
-  (none)     same as `all`; in 001, `all` runs the my-prs sections only and notes
-             "ci, reviews, summary: not implemented yet"
+  all        every configured section, in config order; in 001 only my-prs sections
+             run, and each other section prints "not supported yet" (see below)
+  (none)     same as `all`
 
 GLOBAL OPTIONS
   --config=<path>         default: $XDG_CONFIG_HOME/morning/config.yaml, else

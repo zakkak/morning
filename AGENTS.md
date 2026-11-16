@@ -19,7 +19,7 @@ calls. The maintainer's routine, in `examples/zakkak.yaml`, is the reference for
 | `ROADMAP.md` | Ordered features and their status |
 | `specs/NNN-feature/` | Spec Kit artifacts: `spec.md`, `plan.md`, `research.md`, `tasks.md`, … |
 | `docs/architecture.md` | Current and target design: components, GitHub access table, LLM boundary, CI pipeline |
-| `docs/adr/` | Decisions and their reasons (append-only once the first feature is merged) |
+| `docs/adr/` | Decisions and their reasons. Append-only now that 001 is merged: supersede, don't rewrite |
 | `examples/` | Example configurations; `zakkak.yaml` is the reference config |
 | `.specify/templates/`, `.agents/skills/speckit-*` | Spec Kit templates and agent-agnostic skills (managed by `specify`, Codex integration; don't hand-edit) |
 
@@ -45,7 +45,13 @@ Skill names below are agent-neutral. Invoke them with your agent's syntax (see a
 3. Run `speckit-clarify` while any `[NEEDS CLARIFICATION]` markers remain.
 4. **Gate:** the maintainer approves the spec.
 5. Plan: `speckit-plan`. When planning, **also read `docs/architecture.md` and the
-   relevant ADRs**. The plan template only loads the spec and the constitution.
+   relevant ADRs**. The plan template only loads the spec and the constitution. Also
+   read the previous feature's `research.md` for live API findings, and skim the code:
+   the shared packages (`cli`, `config`, `github`, `render`) already exist.
+   - Select the feature first. The git extension isn't installed, and
+     `.specify/feature.json` is git-ignored per checkout, so in a fresh clone run the
+     scripts with `SPECIFY_FEATURE_DIRECTORY=specs/NNN-name` (it is then persisted to
+     `feature.json`). Otherwise they fail with "Feature directory not found".
 6. **Gate:** the maintainer approves the plan.
 7. `speckit-tasks`, then `speckit-analyze`.
 8. Implement: `speckit-implement`, on the branch named after the spec directory (for

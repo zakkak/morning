@@ -4,7 +4,7 @@
 
 **Created**: 2026-11-13
 
-**Status**: Draft
+**Status**: Implemented (US1, US3; merged 2026-11-16). US2 deferred until after feature 002
 
 **Input**: User description: "Check my open GitHub PRs (in all repos) for required actions.
 Check if CI runs have completed and if any failures are related to my changes. Sort: 1. PRs

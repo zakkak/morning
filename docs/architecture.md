@@ -194,6 +194,14 @@ dumps the records.
    then the rest; oldest update first within a group. Derive actions.
 4. **Render**: tty (box table, OSC-8 links), md, or json (`morning.my-prs/1`).
 
+## Known limitations
+
+- `my-prs` shows at most 50 PRs (one search page) and warns when there are more.
+- Below about 92 columns the 7-column table is wider than the terminal: columns never
+  shrink below 10 characters, and text is never truncated.
+- Cell widths count code points, so wide characters (CJK, emoji) misalign. Box-drawing
+  characters need a UTF-8 terminal; `--format md` avoids them.
+
 ## Test strategy
 
 - `@QuarkusTest` for beans, `@QuarkusMainTest` for the CLI end to end. GitHub is a local

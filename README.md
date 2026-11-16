@@ -12,7 +12,16 @@ You describe the routine in a YAML file
 used only where judgement is needed. It never sees credentials and cannot write
 anywhere.
 
-**Status:** specified, not implemented yet. See [ROADMAP.md](ROADMAP.md).
+**Status:** `morning prs` (your open PRs) works; CI status, review candidates and the
+summary are specified but not implemented yet. See [ROADMAP.md](ROADMAP.md).
+
+```bash
+./mvnw package -DskipTests
+mkdir -p ~/.config/morning && cp examples/zakkak.yaml ~/.config/morning/config.yaml  # then adapt
+java -jar target/quarkus-app/quarkus-run.jar prs
+```
+
+The GitHub token comes from `GITHUB_TOKEN`, `GH_TOKEN` or `gh auth token`. Needs JDK 25.
 
 - Design: [docs/architecture.md](docs/architecture.md), with decisions in [docs/adr/](docs/adr/).
 - Development: spec-driven with [GitHub Spec Kit](https://github.com/github/spec-kit).

@@ -190,7 +190,7 @@ Quarkus 3.40.1 BOM, and GitHub's live GraphQL API (read-only queries).
 
 | Tool | Version | Use |
 |---|---|---|
-| `quarkus-junit5` | BOM | `@QuarkusTest`, `@QuarkusMainTest` for CLI end-to-end tests |
+| `quarkus-junit` (renamed from `quarkus-junit5`) | BOM | `@QuarkusTest`, `@QuarkusMainTest` for CLI end-to-end tests |
 | `org.wiremock:wiremock-standalone` | **3.13.2** (latest stable; 4.0 is in beta, project active 2026-11-13) | Local stand-in for GitHub; GraphQL stubs matched on `operationName` |
 | `com.tngtech.archunit:archunit-junit5` | **1.5.1** (2026-09-25) | Read-only boundary rules |
 | `graphql-java` | BOM 25.0, test scope | Schema validation of `.graphql` documents |
