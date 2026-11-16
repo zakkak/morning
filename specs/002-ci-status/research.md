@@ -333,15 +333,30 @@ How Mandrel actually does it (`github-issue-updater.yml`, `.github/quarkus-ecosy
 - **Output:** `Result<CiRootCauseVerdict>`.
   - `Result.tokenUsage()` sums the input and output tokens across tool round trips, for
     the per-run token report (Principle IV).
-- **No key, or `--no-llm`.**
-  - With the Anthropic API key unset, the app fails *at startup*, even with `--no-llm`.
-    Fix: `application.properties` sets
+- **No key, or `--no-llm`** (maintainer decision, 2026-11-16): a missing key is an
+  error, unless no LLM is needed.
+  - Quarkus's own check is unusable: with the key unset, the app fails *at startup* with
+    `SRCFG00014 … api-key is required`, even with `--no-llm` and even for `morning prs`.
+    So `application.properties` sets
     `quarkus.langchain4j.anthropic.api-key=${QUARKUS_LANGCHAIN4J_ANTHROPIC_API_KEY:unset}`,
-    and the named models reference it. `unset` is a placeholder, not a secret.
-  - If the first call fails with an authentication error, the program prints one warning
-    and turns the LLM off for the rest of the run. The remaining rows show "not analysed
-    (LLM unavailable)".
-  - Our code never reads the key.
+    and the named models reference it. `unset` is a placeholder, not a secret. It only
+    lets the app start.
+  - **Pre-flight check:** `LlmKeyCheck` checks whether the environment variable is
+    present: `System.getenv().containsKey("QUARKUS_LANGCHAIN4J_ANTHROPIC_API_KEY")`.
+    - It never reads, stores or logs the value. ArchUnit confines this check to that one
+      class, as it does `GitHubCredentials.token()`.
+    - It runs in `SectionRunner` together with the other usage checks, before any API
+      call.
+  - **When the key is required:** the LLM would be used. That means the selected sections
+    include a `ci-status` section; `--no-llm` is absent; `llm.enabled` is true; and the
+    budget is greater than 0. If so and the key is missing, the program exits with code 2:
+    `morning: LLM API key not found. Set QUARKUS_LANGCHAIN4J_ANTHROPIC_API_KEY, or pass --no-llm.`
+  - **Never required otherwise:** `morning prs`, `--no-llm`, `llm.enabled: false` or
+    `--max-llm-calls=0` never need the key and never fail for its absence.
+  - **A key that is present but rejected,** for example a 401 or a transport failure, is
+    not caught by the pre-flight check. The program prints one warning and turns the LLM
+    off for the rest of the run. The remaining rows show "not analysed (LLM unavailable)",
+    and the tables stay complete.
 - **Tests:**
   - End to end, with no network: `quarkus.langchain4j.anthropic.base-url` (a runtime
     setting) points at the same local WireMock, which serves canned Messages API

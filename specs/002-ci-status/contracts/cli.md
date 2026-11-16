@@ -59,10 +59,15 @@ These are unchanged. A section whose repository the token cannot read reports
 `morning: section "<name>": <message>` on stderr; the other sections still run, and the exit
 code is 1.
 
+A missing LLM key is a usage error (exit code 2, before any API call), but only when
+the LLM would be used: a `ci-status` section is selected, `--no-llm` is absent,
+`llm.enabled` is true, and the budget is greater than 0.
+
 ## Messages (stderr)
 
 ```
+morning: LLM API key not found. Set QUARKUS_LANGCHAIN4J_ANTHROPIC_API_KEY, or pass --no-llm.
 morning: --since: cannot parse "<value>"; use an ISO-8601 time, a date, or 24h/3d
-morning: LLM unavailable (<reason>); remaining root causes not analysed
+morning: LLM unavailable (<reason>); remaining root causes not analysed   # key present but rejected, or transport error
 morning: section "<name>": tracking issue <ref>: older comments not read (streak longer than 30 comments)
 ```

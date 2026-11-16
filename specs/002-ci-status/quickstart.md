@@ -4,8 +4,9 @@
 
 - JDK 25; use `./mvnw`.
 - **Live runs:** a GitHub token, as in 001.
-- **Live LLM runs only:** `QUARKUS_LANGCHAIN4J_ANTHROPIC_API_KEY`. Without it, `--no-llm` and
-  runs with the LLM unavailable still work.
+- **Live LLM runs only:** `QUARKUS_LANGCHAIN4J_ANTHROPIC_API_KEY`. Without it, `morning ci`
+  exits with code 2 and asks for the key or `--no-llm`. `morning ci --no-llm` and
+  `morning prs` work without it.
 
 ## Automated validation (no network)
 
@@ -38,7 +39,9 @@ are sanitised from the 2026-11-16 Mandrel recordings, research R1):
   - a tool call for a foreign job ID or repo is refused, and WireMock shows no request for it;
   - `--no-llm`;
   - the budget order with `--max-llm-calls=1`;
-  - an authentication failure gives "LLM unavailable".
+  - an authentication failure gives "LLM unavailable";
+  - with no key: `ci` exits with code 2 and the key message, and makes no API request;
+    `ci --no-llm`, `prs`, and `ci --max-llm-calls=0` succeed.
 - **Edge cases:**
   - a 410 log uses the cached excerpt, else "log unavailable";
   - a 404 repository gives a section error and exit code 1, and the other section is still
@@ -63,6 +66,8 @@ are sanitised from the 2026-11-16 Mandrel recordings, research R1):
 ./mvnw package -DskipTests
 J="java -jar target/quarkus-app/quarkus-run.jar --config examples/zakkak.yaml"
 time $J ci --no-llm --since 24h                    # SC-003: under 60 s
+env -u QUARKUS_LANGCHAIN4J_ANTHROPIC_API_KEY $J ci; echo $?          # expect the key message, 2
+env -u QUARKUS_LANGCHAIN4J_ANTHROPIC_API_KEY $J ci --no-llm; echo $? # expect a full table, 0
 $J ci --no-llm --since 7d --format json | jq '.apiRequests, .groups[].failures[].novelty'
 $J ci --since 3d                                    # with an LLM key: root causes shown
 $J ci --since 3d --format json | jq '.llm'          # second run: calls 0, cachedHits > 0 (SC-001)

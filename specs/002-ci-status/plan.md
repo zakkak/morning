@@ -85,7 +85,7 @@ No `NEEDS CLARIFICATION` remains; research resolves every unknown.
 | II. LLM isolation | Credentials: the token stays in `GitHubCredentials` and is read only by the two client producers (ArchUnit); the Anthropic key is read by Quarkus config only, never by our code. Tools: `CiTools` → `ReadOnlyGitHubGateway`, limited to the section's `repo` plus `related-repos`, job IDs from this run, output caps, 5 tools per analysis, and the per-run call budget. Every string sent is redacted. The prompt says the inputs are untrusted, and confidence is shown. Each call is independent and returns a record. | ✅ |
 | III. Read-only | hub4j: an allowlist ArchUnit rule over every called `org.kohsuke.github` method, and hub4j confined to `github.actions`. GraphQL: new named documents only (tracking, status, three tool queries), validated against the schema, rejected if they contain a mutation, with LLM-chosen values passed as variables. | ✅ |
 | IV. Token frugality | Excerpts of 32 KB or less, never raw logs. A verdict cache keyed by signature, candidates, prompt version and model. Token usage reported per section and per run. | ✅ |
-| V. Offline, `--no-llm` | `--no-llm` produces complete tables. Startup works without a key (placeholder, R9). WireMock serves GitHub REST, GraphQL and Anthropic. No live tests. | ✅ |
+| V. Offline, `--no-llm` | `--no-llm` produces complete tables. Without a key, `--no-llm` works, and a run that needs the LLM stops with a clear error (exit code 2) before any API call (R9). WireMock serves GitHub REST, GraphQL and Anthropic. No live tests. | ✅ |
 | VI. Simplicity, reuse, latest stable | Reuses the updater's prefix and excerpt logic, 001's `Table`, `GraphQLQueries` and `SecretPatterns`, and Jackson for the cache. langchain4j 1.15.1 is the latest stable. hub4j 1.330 is the latest stable but older than 6 months, an exception already recorded in ADR-0004. No new library besides the two the ADRs name. | ✅ (ADR-0004 exception) |
 | Configuration constraint | New fields only widen read scope (`related-repos`) or describe mappings. Nothing enables writes. Secret-value checks still apply. | ✅ |
 | Secrets, TLS, logging | Default TLS for all three clients. hub4j does not forward `Authorization` on the log redirect (verified, R7). No headers or keys are logged, and both sentinels are tested. | ✅ |
@@ -121,7 +121,7 @@ specs/002-ci-status/
 ```text
 pom.xml                                # + quarkus-github-api 1.330.0, langchain4j BOM 1.15.1 + anthropic
 src/main/java/net/zakkak/morning/
-├── cli/            # + CiCommand; MorningCommand: --since, --refresh, --max-llm-calls;
+├── cli/            # + CiCommand, LlmKeyCheck; MorningCommand: --since, --refresh, --max-llm-calls;
 │                   #   SectionRunner dispatches by section type (sealed SectionReport)
 ├── config/         # CiStatusSection.Tracking → {strategy, inputsJob, issues}; TrackedIssueKey;
 │                   #   SecretPatterns.redact()
@@ -167,10 +167,12 @@ Tests come with each step.
 
 1. **Dependencies and boundary:**
    - pom (hub4j extension, langchain4j BOM and anthropic);
-   - `application.properties`, with the API-key placeholder, the named `deep` and `fast`
-     models, and the base-URL properties for tests;
+   - `application.properties`, with the API-key placeholder (startup only), the named
+     `deep` and `fast` models, and the base-URL properties for tests;
+   - `LlmKeyCheck` and its pre-flight use in `SectionRunner` (exit code 2 when the LLM is
+     needed and the key is missing);
    - the ArchUnit hub4j allowlist and token-reader rules;
-   - `./mvnw verify` stays green with `--no-llm` and no key.
+   - `./mvnw verify` stays green with `--no-llm` and no key; `morning prs` needs no key.
 2. **Config (US1/US2):**
    - the new `Tracking` and `TrackedIssueKey` records and their validation;
    - `examples/zakkak.yaml` updated;

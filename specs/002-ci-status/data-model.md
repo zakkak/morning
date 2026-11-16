@@ -87,7 +87,7 @@ A `RootCause` is resolved in this order, and the first rule that applies wins:
    another group, or another section → `ANALYSED` with source `CACHED`, or
    `MATCHED_PREVIOUS`.
 4. The run's budget is spent, with priority by novelty (FR-006a) → `NOT_ANALYSED_BUDGET`.
-5. An LLM authentication or transport failure earlier in the run → `NOT_ANALYSED_UNAVAILABLE`.
+5. The key was rejected, or a transport failure happened earlier in the run → `NOT_ANALYSED_UNAVAILABLE`. A *missing* key never gets here: it stops the run before any API call (research R9).
 6. Otherwise one call is made → `ANALYSED` with source `FRESH`, and the result is cached.
 
 ## LLM (`llm`)
