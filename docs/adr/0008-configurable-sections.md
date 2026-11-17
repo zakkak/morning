@@ -1,6 +1,6 @@
 # 0008. A configurable routine: built-in section types, composed in YAML
 
-- Status: accepted
+- Status: accepted; the `workflow-inputs` strategy description is superseded by 0009
 - Date: 2026-11-13
 
 ## Context

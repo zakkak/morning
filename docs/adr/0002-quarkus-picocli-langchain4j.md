@@ -1,6 +1,6 @@
 # 0002. Java 25 with Quarkus, Picocli and quarkus-langchain4j
 
-- Status: accepted
+- Status: accepted; the `quarkus-langchain4j` version is superseded by 0010
 - Date: 2026-11-13
 
 ## Context

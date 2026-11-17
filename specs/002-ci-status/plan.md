@@ -44,8 +44,9 @@ The feature also builds the parts that later features reuse:
   Jackson YAML, `quarkus-hibernate-validator`.
 - New:
   - `io.quarkiverse.githubapi:quarkus-github-api:1.330.0` (hub4j 1.330; R7);
-  - `io.quarkiverse.langchain4j:quarkus-langchain4j-anthropic` 1.15.1 through
-    `quarkus-langchain4j-bom` (R9).
+  - `io.quarkiverse.langchain4j:quarkus-langchain4j-anthropic` 1.13.4, through the
+    platform member BOM `io.quarkus.platform:quarkus-langchain4j-bom:3.40.1.2`
+    (R9, ADR-0010).
 
 **Storage**: JSON files under `$XDG_CACHE_HOME/morning` (R8). No database.
 
@@ -86,14 +87,17 @@ No `NEEDS CLARIFICATION` remains; research resolves every unknown.
 | III. Read-only | hub4j: an allowlist ArchUnit rule over every called `org.kohsuke.github` method, and hub4j confined to `github.actions`. GraphQL: new named documents only (tracking, status, three tool queries), validated against the schema, rejected if they contain a mutation, with LLM-chosen values passed as variables. | ✅ |
 | IV. Token frugality | Excerpts of 32 KB or less, never raw logs. A verdict cache keyed by signature, candidates, prompt version and model. Token usage reported per section and per run. | ✅ |
 | V. Offline, `--no-llm` | `--no-llm` produces complete tables. Without a key, `--no-llm` works, and a run that needs the LLM stops with a clear error (exit code 2) before any API call (R9). WireMock serves GitHub REST, GraphQL and Anthropic. No live tests. | ✅ |
-| VI. Simplicity, reuse, latest stable | Reuses the updater's prefix and excerpt logic, 001's `Table`, `GraphQLQueries` and `SecretPatterns`, and Jackson for the cache. langchain4j 1.15.1 is the latest stable. hub4j 1.330 is the latest stable but older than 6 months, an exception already recorded in ADR-0004. No new library besides the two the ADRs name. | ✅ (ADR-0004 exception) |
+| VI. Simplicity, reuse, latest stable | Reuses the updater's prefix and excerpt logic, 001's `Table`, `GraphQLQueries` and `SecretPatterns`, and Jackson for the cache. langchain4j 1.13.4 is the platform-pinned version, which is "latest stable" for platform extensions (constitution 1.0.1, ADR-0010). hub4j 1.330 is the latest stable but older than 6 months, an exception already recorded in ADR-0004. No new library besides the two the ADRs name. | ✅ (ADR-0004 exception) |
 | Configuration constraint | New fields only widen read scope (`related-repos`) or describe mappings. Nothing enables writes. Secret-value checks still apply. | ✅ |
 | Secrets, TLS, logging | Default TLS for all three clients. hub4j does not forward `Authorization` on the log redirect (verified, R7). No headers or keys are logged, and both sentinels are tested. | ✅ |
 
 **Post-design re-check (after Phase 1):** ✅ No violations.
 
 - The `tracking` config schema changes (R4). That is a cross-cutting change, so it gets
-  ADR-0009, which supersedes the `workflow-inputs` paragraph of ADR-0008.
+  ADR-0009 (written and approved during planning), which supersedes the `workflow-inputs`
+  paragraph of ADR-0008.
+- The langchain4j version follows the platform BOM. That is recorded in ADR-0010, which
+  supersedes ADR-0002's version, and in constitution 1.0.1 (PATCH; approved 2026-11-16).
 - The cache layout drops raw logs (R8). That is a design change recorded in
   `docs/architecture.md`; it stays within Principle IV.
 
@@ -119,7 +123,7 @@ specs/002-ci-status/
 ### Source Code (repository root)
 
 ```text
-pom.xml                                # + quarkus-github-api 1.330.0, langchain4j BOM 1.15.1 + anthropic
+pom.xml                                # + quarkus-github-api 1.330.0, platform langchain4j BOM + anthropic
 src/main/java/net/zakkak/morning/
 ├── cli/            # + CiCommand, LlmKeyCheck; MorningCommand: --since, --refresh, --max-llm-calls;
 │                   #   SectionRunner dispatches by section type (sealed SectionReport)
@@ -153,7 +157,7 @@ src/test/resources/
 ├── fixtures/ci-status/                # runs, jobs, logs (trimmed), GraphQL, anthropic responses + README
 └── config/                            # ci-e2e.yaml, ci-bad-*.yaml
 examples/zakkak.yaml                   # tracking.issues per R4; + Karm/mandrel-integration-tests in related-repos
-docs/adr/0009-workflow-inputs-from-logged-inputs.md
+docs/adr/0009-…, 0010-…                # already written during planning
 ```
 
 **Structure Decision**: a single module, as in 001. The new feature package is `ci`. The
@@ -166,7 +170,7 @@ shared capabilities go in new packages (`cache`, `llm`, `github.actions`,
 Tests come with each step.
 
 1. **Dependencies and boundary:**
-   - pom (hub4j extension, langchain4j BOM and anthropic);
+   - pom (hub4j extension, the platform's langchain4j member BOM, and anthropic);
    - `application.properties`, with the API-key placeholder (startup only), the named
      `deep` and `fast` models, and the base-URL properties for tests;
    - `LlmKeyCheck` and its pre-flight use in `SectionRunner` (exit code 2 when the LLM is
@@ -177,7 +181,6 @@ Tests come with each step.
    - the new `Tracking` and `TrackedIssueKey` records and their validation;
    - `examples/zakkak.yaml` updated;
    - ConfigLoader tests, including the old `issue-keys` being rejected;
-   - ADR-0009.
 3. **Cache:** `CacheStore`, `State`, pruning, `--refresh`.
 4. **Actions fetch (US1):**
    - `ActionsClientProducer` and `ActionsFetcher` (runs window, previous runs per branch,
@@ -217,8 +220,8 @@ Tests come with each step.
 
 ## Spec alignment notes
 
-These are to be reflected in `spec.md` on this branch with the maintainer's approval of
-this plan.
+Approved by the maintainer and applied to `spec.md` on 2026-11-16, together with FR-006b
+and FR-006c (the LLM key and LLM error decisions).
 
 - **FR-002 and edge cases:** whole-run `skipped` runs, as well as `cancelled` ones, are
   ignored both for "latest" and for "previous" (R1, R2). On graalvm/mandrel, every push

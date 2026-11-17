@@ -25,6 +25,8 @@ graalvm/mandrel section in `examples/zakkak.yaml`.
 - Q: Does a `cancelled` job count as failed? → A: No. Cancelled is its own outcome (as in 001, research R11 B): no row, signature or LLM call; groups whose latest run has only cancelled and successful jobs appear in the footer as "cancelled"; a run cancelled as a whole is skipped in favour of the latest non-cancelled completed run.
 - Q: Does "seen before" compare job names or failure signatures? → A: Job names (after normalising matrix names) decide; if the job also failed in the previous run but with a different signature, the row says "seen before, different failure".
 - Q: Which unmatched signatures are analysed when they exceed the LLM call budget (`llm.max-calls`)? → A: "new" first, then "seen before, different failure", then the rest; ties by section then row order. Over-budget rows show "not analysed (budget)", with a one-line note of how many were skipped.
+- Q: What if the LLM key is missing? → A: An error (exit code 2, before any API call) when the run would use the LLM; `--no-llm` (and runs that need no LLM) work without a key.
+- Q: What if the key is rejected or the provider can't be reached? → A: Separate errors, each with its own message; no further LLM calls; the tables are still rendered; exit code 1.
 
 ## User Scenarios & Testing *(mandatory)*
 
@@ -114,11 +116,14 @@ call. The same signature on a later run is served from the cache.
 
 ### Edge Cases
 
-- `workflow-inputs` strategy, but the workflow YAML has none of the configured keys and
-  the job logs have none either: the tracked issue is shown as "none".
+- `workflow-inputs` strategy, but neither the inputs job's log nor the failed job's own
+  log has the configured keys: the tracked issue is shown as "none".
+- A failed job matches none of the configured issue entries' job patterns: the tracked
+  issue is shown as "none".
 - A run is still in progress at the end of the window: the latest *completed* run is used.
-- The latest run of a group was cancelled as a whole (for example superseded by a newer
-  push): the latest non-cancelled completed run is used instead.
+- The latest run of a group was cancelled or skipped as a whole (for example superseded by
+  a newer push, or a push that the workflow's `if:` skips): the latest completed run that
+  was neither is used instead.
 - A job log has expired (GitHub retention) or is too large: a cached excerpt is used if
   there is one; otherwise the row is marked "log unavailable".
 - The previous run of a group is weeks old (Weekly, Bi-weekly): it is still used for the
@@ -135,8 +140,9 @@ call. The same signature on a later run is served from the cache.
   unless `include-fork-prs` is set, after applying the optional `branches`, `workflows`
   and `events` filters.
 - **FR-002**: The system MUST group runs by (workflow, branch), and compare each group's
-  latest completed run with the previous completed run of the same group. Runs whose
-  conclusion is `cancelled` are skipped for both.
+  latest completed run with the previous completed run of the same group. A workflow is
+  identified by its ID, not its name. Runs whose conclusion is `cancelled` or `skipped`
+  are skipped for both.
 - **FR-002a**: A job is failed if its conclusion is `failure` or `timed_out`. A
   `cancelled` job is not a failure: it gets no row, no signature and no LLM call. A group
   whose latest run has no failed jobs but at least one cancelled job is listed in the
@@ -145,8 +151,11 @@ call. The same signature on a later run is served from the cache.
   the previous run; "seen before" if it did with the same signature; and "seen before,
   different failure" if it did with a different signature.
 - **FR-003**: With the `workflow-inputs` strategy, the system MUST derive tracking issues
-  from the configured workflow input keys. Jobs MUST be mapped to issues with the same
-  job-name prefix rules as Mandrel's `quarkus-ecosystem-issue.java`.
+  from the configured input keys as the workflow **logs** them: first in the log of the
+  configured inputs job under the failed job's prefix, then in the failed job's own log.
+  Each configured key has its own issue repository (fixed, or read from another logged
+  input) and optional job-name patterns. Jobs MUST be mapped to issues with the same
+  job-name prefix rules as Mandrel's `quarkus-ecosystem-issue.java` (ADR-0009).
 - **FR-004**: The system MUST classify each referenced known issue from its state,
   `stateReason`, assignees and linked PRs only (no labels):
   - closed as completed, or its closing PR is merged → **Fixed**;
@@ -162,6 +171,14 @@ call. The same signature on a later run is served from the cache.
   are analysed in the priority order "new", then "seen before, different failure", then
   the rest, with ties broken by section, then row order. Unanalysed rows show "not
   analysed (budget)", and the output notes how many were skipped.
+- **FR-006b**: If the run would use the LLM (a `ci-status` section is selected, no
+  `--no-llm`, `llm.enabled` is true, and the budget is above 0) and no LLM key is
+  configured, the system MUST exit with code 2 and a message naming the key and
+  `--no-llm`, before any API call. Without those conditions a missing key MUST NOT matter.
+- **FR-006c**: A rejected key, an unreachable provider, and any other LLM request failure
+  MUST each be reported with its own message. After the first such error no further LLM
+  call is made, affected rows show "not analysed (LLM error)", the tables are still
+  rendered, and the exit code is 1.
 - **FR-007**: Output MUST be grouped by section, with the columns Workflow/branch/run,
   Event, Job, New?, Tracked/known issues, Known issue status, and Root cause. Links MUST
   be clickable.
@@ -169,7 +186,8 @@ call. The same signature on a later run is served from the cache.
 ### Key Entities
 
 - **CiStatusSection** (config): name, repo, filters, `include-fork-prs`, tracking
-  strategy and issue keys, `related-repos`.
+  (strategy, inputs job, issue entries of key, repo or repo key, and job patterns),
+  `related-repos`.
 - **RunGroup**: section, workflow, branch, latest run, previous run.
 - **JobFailure**: job, run, signature hash, novelty (new, seen before, seen before with a
   different failure), tracking issue.
@@ -191,6 +209,10 @@ Measured with the graalvm/mandrel reference section:
 
 ## Assumptions
 
+- "An open PR that references or closes it" (US2) can be fully seen only with a token that
+  can read cross-reference events. With a fine-grained token, only PRs that *close* the
+  issue are visible, so an issue that is only mentioned by an open PR may show "Being
+  worked on" or "Needs owner". This is a documented limitation.
 - "Previous run" means the previous completed run of the same (workflow, branch),
   whatever event started it.
 - Only GitHub Actions is supported. External CI systems reporting through statuses are

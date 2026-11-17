@@ -64,6 +64,9 @@ labels, reviews, reruns, issue changes or posts. This is enforced in code:
 - Dependencies MUST be the latest stable release, actively maintained (a commit within
   the last 6 months), and under an Apache-2.0, MIT or BSD licence. Any exception MUST be
   recorded in an ADR.
+- For a Quarkus extension managed by the Quarkus platform BOMs (`io.quarkus.platform`),
+  "latest stable" means the version that the platform release in use pins. Such
+  extensions are upgraded together with Quarkus (ADR-0010).
 - Touch only what the current task requires.
 
 ## Technical and Security Constraints
@@ -126,4 +129,4 @@ labels, reviews, reruns, issue changes or posts. This is enforced in code:
   - PATCH: clarifications.
   Amendments require the maintainer's approval.
 
-**Version**: 1.0.0 | **Ratified**: 2026-11-13 | **Last Amended**: 2026-11-13
+**Version**: 1.0.1 | **Ratified**: 2026-11-13 | **Last Amended**: 2026-11-16

@@ -66,7 +66,7 @@ sanitised fixtures are created in the tasks.
   - `per_page=2` per workflow is not enough, because Weekly's previous real run was 5
     entries back, behind skipped push runs.
 - **Spec alignment:** FR-002 skips cancelled runs. This plan also skips whole-run
-  `skipped` runs, which carry no signal (see "Spec alignment notes" in `plan.md`).
+  `skipped` runs, which carry no signal (applied to FR-002 on 2026-11-16).
 - **Alternatives considered:**
   - `/actions/workflows/{id}/runs` per group: hub4j's `GHWorkflow.listRuns()` has no
     branch filter, and it costs one call per group.
@@ -139,7 +139,8 @@ How Mandrel actually does it (`github-issue-updater.yml`, `.github/quarkus-ecosy
     failures.
 - **Config change:** this replaces `tracking.issue-keys: [..]` with `tracking.inputs-job`
   plus `tracking.issues: [{key, repo | repo-key, jobs}]`; see `contracts/config.md`. It
-  needs a new ADR (ADR-0009) that supersedes the `workflow-inputs` description in ADR-0008.
+  is recorded in ADR-0009 (approved 2026-11-16), which supersedes the `workflow-inputs`
+  description in ADR-0008.
 - **Rationale:**
   - It matches what the bot actually does, including Repo Sync and the IT repo.
   - It needs no YAML parsing or resolution of reusable-workflow calls, and no `${{ }}`
@@ -310,12 +311,15 @@ How Mandrel actually does it (`github-issue-updater.yml`, `.github/quarkus-ecosy
 ## R9. LLM boundary (US3): quarkus-langchain4j
 
 - **Versions:**
-  - `io.quarkiverse.langchain4j` **1.15.1** (2026-11-12) is built against Quarkus
-    3.40.1.1. It comes in through its own BOM (`quarkus-langchain4j-bom:1.15.1`), imported
-    after the platform BOM, and brings langchain4j 1.23.0.
+  - **Decision (maintainer, 2026-11-16): 1.13.4**, the version the Quarkus 3.40.1.2
+    platform member BOM pins (`io.quarkus.platform:quarkus-langchain4j-bom:3.40.1.2`,
+    released 2026-10-15). This follows ADR-0010 and constitution 1.0.1.
+  - The newest stable is 1.15.1 (2026-11-12), but it comes only from the extension's own
+    BOM.
+  - Both versions built and ran the `deep` service returning `Result<record>` with a tool.
+    The tool-call-limit finding below was checked on 1.15.1 only; it doesn't matter here,
+    because `CiTools` enforces the cap itself.
   - Licence: Apache-2.0; last commit 2026-11-16.
-  - The platform member BOM pins the older 1.13.4. Principle VI ("latest stable") picks
-    1.15.1.
   - 2.0 targets Quarkus 4, which is tracked in `ROADMAP.md`.
 - **Artifact:** `quarkus-langchain4j-anthropic`.
   - Verified: a `deep` service returning `Result<record>`, with a tool, builds and runs.
@@ -362,7 +366,7 @@ How Mandrel actually does it (`github-issue-updater.yml`, `.github/quarkus-ecosy
   - **Classification:** the error is classified in `RootCauseService` from LangChain4j's
     exception types (`AuthenticationException`, `TimeoutException`, …), or else from the
     HTTP status or the `IOException` in the cause chain. Verify the exact types that
-    quarkus-langchain4j 1.15.1's Anthropic client throws while implementing, and pin them
+    quarkus-langchain4j 1.13.4's Anthropic client throws while implementing, and pin them
     with tests.
   - **Retries:** transient failures (429, 5xx, timeouts) are retried by the provider client
     (`max-retries`, 2) before they count as an error. A rejected key is never retried.
