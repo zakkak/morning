@@ -58,9 +58,14 @@ public final class Table {
         for (List<Cell> row : rows) {
             out.append('|');
             for (Cell c : row) {
-                String text = escapeMd(c.text()).replace("\n", "<br>");
-                out.append(' ').append(c.url() == null || text.isEmpty() ? text : "[" + text + "](" + c.url() + ")")
-                        .append(" |");
+                String[] paragraphs = c.text().split("\n", -1);
+                List<String> shown = new ArrayList<>();
+                for (int p = 0; p < paragraphs.length; p++) {
+                    String text = escapeMd(paragraphs[p]);
+                    String url = c.urlOf(p);
+                    shown.add(url == null || text.isEmpty() ? text : "[" + text + "](" + url + ")");
+                }
+                out.append(' ').append(String.join("<br>", shown)).append(" |");
             }
             out.append('\n');
         }
@@ -124,10 +129,20 @@ public final class Table {
 
     private static void line(StringBuilder out, List<Cell> cells, int[] widths, boolean links) {
         List<List<String>> wrapped = new ArrayList<>();
+        List<List<String>> urls = new ArrayList<>();
         int height = 1;
         for (int i = 0; i < cells.size(); i++) {
-            List<String> lines = wrap(cells.get(i).text(), widths[i]);
+            List<String> lines = new ArrayList<>();
+            List<String> lineUrls = new ArrayList<>();
+            String[] paragraphs = cells.get(i).text().split("\n", -1);
+            for (int p = 0; p < paragraphs.length; p++) {
+                for (String l : wrap(paragraphs[p], widths[i])) {
+                    lines.add(l);
+                    lineUrls.add(cells.get(i).urlOf(p));
+                }
+            }
             wrapped.add(lines);
+            urls.add(lineUrls);
             height = Math.max(height, lines.size());
         }
         for (int l = 0; l < height; l++) {
@@ -135,7 +150,7 @@ public final class Table {
             for (int i = 0; i < cells.size(); i++) {
                 List<String> lines = wrapped.get(i);
                 String text = l < lines.size() ? lines.get(l) : "";
-                String url = cells.get(i).url();
+                String url = l < lines.size() ? urls.get(i).get(l) : null;
                 String shown = links && url != null && !text.isEmpty() ? OSC8_START + url + OSC8_END + text + OSC8_START + OSC8_END
                         : text;
                 out.append(' ').append(shown).append(" ".repeat(Math.max(0, widths[i] - length(text)))).append(" │");

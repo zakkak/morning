@@ -87,10 +87,10 @@ hand-trimmed and sanitised: no tokens, and no personal data beyond public logins
 
 ### CLI options and section dispatch
 
-- [ ] T011 `MorningCommand`: add the global options `--since=<time>`, `--refresh` and `--max-llm-calls=<n>` (≥ 0), and register `CiCommand`. `--no-llm` help: "Skip all LLM calls." `GlobalOptions` gains `since` (String, parsed later), `refresh` and `maxLlmCalls` (Integer, nullable); `M/cli/MorningCommand.java`, `M/cli/GlobalOptions.java`
-- [ ] T012 [P] `SinceParser`: parses an ISO-8601 instant, a date (midnight UTC), or a relative `Nh`/`Nd` against an injected `Clock`. On error it throws a `MorningException` with USAGE and the message `--since: cannot parse "<value>"; use an ISO-8601 time, a date, or 24h/3d`. Comes with `SinceParserTest`; `M/cli/SinceParser.java`, `T/cli/SinceParserTest.java`
-- [ ] T013 [P] `CiCommand` (`ci`: "CI status of configured repositories."), running `runner.run(options, CiStatusSection.TYPE)`; `M/cli/CiCommand.java`
-- [ ] T014 [P] Sealed `render.SectionReport` interface, permitting `MyPrsReport` and `CiStatusReport`, with `section()`. `MyPrsReport` implements it; `M/render/SectionReport.java`, `M/prs/MyPrsReport.java`
+- [X] T011 `MorningCommand`: add the global options `--since=<time>`, `--refresh` and `--max-llm-calls=<n>` (≥ 0), and register `CiCommand`. `--no-llm` help: "Skip all LLM calls." `GlobalOptions` gains `since` (String, parsed later), `refresh` and `maxLlmCalls` (Integer, nullable); `M/cli/MorningCommand.java`, `M/cli/GlobalOptions.java`
+- [X] T012 [P] `SinceParser`: parses an ISO-8601 instant, a date (midnight UTC), or a relative `Nh`/`Nd` against an injected `Clock`. On error it throws a `MorningException` with USAGE and the message `--since: cannot parse "<value>"; use an ISO-8601 time, a date, or 24h/3d`. Comes with `SinceParserTest`; `M/cli/SinceParser.java`, `T/cli/SinceParserTest.java`
+- [X] T013 [P] `CiCommand` (`ci`: "CI status of configured repositories."), running `runner.run(options, CiStatusSection.TYPE)`; `M/cli/CiCommand.java`
+- [X] T014 [P] ~~Sealed `render.SectionReport`~~ **Dropped during implementation:** a sealed interface can't permit classes from other packages on the classpath (unnamed module), and a plain shared interface would create a `prs` ↔ `render` dependency cycle. `SectionRunner` renders each report type through its own method instead. Added: per-line links in `Cell` (`Cell.lines`), needed by the Job and Tracked/known issues columns; `M/render/Cell.java`, `M/render/Table.java`
 - [ ] T015 `SectionRunner`:
   - run both `MyPrsSection` and `CiStatusSection`; `PLANNED` keeps only `review-candidates` and `summary`;
   - parse `--since` before any API call;
