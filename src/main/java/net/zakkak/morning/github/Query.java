@@ -14,7 +14,9 @@ import java.util.regex.Pattern;
 public enum Query {
     MY_PRS("my-prs", "MyPrs"),
     PR_CHECKS_PAGE("pr-checks-page", "PrChecksPage"),
-    BASE_AND_ATTEMPTS("base-and-attempts", "BaseAndAttempts");
+    BASE_AND_ATTEMPTS("base-and-attempts", "BaseAndAttempts"),
+    TRACKING_ISSUES("tracking-issues", "TrackingIssues"),
+    ISSUE_STATUS("issue-status", "IssueStatus");
 
     private static final Pattern COMMENT = Pattern.compile("#[^\\n]*");
     private static final Pattern FORBIDDEN = Pattern.compile("\\b(mutation|subscription)\\b");

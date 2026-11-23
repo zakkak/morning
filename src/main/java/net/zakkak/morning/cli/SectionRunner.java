@@ -143,7 +143,7 @@ public class SectionRunner {
                         if (actions == null) {
                             actions = actionsClients.open(credentials);
                         }
-                        ci.put(c, new CiStatusRunner(actions, cache, state, clock).run(c, since));
+                        ci.put(c, new CiStatusRunner(actions, github, cache, state, clock).run(c, since));
                     }
                 } catch (GitHubException e) {
                     err.println("morning: section \"" + section.name() + "\": " + e.getMessage());

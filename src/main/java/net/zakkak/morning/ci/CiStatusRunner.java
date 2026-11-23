@@ -11,6 +11,7 @@ import java.util.Optional;
 import net.zakkak.morning.cache.CacheStore;
 import net.zakkak.morning.cache.StateStore;
 import net.zakkak.morning.config.CiStatusSection;
+import net.zakkak.morning.github.GraphQLQueries;
 import net.zakkak.morning.github.actions.ActionsFetcher;
 import net.zakkak.morning.github.actions.Job;
 import net.zakkak.morning.github.actions.JobLog;
@@ -27,12 +28,14 @@ public final class CiStatusRunner {
     static final Duration CREATED_SLACK = Duration.ofHours(24);
 
     private final ActionsFetcher fetcher;
+    private final GraphQLQueries github;
     private final CacheStore cache;
     private final StateStore state;
     private final Clock clock;
 
-    public CiStatusRunner(ActionsFetcher fetcher, CacheStore cache, StateStore state, Clock clock) {
+    public CiStatusRunner(ActionsFetcher fetcher, GraphQLQueries github, CacheStore cache, StateStore state, Clock clock) {
         this.fetcher = fetcher;
+        this.github = github;
         this.cache = cache;
         this.state = state;
         this.clock = clock;
@@ -63,7 +66,7 @@ public final class CiStatusRunner {
         Map<GroupKey, WorkflowRun> previous = RunGrouper.previous(failing,
                 branch -> fetcher.completedRunPages(section.repo(), branch, !section.workflows().isEmpty()));
 
-        FailureAnalyser analyser = new FailureAnalyser(new CiActions() {
+        CiActions ciActions = new CiActions() {
             @Override
             public List<Job> jobs(long runId) {
                 return fetcher.jobs(runId);
@@ -73,7 +76,8 @@ public final class CiStatusRunner {
             public JobLog log(long jobId) {
                 return fetcher.log(jobId);
             }
-        }, cache, clock);
+        };
+        FailureAnalyser analyser = new FailureAnalyser(ciActions, cache, clock);
         List<RunGroup> groups = new ArrayList<>();
         failing.forEach((key, run) -> {
             RunGroup g = analyser.analyse(section.name(), key, run, previous.get(key));
@@ -86,8 +90,14 @@ public final class CiStatusRunner {
             }
         });
         selection.cancelled().values().forEach(r -> cancelled.add(summary(r, 0)));
-        return new CiStatusReport(section.name(), section.repo(), from, now, now, groups, green, cancelled,
-                LlmUsage.NONE, List.of(), fetcher.requests() - requestsBefore, 0);
+
+        // US2: tracking issues and their known issues
+        int graphqlBefore = github.requests();
+        TrackingResolver tracking = new TrackingResolver(ciActions, cache, clock);
+        List<RunGroup> tracked = groups.stream().map(g -> tracking.resolve(section, g)).toList();
+        KnownIssues.Result known = new KnownIssues(new KnownIssueFetcher(github)).attach(tracked);
+        return new CiStatusReport(section.name(), section.repo(), from, now, now, known.groups(), green, cancelled,
+                LlmUsage.NONE, known.warnings(), fetcher.requests() - requestsBefore, github.requests() - graphqlBefore);
     }
 
     private static GroupSummary summary(WorkflowRun run, int cancelledJobs) {

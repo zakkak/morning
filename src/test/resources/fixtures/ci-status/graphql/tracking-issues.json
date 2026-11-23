@@ -1,0 +1,86 @@
+{
+ "data": {
+  "t0": {
+   "issue": {
+    "number": 898,
+    "url": "https://github.com/graalvm/mandrel/issues/898",
+    "state": "OPEN",
+    "comments": {
+     "totalCount": 243,
+     "nodes": [
+      {
+       "createdAt": "2026-11-10T07:00:00Z",
+       "url": "https://github.com/x/y/issues/1#issuecomment-1",
+       "body": "Old streak: see quarkusio/quarkus#11111",
+       "author": {
+        "login": "zakkak"
+       }
+      },
+      {
+       "createdAt": "2026-11-14T02:01:58Z",
+       "url": "https://github.com/x/y/issues/1#issuecomment-1",
+       "body": "Unfortunately, the build failed!\n* [Q main G 25 latest / Q IT Main](https://github.com/graalvm/mandrel/actions/runs/1001/job/10012)\n    <details><summary>Filtered Logs:</summary>\n\n    ```\n    see https://github.com/oracle/graal/issues/99999\n    ```\n\n    </details>\n",
+       "author": {
+        "login": "mandrel-bot"
+       }
+      },
+      {
+       "createdAt": "2026-11-14T07:04:02Z",
+       "url": "https://github.com/x/y/issues/1#issuecomment-1",
+       "body": "This is https://github.com/quarkusio/quarkus/issues/58136 again. Also see #454 and oracle/graal#12345.\nSame as https://github.com/Karm/mandrel-integration-tests/issues/366#issuecomment-1 and https://github.com/graalvm/mandrel/issues/345#issuecomment-99\n```\nquarkusio/quarkus#22222 in a code block\n```",
+       "author": {
+        "login": "zakkak"
+       }
+      },
+      {
+       "createdAt": "2026-11-15T09:00:00Z",
+       "url": "https://github.com/x/y/issues/1#issuecomment-1",
+       "body": "Fixed by quarkusio/quarkus#58200? It closes https://github.com/quarkusio/quarkus/pull/58201",
+       "author": {
+        "login": "zakkak"
+       }
+      }
+     ]
+    },
+    "timelineItems": {
+     "nodes": [
+      {
+       "createdAt": "2026-11-14T02:01:06Z"
+      }
+     ]
+    }
+   }
+  },
+  "t1": {
+   "issue": {
+    "number": 366,
+    "url": "https://github.com/Karm/mandrel-integration-tests/issues/366",
+    "state": "OPEN",
+    "comments": {
+     "totalCount": 2,
+     "nodes": [
+      {
+       "createdAt": "2026-11-04T08:00:00Z",
+       "url": "https://github.com/x/y/issues/1#issuecomment-1",
+       "body": "Tracked in Karm/mandrel-integration-tests#461",
+       "author": {
+        "login": "zakkak"
+       }
+      },
+      {
+       "createdAt": "2026-11-05T08:00:00Z",
+       "url": "https://github.com/x/y/issues/1#issuecomment-1",
+       "body": "And #470; the Nightly issue is graalvm/mandrel#898",
+       "author": {
+        "login": "zakkak"
+       }
+      }
+     ]
+    },
+    "timelineItems": {
+     "nodes": []
+    }
+   }
+  }
+ }
+}

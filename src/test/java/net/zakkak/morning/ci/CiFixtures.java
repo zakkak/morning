@@ -4,6 +4,9 @@ import static com.github.tomakehurst.wiremock.client.WireMock.aResponse;
 import static com.github.tomakehurst.wiremock.client.WireMock.equalTo;
 import static com.github.tomakehurst.wiremock.client.WireMock.get;
 import static com.github.tomakehurst.wiremock.client.WireMock.matching;
+import static com.github.tomakehurst.wiremock.client.WireMock.matchingJsonPath;
+import static com.github.tomakehurst.wiremock.client.WireMock.post;
+import static com.github.tomakehurst.wiremock.client.WireMock.urlEqualTo;
 import static com.github.tomakehurst.wiremock.client.WireMock.urlPathEqualTo;
 
 import java.io.IOException;
@@ -70,6 +73,14 @@ public final class CiFixtures {
         }
         wiremock.register(get(urlPathEqualTo(REPO + "/actions/jobs/10020/logs"))
                 .willReturn(aResponse().withStatus(410).withBody("{\"message\":\"Gone\"}")));
+    }
+
+    /** The two US2 operations, matched on operationName. */
+    public void stubGraphql() {
+        json(post(urlEqualTo("/graphql")).withRequestBody(matchingJsonPath("$.operationName", equalTo("TrackingIssues"))),
+                "graphql/tracking-issues.json");
+        json(post(urlEqualTo("/graphql")).withRequestBody(matchingJsonPath("$.operationName", equalTo("IssueStatus"))),
+                "graphql/issue-status.json");
     }
 
     public void log(long jobId, String text) {

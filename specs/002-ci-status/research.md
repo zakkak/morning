@@ -225,6 +225,11 @@ How Mandrel actually does it (`github-issue-updater.yml`, `.github/quarkus-ecosy
   - Each slot is `aN: repository(owner: $oN, name: $rN) @skip(if: $sN) { … }`, with
     defaulted variables (`$oN: String! = ""`, `$sN: Boolean! = true`). The values,
     including the skip flags, are passed only as variables.
+  - **Verified live during implementation (2026-11-23):** GitHub rejects omitted non-null
+    variables ("was provided invalid value") even when they have defaults, contrary to the
+    GraphQL spec. So the client always sends every slot's variables, with unused slots
+    `sN: true`. Skipped slots are absent from `data`. The `prState` alias is needed because
+    `state` has different types on `Issue` and `PullRequest` (FieldsConflict).
   - More than the slot count: a second request, plus a warning. Mandrel has 19 tracking
     issues in total, so this cannot happen there. The schema test validates the
     documents.

@@ -1,0 +1,137 @@
+{
+ "data": {
+  "k0": {
+   "issueOrPullRequest": {
+    "__typename": "Issue",
+    "number": 454,
+    "url": "https://github.com/graalvm/mandrel/issues/454",
+    "title": "Windows build fails with long paths",
+    "state": "CLOSED",
+    "stateReason": "COMPLETED",
+    "assignees": {
+     "nodes": []
+    },
+    "closedByPullRequestsReferences": {
+     "nodes": []
+    },
+    "timelineItems": {
+     "nodes": []
+    }
+   }
+  },
+  "k1": {
+   "issueOrPullRequest": {
+    "__typename": "PullRequest",
+    "number": 461,
+    "url": "https://github.com/Karm/mandrel-integration-tests/pull/461",
+    "title": "Adjust ImageIO static library expectations",
+    "prState": "OPEN",
+    "merged": false
+   }
+  },
+  "k2": {
+   "issueOrPullRequest": {
+    "__typename": "Issue",
+    "number": 470,
+    "url": "https://github.com/Karm/mandrel-integration-tests/issues/470",
+    "title": "RuntimesSmokeTest whitelist misses OpenTelemetry warning",
+    "state": "OPEN",
+    "stateReason": null,
+    "assignees": {
+     "nodes": []
+    },
+    "closedByPullRequestsReferences": {
+     "nodes": []
+    },
+    "timelineItems": {
+     "nodes": []
+    }
+   }
+  },
+  "k3": {
+   "issueOrPullRequest": {
+    "__typename": "Issue",
+    "number": 12345,
+    "url": "https://github.com/oracle/graal/issues/12345",
+    "title": "Image builder watchdog aborts on low heap",
+    "state": "OPEN",
+    "stateReason": null,
+    "assignees": {
+     "nodes": [
+      {
+       "login": "someone"
+      }
+     ]
+    },
+    "closedByPullRequestsReferences": {
+     "nodes": []
+    },
+    "timelineItems": {
+     "nodes": []
+    }
+   }
+  },
+  "k4": {
+   "issueOrPullRequest": {
+    "__typename": "Issue",
+    "number": 58136,
+    "url": "https://github.com/quarkusio/quarkus/issues/58136",
+    "title": "OpenTelemetry resource customization drops service entity",
+    "state": "OPEN",
+    "stateReason": null,
+    "assignees": {
+     "nodes": [
+      {
+       "login": "zakkak"
+      }
+     ]
+    },
+    "closedByPullRequestsReferences": {
+     "nodes": [
+      {
+       "number": 58138,
+       "url": "https://github.com/quarkusio/quarkus/pull/58138",
+       "state": "OPEN",
+       "merged": false,
+       "repository": {
+        "nameWithOwner": "quarkusio/quarkus"
+       }
+      }
+     ]
+    },
+    "timelineItems": {
+     "nodes": []
+    }
+   }
+  },
+  "k5": {
+   "issueOrPullRequest": {
+    "__typename": "Issue",
+    "number": 58200,
+    "url": "https://github.com/quarkusio/quarkus/issues/58200",
+    "title": "Duplicate of something",
+    "state": "CLOSED",
+    "stateReason": "NOT_PLANNED",
+    "assignees": {
+     "nodes": []
+    },
+    "closedByPullRequestsReferences": {
+     "nodes": []
+    },
+    "timelineItems": {
+     "nodes": []
+    }
+   }
+  },
+  "k6": {
+   "issueOrPullRequest": {
+    "__typename": "PullRequest",
+    "number": 58201,
+    "url": "https://github.com/quarkusio/quarkus/pull/58201",
+    "title": "Fix the build",
+    "prState": "MERGED",
+    "merged": true
+   }
+  }
+ }
+}

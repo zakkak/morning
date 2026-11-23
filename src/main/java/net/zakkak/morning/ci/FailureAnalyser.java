@@ -95,7 +95,7 @@ public final class FailureAnalyser {
         List<Job> failed = jobs.stream().filter(j -> FAILED.contains(j.conclusion())).toList();
         int cancelled = (int) jobs.stream().filter(j -> "cancelled".equals(j.conclusion())).count();
         if (failed.isEmpty()) {
-            return new RunGroup(section, key, latest.workflowName(), latest, previous, List.of(), cancelled);
+            return new RunGroup(section, key, latest.workflowName(), latest, previous, List.of(), cancelled, jobs);
         }
         Map<Long, Optional<FailureSignature>> signatures = signatures(failed);
 
@@ -118,7 +118,7 @@ public final class FailureAnalyser {
                     List.of(), sig.isPresent() ? RootCause.NOT_ANALYSED : RootCause.of(RootCause.State.LOG_UNAVAILABLE)));
             sig.ifPresent(s -> recordSighting(s, section, latest.id(), j.name()));
         }
-        return new RunGroup(section, key, latest.workflowName(), latest, previous, collapse(rows), cancelled);
+        return new RunGroup(section, key, latest.workflowName(), latest, previous, collapse(rows), cancelled, jobs);
     }
 
     /** Excerpts from the cache, else downloaded (at most 4 at a time), excerpted and cached. */

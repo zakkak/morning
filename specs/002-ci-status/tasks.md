@@ -235,19 +235,19 @@ hand-trimmed and sanitised: no tokens, and no personal data beyond public logins
 
 ### Tests (write first)
 
-- [ ] T040 [P] [US2] `TrackingResolverTest`, from the updater's rules (research R4); `T/ci/TrackingResolverTest.java`
+- [X] T040 [P] [US2] `TrackingResolverTest`, from the updater's rules (research R4); `T/ci/TrackingResolverTest.java`
   - Prefix: the first `" / "` segment, including the delimiter. `Q main M 25.0 / ` and `Q main M 25.0 windows / ` stay distinct.
   - Inputs come from the inputs job under the same prefix. With no inputs job, they come from the failed job's own log (Repo Sync shape).
   - `repo-key` resolves from a logged input; a fixed `repo` is used as given; with neither, the section's `repo`.
   - The `jobs` substrings select the entry, and a job can match more than one entry.
   - No match, or no key found, gives "none".
   - `(?<![\w-])key: ` doesn't match `mandrel-it-issue-number` for `issue-number`.
-- [ ] T041 [P] [US2] `ReferenceExtractorTest`; `T/ci/ReferenceExtractorTest.java`
+- [X] T041 [P] [US2] `ReferenceExtractorTest`; `T/ci/ReferenceExtractorTest.java`
   - Recognised: full issue and PR URLs, `o/r#N`, and `#N` (resolved against the tracking issue's repo).
   - Ignored: `#issuecomment-` links, references to any tracking issue, and text inside fenced code or `<details>`.
   - Streak: only comments after the latest `ReopenedEvent`, or all if the issue was never reopened; a warning when the streak starts before the 30 fetched comments.
-- [ ] T042 [P] [US2] `KnownIssueClassifierTest`: every rule of research R6 in order. Closed as completed → `FIXED`; open with a merged closing PR → `FIXED`; `NOT_PLANNED` or `DUPLICATE` → `CLOSED_NOT_PLANNED`; open with an open PR (closing or cross-referenced) → `FIX_IN_PROGRESS`; open and assigned → `BEING_WORKED_ON`; open → `NEEDS_OWNER`. A referenced PR → `PR_OPEN`, `PR_MERGED` or `PR_CLOSED`; `T/ci/KnownIssueClassifierTest.java`
-- [ ] T043 [US2] Extend `CiCommandTest` with:
+- [X] T042 [P] [US2] `KnownIssueClassifierTest`: every rule of research R6 in order. Closed as completed → `FIXED`; open with a merged closing PR → `FIXED`; `NOT_PLANNED` or `DUPLICATE` → `CLOSED_NOT_PLANNED`; open with an open PR (closing or cross-referenced) → `FIX_IN_PROGRESS`; open and assigned → `BEING_WORKED_ON`; open → `NEEDS_OWNER`. A referenced PR → `PR_OPEN`, `PR_MERGED` or `PR_CLOSED`; `T/ci/KnownIssueClassifierTest.java`
+- [X] T043 [US2] Extend `CiCommandTest` with:
   - US2 scenarios 1–5;
   - the Mandrel two-repo mapping (a `Q IT` job → `graalvm/mandrel#898`; a `Q Mandrel IT` job → `Karm/mandrel-integration-tests#366`);
   - strategy `none` shows no tracked issue;
@@ -258,19 +258,19 @@ hand-trimmed and sanitised: no tokens, and no personal data beyond public logins
 
 ### Implementation
 
-- [ ] T044 [P] [US2] GraphQL documents, per the shapes validated in research R6. Add them to the `Query` enum as `TRACKING_ISSUES` (`TrackingIssues`) and `ISSUE_STATUS` (`IssueStatus`); `R/graphql/tracking-issues.graphql`, `R/graphql/issue-status.graphql`, `M/github/Query.java`
+- [X] T044 [P] [US2] GraphQL documents, per the shapes validated in research R6. Add them to the `Query` enum as `TRACKING_ISSUES` (`TrackingIssues`) and `ISSUE_STATUS` (`IssueStatus`); `R/graphql/tracking-issues.graphql`, `R/graphql/issue-status.graphql`, `M/github/Query.java`
   - `tracking-issues.graphql`: one alias per tracking issue, through the variables `$o0/$r0/$n0…`. Fields: `issue(number:) { state url timelineItems(last: 1, itemTypes: [REOPENED_EVENT]) { nodes { ... on ReopenedEvent { createdAt } } } comments(last: 30) { nodes { createdAt url body } } }`.
   - `issue-status.graphql`: one alias per reference, through `repository { issueOrPullRequest(number:) }`, with the fields in research R6.
   - Values are passed as variables only.
-- [ ] T045 [US2] Fixed alias slots, per research R6 ("Fixed alias slots"): 20 slots in `tracking-issues.graphql` and 50 in `issue-status.graphql`. Each slot has defaulted variables `$oN: String! = ""`, `$rN`, `$nN: Int! = 0` and `$sN: Boolean! = true`, with `@skip(if: $sN)`. Variables are filled in `KnownIssueFetcher`. Above the slot count, send a second batch and add a warning. Write both documents by hand, or generate them once with a checked-in script; they are not generated at run time; `R/graphql/tracking-issues.graphql`, `R/graphql/issue-status.graphql`
-- [ ] T046 [P] [US2] Fixtures for those two operations: tracking-issue comments with a reopen event, references in the forms tested in T041, and a bot excerpt that holds a URL inside `<details>`; statuses covering every rule; `F/graphql/tracking-issues.json`, `F/graphql/issue-status.json`
-- [ ] T047 [P] [US2] Records `TrackedIssue`, `IssueRef` (`toString()` → `owner/repo#N`), `KnownIssue`, `LinkedPr` (`closes`: "`closedByPullRequestsReferences` (`closes` = true) or cross-references (false)") and `KnownIssueStatus`; `M/ci/`
-- [ ] T048 [US2] `TrackingResolver`, per T040's rules. Inputs-job logs are read through `ActionsFetcher.log` and cached as `InputsEntry`; `M/ci/TrackingResolver.java`
-- [ ] T049 [P] [US2] `ReferenceExtractor`; `M/ci/ReferenceExtractor.java`
-- [ ] T050 [P] [US2] `KnownIssueClassifier`; `M/ci/KnownIssueClassifier.java`
-- [ ] T051 [US2] `KnownIssueFetcher`: one `TrackingIssues` request for all tracking issues with failures in the section, then one `IssueStatus` request for all references; `M/ci/KnownIssueFetcher.java`
-- [ ] T052 [US2] Wire tracking and known issues into `CiStatusRunner`, then render the columns "Tracked/known issues" and "Known issue status" (aligned line by line; `none` when there is no tracked issue) and the JSON `tracked` array; `M/ci/CiStatusRunner.java`, `M/render/CiStatusView.java`, `M/render/JsonRenderer.java`
-- [ ] T053 [US2] `GraphQLDocumentsTest` validates the new documents against the vendored schema. Add an assertion that every document is a `query`; `T/github/GraphQLDocumentsTest.java`
+- [X] T045 [US2] Fixed alias slots, per research R6 ("Fixed alias slots"): 20 slots in `tracking-issues.graphql` and 50 in `issue-status.graphql`. Each slot has defaulted variables `$oN: String! = ""`, `$rN`, `$nN: Int! = 0` and `$sN: Boolean! = true`, with `@skip(if: $sN)`. Variables are filled in `KnownIssueFetcher`. Above the slot count, send a second batch and add a warning. Write both documents by hand, or generate them once with a checked-in script; they are not generated at run time; `R/graphql/tracking-issues.graphql`, `R/graphql/issue-status.graphql`
+- [X] T046 [P] [US2] Fixtures for those two operations: tracking-issue comments with a reopen event, references in the forms tested in T041, and a bot excerpt that holds a URL inside `<details>`; statuses covering every rule; `F/graphql/tracking-issues.json`, `F/graphql/issue-status.json`
+- [X] T047 [P] [US2] Records `TrackedIssue`, `IssueRef` (`toString()` → `owner/repo#N`), `KnownIssue`, `LinkedPr` (`closes`: "`closedByPullRequestsReferences` (`closes` = true) or cross-references (false)") and `KnownIssueStatus`; `M/ci/`
+- [X] T048 [US2] `TrackingResolver`, per T040's rules. Inputs-job logs are read through `ActionsFetcher.log` and cached as `InputsEntry`; `M/ci/TrackingResolver.java`
+- [X] T049 [P] [US2] `ReferenceExtractor`; `M/ci/ReferenceExtractor.java`
+- [X] T050 [P] [US2] `KnownIssueClassifier`; `M/ci/KnownIssueClassifier.java`
+- [X] T051 [US2] `KnownIssueFetcher`: one `TrackingIssues` request for all tracking issues with failures in the section, then one `IssueStatus` request for all references; `M/ci/KnownIssueFetcher.java`
+- [X] T052 [US2] Wire tracking and known issues into `CiStatusRunner`, then render the columns "Tracked/known issues" and "Known issue status" (aligned line by line; `none` when there is no tracked issue) and the JSON `tracked` array; `M/ci/CiStatusRunner.java`, `M/render/CiStatusView.java`, `M/render/JsonRenderer.java`
+- [X] T053 [US2] `GraphQLDocumentsTest` validates the new documents against the vendored schema. Add an assertion that every document is a `query`; `T/github/GraphQLDocumentsTest.java` *(The existing test already covered every document and the query-only check; it caught a FieldsConflict on `state`, now aliased `prState`.)*
 
 **Checkpoint**: US1 and US2 pass with `--no-llm`. Commit.
 

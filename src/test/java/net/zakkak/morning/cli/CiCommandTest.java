@@ -72,6 +72,7 @@ class CiCommandTest {
         wiremock.resetMappings();
         wiremock.resetRequests();
         fixtures.stubRest();
+        fixtures.stubGraphql();
         cacheDir = Files.createTempDirectory("morning-cache");
         System.setProperty("morning.cache-dir", cacheDir.toString());
     }
@@ -150,6 +151,56 @@ class CiCommandTest {
         assertTrue(result.getErrorOutput().contains("morning: section \"Missing\": cannot list workflow runs of nope/missing"),
                 result.getErrorOutput());
         assertNoSecret(result);
+    }
+
+    private static List<String> tracked(JsonNode failure) {
+        List<String> out = new ArrayList<>();
+        for (JsonNode t : failure.path("tracked")) {
+            out.add(t.path("issue").path("ref").asText());
+            for (JsonNode k : t.path("knownIssues")) {
+                out.add("  " + k.path("ref").asText() + " " + k.path("status").asText());
+            }
+        }
+        return out;
+    }
+
+    @Test
+    void us2TrackedAndKnownIssues(QuarkusMainLauncher launcher) throws IOException {
+        LaunchResult result = launcher.launch("--config", CONFIG, "ci", "--no-llm", "--format", "json");
+        JsonNode mandrel = documents(result.getOutput(), 0);
+        JsonNode nightly = mandrel.path("groups").get(0).path("failures");
+        List<String> issue898 = List.of("graalvm/mandrel#898",
+                "  quarkusio/quarkus#58136 FIX_IN_PROGRESS",
+                "  graalvm/mandrel#454 FIXED",
+                "  oracle/graal#12345 BEING_WORKED_ON",
+                "  quarkusio/quarkus#58200 CLOSED_NOT_PLANNED",
+                "  quarkusio/quarkus#58201 PR_MERGED");
+        assertEquals(issue898, tracked(nightly.get(0)), "Q IT Main: issue-number with repo from issue-repo");
+        assertEquals(issue898, tracked(nightly.get(1)));
+        assertEquals(List.of("Karm/mandrel-integration-tests#366",
+                "  Karm/mandrel-integration-tests#461 PR_OPEN",
+                "  Karm/mandrel-integration-tests#470 NEEDS_OWNER"), tracked(nightly.get(2)), "Q Mandrel IT: the fixed IT repo");
+        assertEquals(List.of(), tracked(nightly.get(4)), "Native build cleanup matches no entry");
+        assertEquals("quarkusio/quarkus#58138", nightly.get(0).path("tracked").get(0).path("knownIssues").get(0)
+                .path("linkedPrs").get(0).path("ref").asText());
+        // keys found in neither log: the 25.0 run has no inputs job and its own log has no keys
+        assertEquals(List.of(), tracked(mandrel.path("groups").get(1).path("failures").get(0)));
+        // strategy none: the second section has no tracking
+        assertEquals(List.of(), tracked(documents(result.getOutput(), 1).path("groups").get(0).path("failures").get(0)));
+        // SC-002: one request of each kind for the section, however many references
+        assertEquals(2, mandrel.path("apiRequests").path("graphql").asInt());
+        assertEquals(0, documents(result.getOutput(), 1).path("apiRequests").path("graphql").asInt());
+        assertEquals(List.of(), mandrel.path("warnings").valueStream().map(JsonNode::asText).toList());
+    }
+
+    @Test
+    void us2ColumnsInMarkdown(QuarkusMainLauncher launcher) {
+        LaunchResult result = launcher.launch("--config", CONFIG, "ci", "--no-llm", "--format", "md", "--section", "Mandrel CI");
+        String out = result.getOutput();
+        assertTrue(out.contains("| [graalvm/mandrel#898](https://github.com/graalvm/mandrel/issues/898)<br>"
+                + "[quarkusio/quarkus#58136](https://github.com/quarkusio/quarkus/issues/58136)<br>"), out);
+        assertTrue(out.contains("| <br>Fix in progress<br>Fixed<br>Being worked on<br>Closed (not planned)<br>PR merged |"), out);
+        assertTrue(out.contains("| none |  | log unavailable |"), out);
     }
 
     @Test
