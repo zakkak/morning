@@ -1,13 +1,23 @@
 package net.zakkak.morning.cli;
 
 import java.io.PrintStream;
+import java.time.Clock;
+import java.time.Instant;
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.stream.Collectors;
+
+import org.eclipse.microprofile.config.inject.ConfigProperty;
 
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
+import net.zakkak.morning.cache.CacheStore;
+import net.zakkak.morning.cache.StateStore;
+import net.zakkak.morning.ci.CiStatusReport;
+import net.zakkak.morning.ci.CiStatusRunner;
 import net.zakkak.morning.config.CiStatusSection;
 import net.zakkak.morning.config.ConfigException;
 import net.zakkak.morning.config.ConfigLoader;
@@ -22,6 +32,8 @@ import net.zakkak.morning.github.GitHubException;
 import net.zakkak.morning.github.GraphQLClientProducer;
 import net.zakkak.morning.github.GraphQLQueries;
 import net.zakkak.morning.github.TokenResolver;
+import net.zakkak.morning.github.actions.ActionsClientProducer;
+import net.zakkak.morning.github.actions.ActionsFetcher;
 import net.zakkak.morning.prs.MyPrsFetcher;
 import net.zakkak.morning.prs.MyPrsReport;
 import net.zakkak.morning.render.JsonRenderer;
@@ -38,7 +50,6 @@ public class SectionRunner {
 
     /** Section types not implemented yet, and the feature that will implement them. */
     private static final Map<String, String> PLANNED = Map.of(
-            CiStatusSection.TYPE, "002",
             ReviewCandidatesSection.TYPE, "003",
             SummarySection.TYPE, "004");
 
@@ -50,6 +61,12 @@ public class SectionRunner {
     GraphQLClientProducer clients;
     @Inject
     MyPrsFetcher myPrs;
+    @Inject
+    ActionsClientProducer actionsClients;
+    @Inject
+    Clock clock;
+    @ConfigProperty(name = "morning.cache-dir")
+    Optional<String> cacheDir;
 
     PrintStream out = System.out;
     PrintStream err = System.err;
@@ -79,10 +96,10 @@ public class SectionRunner {
         }
 
         List<Section> selected = select(config.sections(), options.sections(), onlyType);
-        List<MyPrsSection> runnable = new ArrayList<>();
+        List<Section> runnable = new ArrayList<>();
         for (Section s : selected) {
-            if (s instanceof MyPrsSection p) {
-                runnable.add(p);
+            if (s instanceof MyPrsSection || s instanceof CiStatusSection) {
+                runnable.add(s);
             } else {
                 err.println("morning: section \"" + s.name() + "\": " + s.type()
                         + " is not supported yet (planned in feature " + PLANNED.get(s.type()) + ")");
@@ -91,6 +108,9 @@ public class SectionRunner {
         if (runnable.isEmpty()) {
             return ExitCodes.OK;
         }
+        Optional<Instant> since = options.since() == null ? Optional.empty()
+                : Optional.of(SinceParser.parse(options.since(), clock));
+        boolean anyCi = runnable.stream().anyMatch(CiStatusSection.class::isInstance);
 
         GitHubCredentials credentials;
         try {
@@ -102,19 +122,51 @@ public class SectionRunner {
         OutputFormat format = options.format() != null ? options.format()
                 : TerminalInfo.stdoutIsTerminal() ? OutputFormat.tty : OutputFormat.md;
         int exit = ExitCodes.OK;
+        CacheStore cache = null;
+        StateStore state = null;
+        if (anyCi) {
+            java.nio.file.Path root = CacheStore.defaultRoot(cacheDir, System::getenv);
+            cache = new CacheStore(root, options.refresh());
+            state = new StateStore(root);
+            cache.prune(clock);
+        }
         try (GraphQLQueries github = clients.open(credentials)) {
-            for (MyPrsSection section : runnable) {
+            ActionsFetcher actions = null;
+            Map<CiStatusSection, CiStatusReport> ci = new LinkedHashMap<>();
+            for (Section section : runnable) {
                 try {
-                    MyPrsReport report = myPrs.fetch(section, github);
-                    out.print(render(report, format, options.width()));
-                    out.flush();
+                    if (section instanceof MyPrsSection p) {
+                        MyPrsReport report = myPrs.fetch(p, github);
+                        out.print(render(report, format, options.width()));
+                        out.flush();
+                    } else if (section instanceof CiStatusSection c) {
+                        if (actions == null) {
+                            actions = actionsClients.open(credentials);
+                        }
+                        ci.put(c, new CiStatusRunner(actions, cache, state, clock).run(c, since));
+                    }
                 } catch (GitHubException e) {
                     err.println("morning: section \"" + section.name() + "\": " + e.getMessage());
                     exit = ExitCodes.SECTION_FAILED;
                 }
             }
+            for (Map.Entry<CiStatusSection, CiStatusReport> e : ci.entrySet()) {
+                out.print(render(e.getValue(), format, options.width()));
+                out.flush();
+                if (since.isEmpty()) {
+                    state.markSuccess(e.getKey().name(), e.getValue().generatedAt());
+                }
+            }
         }
         return exit;
+    }
+
+    private static String render(CiStatusReport report, OutputFormat format, Integer width) {
+        return switch (format) {
+            case json -> JsonRenderer.render(report);
+            case md -> MarkdownRenderer.render(report);
+            case tty -> TtyRenderer.render(report, TerminalInfo.width(width), TerminalInfo.stdoutIsTerminal());
+        };
     }
 
     private static String render(MyPrsReport report, OutputFormat format, Integer width) {

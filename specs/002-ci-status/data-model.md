@@ -82,8 +82,8 @@ leak out of that package.
 
 A `RootCause` is resolved in this order, and the first rule that applies wins:
 
-1. `--no-llm` or `llm.enabled: false` → `NOT_ANALYSED`.
-2. No signature (log unavailable, nothing cached) → `LOG_UNAVAILABLE`.
+1. No signature (log unavailable, nothing cached) → `LOG_UNAVAILABLE`. This comes first even with `--no-llm`: it is a fact about the data, and the spec's edge case marks such rows "log unavailable" (changed during implementation).
+2. `--no-llm` or `llm.enabled: false` → `NOT_ANALYSED`.
 3. The signature hash has a cached verdict, from the same signature in the previous run,
    another group, or another section → `ANALYSED` with source `CACHED`, or
    `MATCHED_PREVIOUS`.

@@ -1,5 +1,8 @@
 package net.zakkak.morning.render;
 
+import java.util.List;
+
+import net.zakkak.morning.ci.CiStatusReport;
 import net.zakkak.morning.prs.MyPrsReport;
 
 /** {@code --format md}. */
@@ -15,6 +18,21 @@ public final class MarkdownRenderer {
             out.append(MyPrsView.table(report).renderMarkdown());
         }
         report.warnings().forEach(w -> out.append("\n> note: ").append(w).append('\n'));
+        return out.toString();
+    }
+
+    public static String render(CiStatusReport report) {
+        StringBuilder out = new StringBuilder("## ").append(CiStatusView.heading(report)).append("\n\n");
+        if (CiStatusView.empty(report)) {
+            out.append(CiStatusView.noFailures(report)).append('\n');
+        } else {
+            out.append(CiStatusView.table(report).renderMarkdown());
+        }
+        List<String> footer = CiStatusView.footer(report);
+        if (!footer.isEmpty()) {
+            out.append('\n');
+            footer.forEach(l -> out.append("- ").append(l).append('\n'));
+        }
         return out.toString();
     }
 }

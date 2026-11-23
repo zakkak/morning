@@ -115,7 +115,7 @@ public final class FailureAnalyser {
             Optional<FailureSignature> sig = signatures.get(j.id());
             String name = normalisedName(j.name());
             rows.add(new JobFailure(List.of(j), prefix(j.name()), name, sig, novelty(name, sig.map(FailureSignature::hash), before),
-                    List.of(), RootCause.NOT_ANALYSED));
+                    List.of(), sig.isPresent() ? RootCause.NOT_ANALYSED : RootCause.of(RootCause.State.LOG_UNAVAILABLE)));
             sig.ifPresent(s -> recordSighting(s, section, latest.id(), j.name()));
         }
         return new RunGroup(section, key, latest.workflowName(), latest, previous, collapse(rows), cancelled);

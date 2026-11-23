@@ -1,0 +1,6 @@
+morning:
+  sections:
+    - type: ci-status
+      name: Mandrel CI
+      repo: graalvm/mandrel
+      workflows: ["Nightly*", ".github/workflows/repo-sync.yml"]

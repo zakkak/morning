@@ -91,7 +91,7 @@ hand-trimmed and sanitised: no tokens, and no personal data beyond public logins
 - [X] T012 [P] `SinceParser`: parses an ISO-8601 instant, a date (midnight UTC), or a relative `Nh`/`Nd` against an injected `Clock`. On error it throws a `MorningException` with USAGE and the message `--since: cannot parse "<value>"; use an ISO-8601 time, a date, or 24h/3d`. Comes with `SinceParserTest`; `M/cli/SinceParser.java`, `T/cli/SinceParserTest.java`
 - [X] T013 [P] `CiCommand` (`ci`: "CI status of configured repositories."), running `runner.run(options, CiStatusSection.TYPE)`; `M/cli/CiCommand.java`
 - [X] T014 [P] ~~Sealed `render.SectionReport`~~ **Dropped during implementation:** a sealed interface can't permit classes from other packages on the classpath (unnamed module), and a plain shared interface would create a `prs` ↔ `render` dependency cycle. `SectionRunner` renders each report type through its own method instead. Added: per-line links in `Cell` (`Cell.lines`), needed by the Job and Tracked/known issues columns; `M/render/Cell.java`, `M/render/Table.java`
-- [ ] T015 `SectionRunner`:
+- [X] T015 `SectionRunner`:
   - run both `MyPrsSection` and `CiStatusSection`; `PLANNED` keeps only `review-candidates` and `summary`;
   - parse `--since` before any API call;
   - render through a switch over `SectionReport`;
@@ -163,7 +163,7 @@ hand-trimmed and sanitised: no tokens, and no personal data beyond public logins
   - footer: green when there are no failed or cancelled jobs, "cancelled" with a count when there are only cancelled ones.
 
   `T/ci/NoveltyTest.java`
-- [ ] T028 [US1] `CiCommandTest` (`@QuarkusMainTest`), following `PrsCommandTest`'s pattern: start WireMock in the test and pass its URL as `morning.github.api-url` and `morning.github.graphql-url`, plus a temp `morning.cache-dir`. All with `--no-llm`, against `src/test/resources/config/ci-e2e.yaml`:
+- [X] T028 [US1] `CiCommandTest` (`@QuarkusMainTest`), following `PrsCommandTest`'s pattern: start WireMock in the test and pass its URL as `morning.github.api-url` and `morning.github.graphql-url`, plus a temp `morning.cache-dir`. All with `--no-llm`, against `src/test/resources/config/ci-e2e.yaml`:
   - US1 scenarios 1–3: "seen before", "new", "seen before, different failure";
   - scenario 4: the same signature on two branches and in two sections. The cache shows one signature entry with sightings in both. (Scenario 4's single LLM call is covered in US3.)
   - scenario 5: the fork run is ignored;
@@ -196,7 +196,7 @@ hand-trimmed and sanitised: no tokens, and no personal data beyond public logins
   - sort, de-duplicate, then SHA-256 as hex.
 
   `M/ci/SignatureNormaliser.java`
-- [ ] T032 [US1] `RunWindow`: resolves the window start from `--since`, else `StateStore.lastSuccess(section)`, else now minus 24h; the end is now (injected `Clock`); `M/ci/RunWindow.java`
+- [X] T032 [US1] `RunWindow`: resolves the window start from `--since`, else `StateStore.lastSuccess(section)`, else now minus 24h; the end is now (injected `Clock`); `M/ci/RunWindow.java` *(Implemented as `CiStatusRunner.windowStart`, not a separate class.)*
 - [X] T033 [US1] `RunGrouper`, per research R2:
   - filter runs with the `Patterns` globs;
   - group by `(workflowId, branch)`, taking the latest non-cancelled, non-skipped completed run in the window;
@@ -212,16 +212,16 @@ hand-trimmed and sanitised: no tokens, and no personal data beyond public logins
   - record the signature sighting in `SignatureEntry`.
 
   Download logs concurrently, at most 4 at a time, on virtual threads (research R11); `M/ci/FailureAnalyser.java`
-- [ ] T035 [US1] `CiStatusRunner`: per section, window → runs → groups → failures → report. Set every `RootCause` to `NOT_ANALYSED` (US3 fills it in). Call `StateStore.markSuccess` only on success and without `--since`. A `GitHubException` or a hub4j `IOException` becomes a section error (exit code 1). Inject a `Clock`; `M/ci/CiStatusRunner.java`
-- [ ] T036 [P] [US1] `CiStatusView`: builds the `Table` rows per `contracts/cli.md`; `M/render/CiStatusView.java`
+- [X] T035 [US1] `CiStatusRunner`: per section, window → runs → groups → failures → report. Set every `RootCause` to `NOT_ANALYSED` (US3 fills it in). Call `StateStore.markSuccess` only on success and without `--since`. A `GitHubException` or a hub4j `IOException` becomes a section error (exit code 1). Inject a `Clock`; `M/ci/CiStatusRunner.java`
+- [X] T036 [P] [US1] `CiStatusView`: builds the `Table` rows per `contracts/cli.md`; `M/render/CiStatusView.java`
   - Columns, in order: Workflow / branch / run, Event, Job, New?, Tracked/known issues, Known issue status, Root cause.
   - Links: the run and job cells are linked, and collapsed jobs are listed one per line.
   - New?: `new`, `seen before`, `seen before, different failure`.
   - Footer lines, in order: green, cancelled, budget note, warnings, LLM usage.
   - With no failing groups: `No failed jobs since <time>.`
-- [ ] T037 [US1] Renderer overloads for `CiStatusReport`: tty (box, OSC-8), md, and json (schema `morning.ci-status/1`, field names exactly as in `contracts/output-json.md`; no excerpts, no raw logs); `M/render/TtyRenderer.java`, `M/render/MarkdownRenderer.java`, `M/render/JsonRenderer.java`
-- [ ] T038 [US1] Wire `CiStatusRunner` into `SectionRunner`, and make `AllCommand` run ci sections. Update the `AllCommand` description; `M/cli/SectionRunner.java`, `M/cli/AllCommand.java`
-- [ ] T039 [P] [US1] The e2e config `ci-e2e.yaml`: two `ci-status` sections over the fixture repo (one with filters), plus a section on a 404 repository; `src/test/resources/config/ci-e2e.yaml`
+- [X] T037 [US1] Renderer overloads for `CiStatusReport`: tty (box, OSC-8), md, and json (schema `morning.ci-status/1`, field names exactly as in `contracts/output-json.md`; no excerpts, no raw logs); `M/render/TtyRenderer.java`, `M/render/MarkdownRenderer.java`, `M/render/JsonRenderer.java`
+- [X] T038 [US1] Wire `CiStatusRunner` into `SectionRunner`, and make `AllCommand` run ci sections. Update the `AllCommand` description; `M/cli/SectionRunner.java`, `M/cli/AllCommand.java`
+- [X] T039 [P] [US1] The e2e config `ci-e2e.yaml`: two `ci-status` sections over the fixture repo (one with filters), plus a section on a 404 repository; `src/test/resources/config/ci-e2e.yaml`
 
 **Checkpoint (MVP)**: `morning ci --no-llm` passes T024–T028. Commit.
 
