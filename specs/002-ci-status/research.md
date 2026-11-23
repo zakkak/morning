@@ -216,6 +216,18 @@ How Mandrel actually does it (`github-issue-updater.yml`, `.github/quarkus-ecosy
      - Also `timelineItems(last: 20, itemTypes: [CROSS_REFERENCED_EVENT])` with
        `source { ... on PullRequest { state merged url } }`, best effort (empty for
        fine-grained tokens).
+- **Fixed alias slots (decided while generating tasks):**
+  - The number of tracking issues and references varies, but AGENTS.md forbids building
+    GraphQL strings at run time, and `nodes(ids:)` would need node IDs we don't have (only
+    `owner/repo#N`).
+  - So each document has a fixed number of aliased slots: 20 tracking issues and 50
+    references.
+  - Each slot is `aN: repository(owner: $oN, name: $rN) @skip(if: $sN) { … }`, with
+    defaulted variables (`$oN: String! = ""`, `$sN: Boolean! = true`). The values,
+    including the skip flags, are passed only as variables.
+  - More than the slot count: a second request, plus a warning. Mandrel has 19 tracking
+    issues in total, so this cannot happen there. The schema test validates the
+    documents.
 - **Status rules (FR-004), first match wins:**
   1. Closed with `stateReason: COMPLETED`, or any closing PR merged → **Fixed**.
   2. Closed with `NOT_PLANNED` (or `DUPLICATE`) → **Closed (not planned)**.
