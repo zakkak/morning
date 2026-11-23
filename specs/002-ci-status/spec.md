@@ -64,8 +64,8 @@ the first time, and one job is fixed.
 ### User Story 2 - See tracked and known issues and their status (Priority: P2)
 
 For sections whose tracking strategy is `workflow-inputs`, each failed job links its
-tracking issue. Each known issue referenced from that tracking issue (in comments or as a
-cross-reference) is shown with a status: Fixed, Fix in progress, Being worked on, Needs
+tracking issue. Each known issue referenced in the tracking issue's comments during its
+current failure streak (since it was last reopened) is shown with a status: Fixed, Fix in progress, Being worked on, Needs
 owner, or Closed (not planned). Sections with strategy `none` show no tracked issue.
 
 **Why this priority**: It tells me what needs someone, but it builds on US1's rows.
@@ -124,7 +124,7 @@ call. The same signature on a later run is served from the cache.
 - The latest run of a group was cancelled or skipped as a whole (for example superseded by
   a newer push, or a push that the workflow's `if:` skips): the latest completed run that
   was neither is used instead.
-- A job log has expired (GitHub retention) or is too large: a cached excerpt is used if
+- A job log has expired (GitHub retention): a cached excerpt is used if
   there is one; otherwise the row is marked "log unavailable".
 - The previous run of a group is weeks old (Weekly, Bi-weekly): it is still used for the
   comparison.
@@ -162,12 +162,15 @@ call. The same signature on a later run is served from the cache.
   - closed as not planned → **Closed (not planned)**;
   - open, with an open PR that references or closes it → **Fix in progress**;
   - open, assigned, no open PR → **Being worked on**;
-  - open, unassigned, no open PR → **Needs owner**.
+  - open, unassigned, no open PR → **Needs owner**;
+  - closed as duplicate → **Closed (not planned)**;
+  - a reference that is itself a PR → **PR open**, **PR merged** or **PR closed**.
 - **FR-005**: The system MUST compute a normalised failure signature for each failed job,
   and match it deterministically before any LLM use.
 - **FR-006**: The system MUST make at most one LLM call per unmatched signature, and cache
   the result by signature hash.
-- **FR-006a**: LLM calls MUST stop at the per-run budget (`llm.max-calls`). Signatures
+- **FR-006a**: LLM calls MUST stop at the per-run budget (`--max-llm-calls`, else
+  `llm.max-calls`, else 15). Signatures
   are analysed in the priority order "new", then "seen before, different failure", then
   the rest, with ties broken by section, then row order. Unanalysed rows show "not
   analysed (budget)", and the output notes how many were skipped.
@@ -212,7 +215,12 @@ Measured with the graalvm/mandrel reference section:
 - "An open PR that references or closes it" (US2) can be fully seen only with a token that
   can read cross-reference events. With a fine-grained token, only PRs that *close* the
   issue are visible, so an issue that is only mentioned by an open PR may show "Being
-  worked on" or "Needs owner". This is a documented limitation.
+  worked on" or "Needs owner". This is a documented limitation. For the same reason, issues
+  that mention a tracking issue (cross-references *to* it) are not used as known issues:
+  only references written in its comments are.
+- Only the current failure streak of a tracking issue is read: the comments since it was
+  last reopened (or since creation, if never reopened), at most the last 30. References
+  from earlier streaks describe failures that have since been fixed.
 - "Previous run" means the previous completed run of the same (workflow, branch),
   whatever event started it.
 - Only GitHub Actions is supported. External CI systems reporting through statuses are

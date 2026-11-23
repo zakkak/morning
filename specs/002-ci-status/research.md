@@ -406,9 +406,12 @@ How Mandrel actually does it (`github-issue-updater.yml`, `.github/quarkus-ecosy
   - **Validation:** `matchedIssue` must be one of the candidates, or null; anything else
     becomes null with a warning.
   - **Display:** the confidence is shown with the verdict.
-- **Cache key:** `sha256(signatureHash, sorted candidate refs, prompt version, model
-  name)`. The same signature on a later run, or in another section, costs no call
-  (SC-001).
+- **Cache key:** `sha256(signatureHash, prompt version, model name)`, following FR-006.
+  The same signature on a later run, or in another section, costs no call (SC-001).
+  Candidate known issues are deliberately left out of the key: they change whenever someone
+  comments on a tracking issue, and including them would re-analyse recurring failures.
+  A cached verdict is reused as is, even if new candidates have appeared since
+  (`--refresh` forces a new analysis).
 - **Budget order (FR-006a):** "new", then "seen before, different failure", then the rest,
   with ties broken by section and then row order. The per-run budget is `--max-llm-calls`,
   else `llm.max-calls`, else 15.

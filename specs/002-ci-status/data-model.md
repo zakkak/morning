@@ -55,7 +55,7 @@ leak out of that package.
   int attempt, Instant createdAt, Instant updatedAt, String url)`
 - `Job(long id, long runId, String name, String conclusion, String url)`
 - `JobLog(long jobId, Optional<String> text, LogStatus status)`. `LogStatus` is `OK`,
-  `EXPIRED` (410 or 404) or `TOO_LARGE`.
+  or `EXPIRED` (410 or 404). Logs are processed as a stream line by line, so size needs no limit.
 
 ## Analysis (`ci`)
 
@@ -101,7 +101,7 @@ A `RootCause` is resolved in this order, and the first rule that applies wins:
 | `CiRootCauseInput` | `workflow`, `branch`, `jobNames`, `excerpt` (redacted), `candidates` (List<CandidateIssue>) |
 | `CandidateIssue` | `ref` (String), `title`, `status` |
 | `CiRootCauseVerdict` | `matchedIssue` (String, nullable; must be one of the candidates' `ref`s), `rootCause` (String, at most 3 sentences), `confidence` (LOW \| MEDIUM \| HIGH) |
-| `ToolScope` | `allowedRepos` (Set<String>), `jobIds` (Set<Long>), `remainingCalls` (mutable counter, starts at 5) |
+| `ToolScope` | `allowedRepos` (Set<String>), `jobIds` (Set<Long>), `remainingCalls` (mutable counter, starts at 5), `runRemaining` (shared run-wide counter, 5 × the LLM call budget) |
 
 The LLM never receives a token: `CiTools` holds only a `ReadOnlyGitHubGateway` and a
 `ToolScope`.

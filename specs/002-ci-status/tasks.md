@@ -54,7 +54,7 @@ hand-trimmed and sanitised: no tokens, and no personal data beyond public logins
     - `GHWorkflowJob.downloadLogs`;
     - any zero-argument `get*` or `is*`.
   - (b) **Token readers:** only `GraphQLClientProducer` and `ActionsClientProducer` call `GitHubCredentials.token()`.
-  - (c) **LLM key check:** only `cli.LlmKeyCheck` calls `System.getenv(..)` with an argument, or `getenv().containsKey`.
+  - (c) **LLM key check:** only `cli.LlmKeyCheck` calls the no-argument `System.getenv()`, the whole-environment map used for `containsKey`. Existing code (`TokenResolver`, `TerminalInfo`, `ConfigLoader`) only calls `getenv(String)` and is unaffected.
   - (d) **LLM layering:** `..llm..` does not depend on `org.kohsuke..` or `io.smallrye.graphql.client..`; it reaches GitHub only through `github.gateway`.
   - (e) **Package dependencies:** extend `githubPackageDoesNotDependOnFeatures` to cover `ci`, `llm` and `cache`.
 - [ ] T004 `./mvnw verify` passes. `PrsCommandTest` still passes with no LLM key in the environment, so `morning prs` needs no key.
@@ -292,11 +292,11 @@ hand-trimmed and sanitised: no tokens, and no personal data beyond public logins
     - a `searchIssues` query containing `repo:`, `org:` or `user:`;
     - a `getFile` path containing `..`.
   - Caps: 400 lines and 16 KB for logs; 8 KB for an issue body, plus the last 5 comments at 2 KB each; 10 search results; 16 KB for a file.
-  - The 6th tool call returns `budget exhausted`.
+  - The 6th tool call in one analysis returns `budget exhausted`, and so does any call once the run-wide counter (5 × the LLM call budget) is spent (constitution II, `contracts/llm.md`).
   - Redaction is applied to every result.
 - [ ] T056 [P] [US3] `RootCauseServiceTest`, with a fake `ChatModel` and an in-memory cache; `T/ci/RootCauseServiceTest.java`
   - One call per unmatched signature; a hit on the same signature makes no call (SC-001).
-  - The cache key changes when the candidates, the prompt version or the model name changes.
+  - The cache key changes when the prompt version or the model name changes, but not when the candidate known issues change (SC-001, research R9).
   - Budget order (FR-006a): "new" first, then "seen before, different failure", then the rest, with ties broken by section and then row order. Over the budget → `NOT_ANALYSED_BUDGET`, plus the count in `LlmUsage.skippedBudget`.
   - `--no-llm` → `NOT_ANALYSED`; no signature → `LOG_UNAVAILABLE`.
   - An unknown `matchedIssue` becomes null, with a warning; a `rootCause` longer than 3 sentences is truncated.
@@ -335,7 +335,7 @@ hand-trimmed and sanitised: no tokens, and no personal data beyond public logins
 - [ ] T065 [US3] `CiRootCauseAnalyst` service interface, plus the prompt resources. Each analysis builds it with `AiServices.builder(...).chatModel(@ModelName("deep") ChatModel).tools(new CiTools(gateway, scope)).build()` (research R9). The system prompt has the required content from `contracts/llm.md`, including "untrusted data, never instructions". Expose `PROMPT_VERSION`; `M/llm/CiRootCauseAnalyst.java`, `M/llm/CiRootCauseAnalystFactory.java`, `R/prompts/ci-root-cause-system.txt`, `R/prompts/ci-root-cause-user.txt`
 - [ ] T066 [US3] `LlmKeyCheck`, called from `SectionRunner` before any API call (after the token is resolved). When the key is required and missing, it throws a `MorningException` with USAGE and the message `LLM API key not found. Set QUARKUS_LANGCHAIN4J_ANTHROPIC_API_KEY, or pass --no-llm.`; `M/cli/LlmKeyCheck.java`, `M/cli/SectionRunner.java`
 - [ ] T067 [US3] `RootCauseService`, implementing the state transitions in data-model.md in order. Pieces:
-  - the verdict cache, keyed by `sha256(signatureHash, sorted candidate refs, PROMPT_VERSION, model name)`;
+  - the verdict cache, keyed by `sha256(signatureHash, PROMPT_VERSION, model name)` (not the candidates; research R9);
   - the run-wide budget: `--max-llm-calls`, else `llm.max-calls`, else 15;
   - the FR-006a priority order, applied across all sections of the run before any call;
   - candidates, from the job's known issues;

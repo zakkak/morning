@@ -34,6 +34,7 @@ interface CiRootCauseAnalyst {
 | `searchIssues(String repo, String query)` | at most 10 × `ref, title, state` | repo not allowed; `query` contains `repo:`, `org:` or `user:` |
 | `getFile(String repo, String ref, String path)` | the file text, 16 KB | repo not allowed; `path` contains `..` |
 
+- **Per-run bound:** tool calls are also capped per run, at 5 × the run's LLM call budget. A run-wide counter is shared by every `ToolScope`, and once it is spent every tool returns `budget exhausted`.
 - **Budget:** each tool call decrements the per-analysis budget of 5. When it is spent, every
   tool returns `budget exhausted`.
 - **Refusals:** a refusal returns `refused: <reason>` and performs no request.

@@ -59,6 +59,10 @@ These are unchanged. A section whose repository the token cannot read reports
 `morning: section "<name>": <message>` on stderr; the other sections still run, and the exit
 code is 1.
 
+With LLM analysis on, `ci-status` sections are printed after every one of them has been fetched, so that the budget order applies across sections (FR-006a). `my-prs` sections are printed as soon as they are ready.
+
+The key is detected only as the `QUARKUS_LANGCHAIN4J_ANTHROPIC_API_KEY` environment variable, as the architecture specifies. A key passed any other way, for example as a `-D` system property, counts as missing.
+
 A missing LLM key is a usage error (exit code 2, before any API call), but only when
 the LLM would be used: a `ci-status` section is selected, `--no-llm` is absent,
 `llm.enabled` is true, and the budget is greater than 0.
