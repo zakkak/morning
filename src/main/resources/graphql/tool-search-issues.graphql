@@ -1,0 +1,10 @@
+# LLM tool searchIssues(repo, query) (spec 002, contracts/llm.md). $q is "repo:<allowed repo> <query>".
+query ToolSearchIssues($q: String!) {
+  search(type: ISSUE, query: $q, first: 10) {
+    nodes {
+      __typename
+      ... on Issue { number title state url repository { nameWithOwner } }
+      ... on PullRequest { number title prState: state url repository { nameWithOwner } }
+    }
+  }
+}

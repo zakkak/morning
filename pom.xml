@@ -124,7 +124,11 @@
                     <environmentVariables>
                         <GITHUB_TOKEN>morning-test-sentinel-token</GITHUB_TOKEN>
                         <GH_TOKEN></GH_TOKEN>
+                        <!-- An LLM key sentinel that tests look for in all output and request bodies. CiCommandTest
+                             points morning.llm.key-env at it; the real variable is never seen by tests. -->
+                        <MORNING_TEST_LLM_KEY>sk-ant-test-sentinel-0123456789abcdefghij</MORNING_TEST_LLM_KEY>
                     </environmentVariables>
+                    <excludedEnvironmentVariables>QUARKUS_LANGCHAIN4J_ANTHROPIC_API_KEY</excludedEnvironmentVariables>
                     <systemPropertyVariables>
                         <java.util.logging.manager>org.jboss.logmanager.LogManager</java.util.logging.manager>
                         <maven.home>${maven.home}</maven.home>

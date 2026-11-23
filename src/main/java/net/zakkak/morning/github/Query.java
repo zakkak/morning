@@ -16,7 +16,10 @@ public enum Query {
     PR_CHECKS_PAGE("pr-checks-page", "PrChecksPage"),
     BASE_AND_ATTEMPTS("base-and-attempts", "BaseAndAttempts"),
     TRACKING_ISSUES("tracking-issues", "TrackingIssues"),
-    ISSUE_STATUS("issue-status", "IssueStatus");
+    ISSUE_STATUS("issue-status", "IssueStatus"),
+    TOOL_ISSUE("tool-issue", "ToolIssue"),
+    TOOL_SEARCH_ISSUES("tool-search-issues", "ToolSearchIssues"),
+    TOOL_FILE("tool-file", "ToolFile");
 
     private static final Pattern COMMENT = Pattern.compile("#[^\\n]*");
     private static final Pattern FORBIDDEN = Pattern.compile("\\b(mutation|subscription)\\b");

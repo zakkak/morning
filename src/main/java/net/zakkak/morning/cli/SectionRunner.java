@@ -18,6 +18,9 @@ import net.zakkak.morning.cache.CacheStore;
 import net.zakkak.morning.cache.StateStore;
 import net.zakkak.morning.ci.CiStatusReport;
 import net.zakkak.morning.ci.CiStatusRunner;
+import net.zakkak.morning.ci.RootCauseService;
+import net.zakkak.morning.github.gateway.ReadOnlyGitHubGateway;
+import net.zakkak.morning.llm.RootCauseAnalyst;
 import net.zakkak.morning.config.CiStatusSection;
 import net.zakkak.morning.config.ConfigException;
 import net.zakkak.morning.config.ConfigLoader;
@@ -65,6 +68,10 @@ public class SectionRunner {
     ActionsClientProducer actionsClients;
     @Inject
     Clock clock;
+    @Inject
+    LlmKeyCheck llmKeyCheck;
+    @Inject
+    RootCauseAnalyst analyst;
     @ConfigProperty(name = "morning.cache-dir")
     Optional<String> cacheDir;
 
@@ -118,6 +125,9 @@ public class SectionRunner {
         } catch (CredentialsException e) {
             throw new MorningException(ExitCodes.USAGE, e.getMessage());
         }
+        boolean llm = !options.noLlm() && config.llm().enabled();
+        int budget = options.maxLlmCalls() != null ? options.maxLlmCalls() : config.llm().maxCalls();
+        llmKeyCheck.check(runnable, options.noLlm(), config.llm().enabled(), budget);
 
         OutputFormat format = options.format() != null ? options.format()
                 : TerminalInfo.stdoutIsTerminal() ? OutputFormat.tty : OutputFormat.md;
@@ -147,6 +157,19 @@ public class SectionRunner {
                     }
                 } catch (GitHubException e) {
                     err.println("morning: section \"" + section.name() + "\": " + e.getMessage());
+                    exit = ExitCodes.SECTION_FAILED;
+                }
+            }
+            if (llm && !ci.isEmpty()) {
+                ActionsFetcher fetcher = actions;
+                RootCauseService.Outcome outcome = new RootCauseService(analyst, new ReadOnlyGitHubGateway(github, fetcher),
+                        cache, clock, budget, fetcher::knows).resolve(List.copyOf(ci.keySet()), List.copyOf(ci.values()));
+                int i = 0;
+                for (CiStatusSection c : List.copyOf(ci.keySet())) {
+                    ci.put(c, outcome.reports().get(i++));
+                }
+                if (outcome.error().isPresent()) {
+                    err.println("morning: " + outcome.error().get().message());
                     exit = ExitCodes.SECTION_FAILED;
                 }
             }

@@ -1,0 +1,18 @@
+{
+ "id": "msg_it",
+ "type": "message",
+ "role": "assistant",
+ "model": "claude-sonnet-5-5",
+ "content": [
+  {
+   "type": "text",
+   "text": "{\"matchedIssue\": \"Karm/mandrel-integration-tests#470\", \"rootCause\": \"RuntimesSmokeTest fails because a new OpenTelemetry warning is not whitelisted.\", \"confidence\": \"HIGH\"}"
+  }
+ ],
+ "stop_reason": "end_turn",
+ "stop_sequence": null,
+ "usage": {
+  "input_tokens": 900,
+  "output_tokens": 50
+ }
+}

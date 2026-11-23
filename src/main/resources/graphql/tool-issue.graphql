@@ -1,0 +1,18 @@
+# LLM tool getIssue(repo, number) (spec 002, contracts/llm.md). Values are validated variables.
+query ToolIssue($owner: String!, $name: String!, $number: Int!) {
+  repository(owner: $owner, name: $name) {
+    issueOrPullRequest(number: $number) {
+      __typename
+      ... on Issue {
+        number title state body url
+        labels(first: 10) { nodes { name } }
+        comments(last: 5) { nodes { author { login } createdAt body } }
+      }
+      ... on PullRequest {
+        number title prState: state body url
+        labels(first: 10) { nodes { name } }
+        comments(last: 5) { nodes { author { login } createdAt body } }
+      }
+    }
+  }
+}

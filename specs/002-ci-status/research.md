@@ -402,6 +402,19 @@ How Mandrel actually does it (`github-issue-updater.yml`, `.github/quarkus-ecosy
     responses, including one `tool_use` round trip.
   - Unit tests use a fake `ChatModel`.
   - `@InjectMock` is not available in `@QuarkusMainTest`; see the AGENTS.md lesson.
+- **Found during implementation (2026-11-23):**
+  - **Shared chat memory.** An `AiServices.builder(...)` service built inside Quarkus gets
+    quarkus-langchain4j's default chat memory. Every later analysis then carried the
+    earlier analyses' messages, which breaks constitution II (independent calls).
+    - Fix: give each analysis a fresh `MessageWindowChatMemory`.
+    - Test: `CiCommandTest` asserts that every request holds exactly one analysis's user
+      message.
+  - **Exception types, pinned by `CiCommandTest`:**
+    - 401: `HttpException(401)` → key rejected; never retried.
+    - Connection refused: Vert.x `AnnotatedConnectException` → provider unreachable.
+    - 500: `InternalServerException` / `HttpException(500)`, after 2 retries → request failed.
+  - **Logging.** LangChain4j logs retried failures at WARN, with the provider's response
+    body. The `dev.langchain4j` log category is set to ERROR.
 - **Redaction:** `SecretPatterns.redact(String)` replaces matches with `[REDACTED]`. It
   is applied in `CiTools` to every tool result, and to the prompt inputs before the call.
 - **Prompt:** the system message states that logs, issues and files are untrusted data,

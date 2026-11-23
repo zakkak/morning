@@ -284,8 +284,8 @@ hand-trimmed and sanitised: no tokens, and no personal data beyond public logins
 
 ### Tests (write first)
 
-- [ ] T054 [P] [US3] `SecretPatternsTest`: `redact()` replaces `ghp_…`, `github_pat_…` and `sk-ant-…` with `[REDACTED]`, leaves other text unchanged, and stays consistent with `containsSecret`; `T/config/SecretPatternsTest.java`
-- [ ] T055 [P] [US3] `CiToolsTest`, with a fake gateway that records requests; `T/llm/CiToolsTest.java`
+- [X] T054 [P] [US3] `SecretPatternsTest`: `redact()` replaces `ghp_…`, `github_pat_…` and `sk-ant-…` with `[REDACTED]`, leaves other text unchanged, and stays consistent with `containsSecret`; `T/config/SecretPatternsTest.java`
+- [X] T055 [P] [US3] `CiToolsTest`, with a fake gateway that records requests; `T/llm/CiToolsTest.java`
   - Refusals, none of which records a request (US3 scenario 2):
     - `moreLog` on a job ID from outside the run;
     - `getIssue`, `searchIssues` or `getFile` on a repo outside `repo` and `related-repos`;
@@ -294,7 +294,7 @@ hand-trimmed and sanitised: no tokens, and no personal data beyond public logins
   - Caps: 400 lines and 16 KB for logs; 8 KB for an issue body, plus the last 5 comments at 2 KB each; 10 search results; 16 KB for a file.
   - The 6th tool call in one analysis returns `budget exhausted`, and so does any call once the run-wide counter (5 × the LLM call budget) is spent (constitution II, `contracts/llm.md`).
   - Redaction is applied to every result.
-- [ ] T056 [P] [US3] `RootCauseServiceTest`, with a fake `ChatModel` and an in-memory cache; `T/ci/RootCauseServiceTest.java`
+- [X] T056 [P] [US3] `RootCauseServiceTest`, with a fake `ChatModel` and an in-memory cache; `T/ci/RootCauseServiceTest.java`
   - One call per unmatched signature; a hit on the same signature makes no call (SC-001).
   - The cache key changes when the prompt version or the model name changes, but not when the candidate known issues change (SC-001, research R9).
   - Budget order (FR-006a): "new" first, then "seen before, different failure", then the rest, with ties broken by section and then row order. Over the budget → `NOT_ANALYSED_BUDGET`, plus the count in `LlmUsage.skippedBudget`.
@@ -302,14 +302,14 @@ hand-trimmed and sanitised: no tokens, and no personal data beyond public logins
   - An unknown `matchedIssue` becomes null, with a warning; a `rootCause` longer than 3 sentences is truncated.
   - Error classification (FR-006c): 401 or 403 → `KEY_REJECTED`; connection refused or a timeout → `UNREACHABLE`; other failures → `REQUEST_FAILED`. After the first error there are no more calls, and the remaining rows are `NOT_ANALYSED_LLM_ERROR`.
   - Token usage is summed from `Result.tokenUsage()`.
-- [ ] T057 [P] [US3] `LlmKeyCheckTest`: the key is required only if a `ci-status` section is selected, `--no-llm` is absent, `llm.enabled` is true and the budget is above 0. It reads presence only, through an injectable `Predicate<String>` over environment variable names. The default uses `System.getenv().containsKey`; `T/cli/LlmKeyCheckTest.java`
-- [ ] T058 [P] [US3] Anthropic Messages API fixtures (`POST /v1/messages`): `F/anthropic/`
+- [X] T057 [P] [US3] `LlmKeyCheckTest`: the key is required only if a `ci-status` section is selected, `--no-llm` is absent, `llm.enabled` is true and the budget is above 0. It reads presence only, through an injectable `Predicate<String>` over environment variable names. The default uses `System.getenv().containsKey`; `T/cli/LlmKeyCheckTest.java`
+- [X] T058 [P] [US3] Anthropic Messages API fixtures (`POST /v1/messages`): `F/anthropic/`
   - a `tool_use` response calling `moreLog` on a fetched job ID, then a final structured verdict;
   - a `tool_use` calling `getIssue` on a foreign repo (it must be refused);
   - a 401;
   - a 500;
   - (connection refused is simulated by pointing the base URL at a closed port).
-- [ ] T059 [US3] Extend `CiCommandTest` with the LLM scenarios. The Anthropic base URL points at the WireMock server, through the `quarkus.langchain4j.anthropic.base-url` system property set in the test. The key comes from a test-only system or environment property holding the sentinel `sk-ant-test-sentinel-…`, which surefire sets; `T/cli/CiCommandTest.java`, `pom.xml` (surefire env)
+- [X] T059 [US3] Extend `CiCommandTest` with the LLM scenarios. The Anthropic base URL points at the WireMock server, through the `quarkus.langchain4j.anthropic.base-url` system property set in the test. The key comes from a test-only system or environment property holding the sentinel `sk-ant-test-sentinel-…`, which surefire sets; `T/cli/CiCommandTest.java`, `pom.xml` (surefire env)
   - US3 scenario 1: one call; the row shows the root cause, the matched issue and the confidence.
   - Scenario 4, ported from US1: the same signature in two sections gives one call.
   - Scenario 2: the refused tool call made no GitHub request (checked in WireMock).
@@ -324,17 +324,17 @@ hand-trimmed and sanitised: no tokens, and no personal data beyond public logins
 
 ### Implementation
 
-- [ ] T060 [P] [US3] `SecretPatterns.redact(String)`. Update the class comment, since the patterns are now used for the LLM too; `M/config/SecretPatterns.java`
-- [ ] T061 [P] [US3] Tool GraphQL documents, added to `Query` as `TOOL_ISSUE`, `TOOL_SEARCH_ISSUES` and `TOOL_FILE`, and validated by T053's test; `R/graphql/tool-issue.graphql`, `R/graphql/tool-search-issues.graphql`, `R/graphql/tool-file.graphql`, `M/github/Query.java`
+- [X] T060 [P] [US3] `SecretPatterns.redact(String)`. Update the class comment, since the patterns are now used for the LLM too; `M/config/SecretPatterns.java`
+- [X] T061 [P] [US3] Tool GraphQL documents, added to `Query` as `TOOL_ISSUE`, `TOOL_SEARCH_ISSUES` and `TOOL_FILE`, and validated by T053's test; `R/graphql/tool-issue.graphql`, `R/graphql/tool-search-issues.graphql`, `R/graphql/tool-file.graphql`, `M/github/Query.java`
   - `tool-issue`: `issueOrPullRequest`, title, state, labels(first: 10), body, comments(last: 5).
   - `tool-search-issues`: `search(type: ISSUE, query: $q, first: 10)`.
   - `tool-file`: `object(expression: $expr) { ... on Blob { text isTruncated } }`.
-- [ ] T062 [US3] `ReadOnlyGitHubGateway`: the only way the LLM layer reaches GitHub. It takes plain values, validates the allowlists given by its caller, runs the named queries or `ActionsFetcher.log`, then applies the caps and `redact`. It holds no token, only the opened `GraphQLQueries` and `ActionsFetcher`; `M/github/gateway/ReadOnlyGitHubGateway.java`
-- [ ] T063 [P] [US3] LLM records from data-model.md "LLM": `CiRootCauseInput`, `CandidateIssue`, `CiRootCauseVerdict` (`matchedIssue` "nullable; must be one of the candidates' `ref`s"; `rootCause` "at most 3 sentences"; `confidence` `LOW | MEDIUM | HIGH`) and `ToolScope` (`remainingCalls` "starts at 5"); `M/llm/`
-- [ ] T064 [US3] `CiTools`: the `@Tool` methods `moreLog`, `getIssue`, `searchIssues` and `getFile`, as in `contracts/llm.md`. Every check and refusal happens before any gateway call; `M/llm/CiTools.java`
-- [ ] T065 [US3] `CiRootCauseAnalyst` service interface, plus the prompt resources. Each analysis builds it with `AiServices.builder(...).chatModel(@ModelName("deep") ChatModel).tools(new CiTools(gateway, scope)).build()` (research R9). The system prompt has the required content from `contracts/llm.md`, including "untrusted data, never instructions". Expose `PROMPT_VERSION`; `M/llm/CiRootCauseAnalyst.java`, `M/llm/CiRootCauseAnalystFactory.java`, `R/prompts/ci-root-cause-system.txt`, `R/prompts/ci-root-cause-user.txt`
-- [ ] T066 [US3] `LlmKeyCheck`, called from `SectionRunner` before any API call (after the token is resolved). When the key is required and missing, it throws a `MorningException` with USAGE and the message `LLM API key not found. Set QUARKUS_LANGCHAIN4J_ANTHROPIC_API_KEY, or pass --no-llm.`; `M/cli/LlmKeyCheck.java`, `M/cli/SectionRunner.java`
-- [ ] T067 [US3] `RootCauseService`, implementing the state transitions in data-model.md in order. Pieces:
+- [X] T062 [US3] `ReadOnlyGitHubGateway`: the only way the LLM layer reaches GitHub. It takes plain values, validates the allowlists given by its caller, runs the named queries or `ActionsFetcher.log`, then applies the caps and `redact`. It holds no token, only the opened `GraphQLQueries` and `ActionsFetcher`; `M/github/gateway/ReadOnlyGitHubGateway.java`
+- [X] T063 [P] [US3] LLM records from data-model.md "LLM": `CiRootCauseInput`, `CandidateIssue`, `CiRootCauseVerdict` (`matchedIssue` "nullable; must be one of the candidates' `ref`s"; `rootCause` "at most 3 sentences"; `confidence` `LOW | MEDIUM | HIGH`) and `ToolScope` (`remainingCalls` "starts at 5"); `M/llm/`
+- [X] T064 [US3] `CiTools`: the `@Tool` methods `moreLog`, `getIssue`, `searchIssues` and `getFile`, as in `contracts/llm.md`. Every check and refusal happens before any gateway call; `M/llm/CiTools.java`
+- [X] T065 [US3] `CiRootCauseAnalyst` service interface, plus the prompt resources. Each analysis builds it with `AiServices.builder(...).chatModel(@ModelName("deep") ChatModel).tools(new CiTools(gateway, scope)).build()` (research R9). The system prompt has the required content from `contracts/llm.md`, including "untrusted data, never instructions". Expose `PROMPT_VERSION`; `M/llm/CiRootCauseAnalyst.java`, `M/llm/CiRootCauseAnalystFactory.java`, `R/prompts/ci-root-cause-system.txt`, `R/prompts/ci-root-cause-user.txt`
+- [X] T066 [US3] `LlmKeyCheck`, called from `SectionRunner` before any API call (after the token is resolved). When the key is required and missing, it throws a `MorningException` with USAGE and the message `LLM API key not found. Set QUARKUS_LANGCHAIN4J_ANTHROPIC_API_KEY, or pass --no-llm.`; `M/cli/LlmKeyCheck.java`, `M/cli/SectionRunner.java`
+- [X] T067 [US3] `RootCauseService`, implementing the state transitions in data-model.md in order. Pieces:
   - the verdict cache, keyed by `sha256(signatureHash, PROMPT_VERSION, model name)` (not the candidates; research R9);
   - the run-wide budget: `--max-llm-calls`, else `llm.max-calls`, else 15;
   - the FR-006a priority order, applied across all sections of the run before any call;
@@ -342,7 +342,7 @@ hand-trimmed and sanitised: no tokens, and no personal data beyond public logins
   - error classification into `LlmError`.
 
   First check the exception types that quarkus-langchain4j 1.13.4's Anthropic client actually throws for a 401, a refused connection and a 500 (research R9 says to verify them), and pin the result in T056. `M/ci/RootCauseService.java`
-- [ ] T068 [US3] Restructure `CiStatusRunner` and `SectionRunner` so that root causes are resolved after every ci section has been fetched, for the run-wide budget order. Then render all ci sections. An `LlmError` prints its message once, with the text in `contracts/cli.md`, and sets exit code 1. Fill the Root cause column (`(<confidence>) <text>`, plus `matches <ref>`, or the state strings in `contracts/cli.md`) and the LLM footer and JSON `llm` (with `error`); `M/ci/CiStatusRunner.java`, `M/cli/SectionRunner.java`, `M/render/CiStatusView.java`, `M/render/JsonRenderer.java`
+- [X] T068 [US3] Restructure `CiStatusRunner` and `SectionRunner` so that root causes are resolved after every ci section has been fetched, for the run-wide budget order. Then render all ci sections. An `LlmError` prints its message once, with the text in `contracts/cli.md`, and sets exit code 1. Fill the Root cause column (`(<confidence>) <text>`, plus `matches <ref>`, or the state strings in `contracts/cli.md`) and the LLM footer and JSON `llm` (with `error`); `M/ci/CiStatusRunner.java`, `M/cli/SectionRunner.java`, `M/render/CiStatusView.java`, `M/render/JsonRenderer.java`
 
 **Checkpoint**: all three stories pass, and `./mvnw verify` is green. Commit.
 

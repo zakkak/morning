@@ -1,0 +1,6 @@
+# LLM tool getFile(repo, ref, path) (spec 002, contracts/llm.md). $expr is "<ref>:<path>".
+query ToolFile($owner: String!, $name: String!, $expr: String!) {
+  repository(owner: $owner, name: $name) {
+    object(expression: $expr) { ... on Blob { text isTruncated byteSize } }
+  }
+}
