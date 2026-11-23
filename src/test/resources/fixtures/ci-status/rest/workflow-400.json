@@ -1,0 +1,8 @@
+{
+ "id": 400,
+ "name": "Bi-weekly CI",
+ "path": ".github/workflows/biweekly.yml",
+ "state": "active",
+ "url": "{{request.baseUrl}}/repos/graalvm/mandrel/actions/workflows/400",
+ "html_url": "https://github.com/graalvm/mandrel/blob/default/.github/workflows/biweekly.yml"
+}

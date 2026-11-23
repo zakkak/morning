@@ -1,0 +1,14 @@
+{
+ "id": 1,
+ "name": "mandrel",
+ "full_name": "graalvm/mandrel",
+ "owner": {
+  "login": "graalvm",
+  "id": 1,
+  "type": "Organization"
+ },
+ "private": false,
+ "fork": false,
+ "url": "{{request.baseUrl}}/repos/graalvm/mandrel",
+ "html_url": "https://github.com/graalvm/mandrel"
+}

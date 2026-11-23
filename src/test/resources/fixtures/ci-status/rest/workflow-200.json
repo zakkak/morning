@@ -1,0 +1,8 @@
+{
+ "id": 200,
+ "name": "Mandrel-Quarkus tests",
+ "path": ".github/workflows/base.yml",
+ "state": "active",
+ "url": "{{request.baseUrl}}/repos/graalvm/mandrel/actions/workflows/200",
+ "html_url": "https://github.com/graalvm/mandrel/blob/default/.github/workflows/base.yml"
+}

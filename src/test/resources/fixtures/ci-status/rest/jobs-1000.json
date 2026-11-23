@@ -1,0 +1,143 @@
+{
+ "total_count": 6,
+ "jobs": [
+  {
+   "id": 10001,
+   "run_id": 1000,
+   "workflow_name": "Nightly CI",
+   "head_branch": "default",
+   "run_url": "{{request.baseUrl}}/repos/graalvm/mandrel/actions/runs/1000",
+   "run_attempt": 1,
+   "node_id": "CR_10001",
+   "head_sha": "00000000000000000000000000000000000003e8",
+   "url": "{{request.baseUrl}}/repos/graalvm/mandrel/actions/jobs/10001",
+   "html_url": "https://github.com/graalvm/mandrel/actions/runs/1000/job/10001",
+   "status": "completed",
+   "conclusion": "success",
+   "created_at": "2026-11-15T00:15:00Z",
+   "started_at": "2026-11-15T00:15:00Z",
+   "completed_at": "2026-11-15T02:40:00Z",
+   "name": "Q main G 25 latest / Resolve Quarkus version and test matrix / Resolve Version and Generate Matrix",
+   "steps": [],
+   "labels": [
+    "ubuntu-latest"
+   ],
+   "check_run_url": "{{request.baseUrl}}/repos/graalvm/mandrel/check-runs/10001"
+  },
+  {
+   "id": 10002,
+   "run_id": 1000,
+   "workflow_name": "Nightly CI",
+   "head_branch": "default",
+   "run_url": "{{request.baseUrl}}/repos/graalvm/mandrel/actions/runs/1000",
+   "run_attempt": 1,
+   "node_id": "CR_10002",
+   "head_sha": "00000000000000000000000000000000000003e8",
+   "url": "{{request.baseUrl}}/repos/graalvm/mandrel/actions/jobs/10002",
+   "html_url": "https://github.com/graalvm/mandrel/actions/runs/1000/job/10002",
+   "status": "completed",
+   "conclusion": "failure",
+   "created_at": "2026-11-15T00:15:00Z",
+   "started_at": "2026-11-15T00:15:00Z",
+   "completed_at": "2026-11-15T02:40:00Z",
+   "name": "Q main G 25 latest / Q IT Main",
+   "steps": [],
+   "labels": [
+    "ubuntu-latest"
+   ],
+   "check_run_url": "{{request.baseUrl}}/repos/graalvm/mandrel/check-runs/10002"
+  },
+  {
+   "id": 10003,
+   "run_id": 1000,
+   "workflow_name": "Nightly CI",
+   "head_branch": "default",
+   "run_url": "{{request.baseUrl}}/repos/graalvm/mandrel/actions/runs/1000",
+   "run_attempt": 1,
+   "node_id": "CR_10003",
+   "head_sha": "00000000000000000000000000000000000003e8",
+   "url": "{{request.baseUrl}}/repos/graalvm/mandrel/actions/jobs/10003",
+   "html_url": "https://github.com/graalvm/mandrel/actions/runs/1000/job/10003",
+   "status": "completed",
+   "conclusion": "failure",
+   "created_at": "2026-11-15T00:15:00Z",
+   "started_at": "2026-11-15T00:15:00Z",
+   "completed_at": "2026-11-15T02:40:00Z",
+   "name": "Q main G 25 latest / Q IT Misc",
+   "steps": [],
+   "labels": [
+    "ubuntu-latest"
+   ],
+   "check_run_url": "{{request.baseUrl}}/repos/graalvm/mandrel/check-runs/10003"
+  },
+  {
+   "id": 10004,
+   "run_id": 1000,
+   "workflow_name": "Nightly CI",
+   "head_branch": "default",
+   "run_url": "{{request.baseUrl}}/repos/graalvm/mandrel/actions/runs/1000",
+   "run_attempt": 1,
+   "node_id": "CR_10004",
+   "head_sha": "00000000000000000000000000000000000003e8",
+   "url": "{{request.baseUrl}}/repos/graalvm/mandrel/actions/jobs/10004",
+   "html_url": "https://github.com/graalvm/mandrel/actions/runs/1000/job/10004",
+   "status": "completed",
+   "conclusion": "success",
+   "created_at": "2026-11-15T00:15:00Z",
+   "started_at": "2026-11-15T00:15:00Z",
+   "completed_at": "2026-11-15T02:40:00Z",
+   "name": "Q main G 25 latest / Q Mandrel IT",
+   "steps": [],
+   "labels": [
+    "ubuntu-latest"
+   ],
+   "check_run_url": "{{request.baseUrl}}/repos/graalvm/mandrel/check-runs/10004"
+  },
+  {
+   "id": 10005,
+   "run_id": 1000,
+   "workflow_name": "Nightly CI",
+   "head_branch": "default",
+   "run_url": "{{request.baseUrl}}/repos/graalvm/mandrel/actions/runs/1000",
+   "run_attempt": 1,
+   "node_id": "CR_10005",
+   "head_sha": "00000000000000000000000000000000000003e8",
+   "url": "{{request.baseUrl}}/repos/graalvm/mandrel/actions/jobs/10005",
+   "html_url": "https://github.com/graalvm/mandrel/actions/runs/1000/job/10005",
+   "status": "completed",
+   "conclusion": "failure",
+   "created_at": "2026-11-15T00:15:00Z",
+   "started_at": "2026-11-15T00:15:00Z",
+   "completed_at": "2026-11-15T02:40:00Z",
+   "name": "Q main G 25 latest / Q IT Security",
+   "steps": [],
+   "labels": [
+    "ubuntu-latest"
+   ],
+   "check_run_url": "{{request.baseUrl}}/repos/graalvm/mandrel/check-runs/10005"
+  },
+  {
+   "id": 10006,
+   "run_id": 1000,
+   "workflow_name": "Nightly CI",
+   "head_branch": "default",
+   "run_url": "{{request.baseUrl}}/repos/graalvm/mandrel/actions/runs/1000",
+   "run_attempt": 1,
+   "node_id": "CR_10006",
+   "head_sha": "00000000000000000000000000000000000003e8",
+   "url": "{{request.baseUrl}}/repos/graalvm/mandrel/actions/jobs/10006",
+   "html_url": "https://github.com/graalvm/mandrel/actions/runs/1000/job/10006",
+   "status": "completed",
+   "conclusion": "success",
+   "created_at": "2026-11-15T00:15:00Z",
+   "started_at": "2026-11-15T00:15:00Z",
+   "completed_at": "2026-11-15T02:40:00Z",
+   "name": "Q main G 25 latest / Native build cleanup",
+   "steps": [],
+   "labels": [
+    "ubuntu-latest"
+   ],
+   "check_run_url": "{{request.baseUrl}}/repos/graalvm/mandrel/check-runs/10006"
+  }
+ ]
+}

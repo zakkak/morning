@@ -1,0 +1,13 @@
+2026-11-16T01:27:23.0000000Z 2026-11-16 01:20:48.902 INFO  [o.g.t.i.u.Commands] (pidKiller) Killing PID: 13842, forcefully: false
+2026-11-16T01:27:23.0000001Z 2026-11-16 01:20:48.902 INFO  [o.g.t.i.u.Commands] (pidKiller) Killing PID: 13842, forcefully: false
+2026-11-16T01:27:23.0000002Z 2026-11-16 01:20:48.902 INFO  [o.g.t.i.u.Commands] (pidKiller) Killing PID: 13842, forcefully: false
+2026-11-16T01:27:23.0000003Z [ERROR] Tests run: 2, Failures: 1, Errors: 0, Skipped: 0, Time elapsed: 370.656 s <<< FAILURE! - in org.graalvm.tests.integration.RuntimesSmokeTest
+2026-11-16T01:27:23.0000004Z [ERROR] quarkusFullMicroProfile{TestInfo}  Time elapsed: 246.129 s  <<< FAILURE!
+2026-11-16T01:27:23.0000005Z org.opentest4j.AssertionFailedError: 
+2026-11-16T01:27:23.0000006Z [INFO] Results:
+2026-11-16T01:27:23.0000007Z [ERROR] Failures: 
+2026-11-16T01:27:23.0000008Z [ERROR]   RuntimesSmokeTest.quarkusFullMicroProfile:213->testRuntime:172 build-and-run.log log should not contain error or warning lines that are not whitelisted. See /home/runner/work/mandrel/mandrel/mandrel-integration-tests/testsuite/target/archived-logs/org.graalvm.tests.integration.RuntimesSmokeTest/quarkusFullMicroProfile/build-and-run.log
+2026-11-16T01:27:23.0000009Z [ERROR] Tests run: 24, Failures: 1, Errors: 0, Skipped: 4
+2026-11-16T01:27:23.0000010Z [ERROR] testsuite .......................................... FAILURE [36:38 min]
+2026-11-16T01:27:23.0000011Z [ERROR] BUILD FAILURE
+2026-11-16T01:27:23.0000012Z ##[error]Process completed with exit code 1.

@@ -1,0 +1,8 @@
+{
+ "id": 300,
+ "name": "Repo Sync",
+ "path": ".github/workflows/repo-sync.yml",
+ "state": "active",
+ "url": "{{request.baseUrl}}/repos/graalvm/mandrel/actions/workflows/300",
+ "html_url": "https://github.com/graalvm/mandrel/blob/default/.github/workflows/repo-sync.yml"
+}

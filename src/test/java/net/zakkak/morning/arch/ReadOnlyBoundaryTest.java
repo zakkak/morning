@@ -26,7 +26,7 @@ class ReadOnlyBoundaryTest {
     @ArchTest
     static final ArchRule tokenIsReadOnlyByTheClientProducer = noClasses()
             .that().doNotHaveFullyQualifiedName("net.zakkak.morning.github.GraphQLClientProducer")
-            .and().doNotHaveFullyQualifiedName("net.zakkak.morning.github.ActionsClientProducer")
+            .and().doNotHaveFullyQualifiedName("net.zakkak.morning.github.actions.ActionsClientProducer")
             .and().doNotHaveFullyQualifiedName("net.zakkak.morning.github.GitHubCredentials")
             .should().callMethod("net.zakkak.morning.github.GitHubCredentials", "token")
             .because("each secret is injected only into the client that needs it");
@@ -37,7 +37,9 @@ class ReadOnlyBoundaryTest {
      */
     private static final Set<String> HUB4J_ALLOWED = Set.of(
             "GitHubBuilder.<init>", "GitHubBuilder.withEndpoint", "GitHubBuilder.withOAuthToken",
-            "GitHubBuilder.build",
+            "GitHubBuilder.build", "GitHubBuilder.withConnector",
+            "GitHubConnector.send", "GitHubConnectorResponse.statusCode", "GitHubConnectorResponse.close",
+            "GitHubConnectorRequest.url",
             "GitHub.getRepository",
             "GHRepository.queryWorkflowRuns", "GHRepository.getWorkflowRun", "GHRepository.getWorkflow",
             "GHWorkflowRunQueryBuilder.branch", "GHWorkflowRunQueryBuilder.event",

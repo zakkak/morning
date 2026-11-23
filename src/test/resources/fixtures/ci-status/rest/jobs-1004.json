@@ -1,0 +1,28 @@
+{
+ "total_count": 1,
+ "jobs": [
+  {
+   "id": 10041,
+   "run_id": 1004,
+   "workflow_name": "Nightly CI",
+   "head_branch": "mandrel/25.0",
+   "run_url": "{{request.baseUrl}}/repos/graalvm/mandrel/actions/runs/1004",
+   "run_attempt": 1,
+   "node_id": "CR_10041",
+   "head_sha": "00000000000000000000000000000000000003ec",
+   "url": "{{request.baseUrl}}/repos/graalvm/mandrel/actions/jobs/10041",
+   "html_url": "https://github.com/graalvm/mandrel/actions/runs/1004/job/10041",
+   "status": "completed",
+   "conclusion": "failure",
+   "created_at": "2026-11-16T01:00:00Z",
+   "started_at": "2026-11-16T01:00:00Z",
+   "completed_at": "2026-11-16T03:30:00Z",
+   "name": "Q 25.0 / Q IT Main",
+   "steps": [],
+   "labels": [
+    "ubuntu-latest"
+   ],
+   "check_run_url": "{{request.baseUrl}}/repos/graalvm/mandrel/check-runs/10041"
+  }
+ ]
+}

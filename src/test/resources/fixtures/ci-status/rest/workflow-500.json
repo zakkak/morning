@@ -1,0 +1,8 @@
+{
+ "id": 500,
+ "name": "Weekly CI",
+ "path": ".github/workflows/weekly.yml",
+ "state": "active",
+ "url": "{{request.baseUrl}}/repos/graalvm/mandrel/actions/workflows/500",
+ "html_url": "https://github.com/graalvm/mandrel/blob/default/.github/workflows/weekly.yml"
+}

@@ -1,0 +1,429 @@
+{
+ "total_count": 8,
+ "workflow_runs": [
+  {
+   "id": 1007,
+   "name": "Weekly CI",
+   "node_id": "WFR_1007",
+   "head_branch": "default",
+   "head_sha": "00000000000000000000000000000000000003ef",
+   "path": ".github/workflows/weekly.yml",
+   "display_title": "Weekly CI",
+   "run_number": 60,
+   "event": "schedule",
+   "status": "in_progress",
+   "conclusion": null,
+   "workflow_id": 500,
+   "check_suite_id": 10070,
+   "url": "{{request.baseUrl}}/repos/graalvm/mandrel/actions/runs/1007",
+   "html_url": "https://github.com/graalvm/mandrel/actions/runs/1007",
+   "pull_requests": [],
+   "created_at": "2026-11-16T06:00:00Z",
+   "updated_at": "2026-11-16T07:00:00Z",
+   "run_attempt": 1,
+   "run_started_at": "2026-11-16T06:00:00Z",
+   "jobs_url": "{{request.baseUrl}}/repos/graalvm/mandrel/actions/runs/1007/jobs",
+   "logs_url": "{{request.baseUrl}}/repos/graalvm/mandrel/actions/runs/1007/logs",
+   "workflow_url": "{{request.baseUrl}}/repos/graalvm/mandrel/actions/workflows/500",
+   "repository": {
+    "id": 1,
+    "name": "mandrel",
+    "full_name": "graalvm/mandrel",
+    "owner": {
+     "login": "graalvm",
+     "id": 1,
+     "type": "Organization"
+    },
+    "private": false,
+    "fork": false,
+    "url": "{{request.baseUrl}}/repos/graalvm/mandrel",
+    "html_url": "https://github.com/graalvm/mandrel"
+   },
+   "head_repository": {
+    "id": 1,
+    "name": "mandrel",
+    "full_name": "graalvm/mandrel",
+    "owner": {
+     "login": "graalvm",
+     "id": 1,
+     "type": "Organization"
+    },
+    "private": false,
+    "fork": false,
+    "url": "{{request.baseUrl}}/repos/graalvm/mandrel",
+    "html_url": "https://github.com/graalvm/mandrel"
+   }
+  },
+  {
+   "id": 1006,
+   "name": "Mandrel-Quarkus tests",
+   "node_id": "WFR_1006",
+   "head_branch": "fork-branch",
+   "head_sha": "00000000000000000000000000000000000003ee",
+   "path": ".github/workflows/base.yml",
+   "display_title": "Mandrel-Quarkus tests",
+   "run_number": 900,
+   "event": "pull_request",
+   "status": "completed",
+   "conclusion": "failure",
+   "workflow_id": 200,
+   "check_suite_id": 10060,
+   "url": "{{request.baseUrl}}/repos/graalvm/mandrel/actions/runs/1006",
+   "html_url": "https://github.com/graalvm/mandrel/actions/runs/1006",
+   "pull_requests": [],
+   "created_at": "2026-11-16T04:00:00Z",
+   "updated_at": "2026-11-16T04:30:00Z",
+   "run_attempt": 1,
+   "run_started_at": "2026-11-16T04:00:00Z",
+   "jobs_url": "{{request.baseUrl}}/repos/graalvm/mandrel/actions/runs/1006/jobs",
+   "logs_url": "{{request.baseUrl}}/repos/graalvm/mandrel/actions/runs/1006/logs",
+   "workflow_url": "{{request.baseUrl}}/repos/graalvm/mandrel/actions/workflows/200",
+   "repository": {
+    "id": 1,
+    "name": "mandrel",
+    "full_name": "graalvm/mandrel",
+    "owner": {
+     "login": "graalvm",
+     "id": 1,
+     "type": "Organization"
+    },
+    "private": false,
+    "fork": false,
+    "url": "{{request.baseUrl}}/repos/graalvm/mandrel",
+    "html_url": "https://github.com/graalvm/mandrel"
+   },
+   "head_repository": {
+    "id": 2,
+    "name": "mandrel",
+    "full_name": "zakkak/mandrel",
+    "owner": {
+     "login": "zakkak",
+     "id": 1,
+     "type": "User"
+    },
+    "private": false,
+    "fork": true,
+    "url": "{{request.baseUrl}}/repos/zakkak/mandrel",
+    "html_url": "https://github.com/zakkak/mandrel"
+   }
+  },
+  {
+   "id": 1002,
+   "name": "Nightly CI",
+   "node_id": "WFR_1002",
+   "head_branch": "default",
+   "head_sha": "00000000000000000000000000000000000003ea",
+   "path": ".github/workflows/nightly.yml",
+   "display_title": "Nightly CI",
+   "run_number": 502,
+   "event": "push",
+   "status": "completed",
+   "conclusion": "skipped",
+   "workflow_id": 100,
+   "check_suite_id": 10020,
+   "url": "{{request.baseUrl}}/repos/graalvm/mandrel/actions/runs/1002",
+   "html_url": "https://github.com/graalvm/mandrel/actions/runs/1002",
+   "pull_requests": [],
+   "created_at": "2026-11-16T05:00:00Z",
+   "updated_at": "2026-11-16T05:00:10Z",
+   "run_attempt": 1,
+   "run_started_at": "2026-11-16T05:00:00Z",
+   "jobs_url": "{{request.baseUrl}}/repos/graalvm/mandrel/actions/runs/1002/jobs",
+   "logs_url": "{{request.baseUrl}}/repos/graalvm/mandrel/actions/runs/1002/logs",
+   "workflow_url": "{{request.baseUrl}}/repos/graalvm/mandrel/actions/workflows/100",
+   "repository": {
+    "id": 1,
+    "name": "mandrel",
+    "full_name": "graalvm/mandrel",
+    "owner": {
+     "login": "graalvm",
+     "id": 1,
+     "type": "Organization"
+    },
+    "private": false,
+    "fork": false,
+    "url": "{{request.baseUrl}}/repos/graalvm/mandrel",
+    "html_url": "https://github.com/graalvm/mandrel"
+   },
+   "head_repository": {
+    "id": 1,
+    "name": "mandrel",
+    "full_name": "graalvm/mandrel",
+    "owner": {
+     "login": "graalvm",
+     "id": 1,
+     "type": "Organization"
+    },
+    "private": false,
+    "fork": false,
+    "url": "{{request.baseUrl}}/repos/graalvm/mandrel",
+    "html_url": "https://github.com/graalvm/mandrel"
+   }
+  },
+  {
+   "id": 1003,
+   "name": "Repo Sync",
+   "node_id": "WFR_1003",
+   "head_branch": "default",
+   "head_sha": "00000000000000000000000000000000000003eb",
+   "path": ".github/workflows/repo-sync.yml",
+   "display_title": "Repo Sync",
+   "run_number": 77,
+   "event": "schedule",
+   "status": "completed",
+   "conclusion": "success",
+   "workflow_id": 300,
+   "check_suite_id": 10030,
+   "url": "{{request.baseUrl}}/repos/graalvm/mandrel/actions/runs/1003",
+   "html_url": "https://github.com/graalvm/mandrel/actions/runs/1003",
+   "pull_requests": [],
+   "created_at": "2026-11-16T03:00:00Z",
+   "updated_at": "2026-11-16T03:05:00Z",
+   "run_attempt": 1,
+   "run_started_at": "2026-11-16T03:00:00Z",
+   "jobs_url": "{{request.baseUrl}}/repos/graalvm/mandrel/actions/runs/1003/jobs",
+   "logs_url": "{{request.baseUrl}}/repos/graalvm/mandrel/actions/runs/1003/logs",
+   "workflow_url": "{{request.baseUrl}}/repos/graalvm/mandrel/actions/workflows/300",
+   "repository": {
+    "id": 1,
+    "name": "mandrel",
+    "full_name": "graalvm/mandrel",
+    "owner": {
+     "login": "graalvm",
+     "id": 1,
+     "type": "Organization"
+    },
+    "private": false,
+    "fork": false,
+    "url": "{{request.baseUrl}}/repos/graalvm/mandrel",
+    "html_url": "https://github.com/graalvm/mandrel"
+   },
+   "head_repository": {
+    "id": 1,
+    "name": "mandrel",
+    "full_name": "graalvm/mandrel",
+    "owner": {
+     "login": "graalvm",
+     "id": 1,
+     "type": "Organization"
+    },
+    "private": false,
+    "fork": false,
+    "url": "{{request.baseUrl}}/repos/graalvm/mandrel",
+    "html_url": "https://github.com/graalvm/mandrel"
+   }
+  },
+  {
+   "id": 1005,
+   "name": "Bi-weekly CI",
+   "node_id": "WFR_1005",
+   "head_branch": "default",
+   "head_sha": "00000000000000000000000000000000000003ed",
+   "path": ".github/workflows/biweekly.yml",
+   "display_title": "Bi-weekly CI",
+   "run_number": 40,
+   "event": "schedule",
+   "status": "completed",
+   "conclusion": "cancelled",
+   "workflow_id": 400,
+   "check_suite_id": 10050,
+   "url": "{{request.baseUrl}}/repos/graalvm/mandrel/actions/runs/1005",
+   "html_url": "https://github.com/graalvm/mandrel/actions/runs/1005",
+   "pull_requests": [],
+   "created_at": "2026-11-16T01:30:00Z",
+   "updated_at": "2026-11-16T02:00:00Z",
+   "run_attempt": 1,
+   "run_started_at": "2026-11-16T01:30:00Z",
+   "jobs_url": "{{request.baseUrl}}/repos/graalvm/mandrel/actions/runs/1005/jobs",
+   "logs_url": "{{request.baseUrl}}/repos/graalvm/mandrel/actions/runs/1005/logs",
+   "workflow_url": "{{request.baseUrl}}/repos/graalvm/mandrel/actions/workflows/400",
+   "repository": {
+    "id": 1,
+    "name": "mandrel",
+    "full_name": "graalvm/mandrel",
+    "owner": {
+     "login": "graalvm",
+     "id": 1,
+     "type": "Organization"
+    },
+    "private": false,
+    "fork": false,
+    "url": "{{request.baseUrl}}/repos/graalvm/mandrel",
+    "html_url": "https://github.com/graalvm/mandrel"
+   },
+   "head_repository": {
+    "id": 1,
+    "name": "mandrel",
+    "full_name": "graalvm/mandrel",
+    "owner": {
+     "login": "graalvm",
+     "id": 1,
+     "type": "Organization"
+    },
+    "private": false,
+    "fork": false,
+    "url": "{{request.baseUrl}}/repos/graalvm/mandrel",
+    "html_url": "https://github.com/graalvm/mandrel"
+   }
+  },
+  {
+   "id": 1004,
+   "name": "Nightly CI",
+   "node_id": "WFR_1004",
+   "head_branch": "mandrel/25.0",
+   "head_sha": "00000000000000000000000000000000000003ec",
+   "path": ".github/workflows/nightly.yml",
+   "display_title": "Nightly CI",
+   "run_number": 503,
+   "event": "schedule",
+   "status": "completed",
+   "conclusion": "failure",
+   "workflow_id": 100,
+   "check_suite_id": 10040,
+   "url": "{{request.baseUrl}}/repos/graalvm/mandrel/actions/runs/1004",
+   "html_url": "https://github.com/graalvm/mandrel/actions/runs/1004",
+   "pull_requests": [],
+   "created_at": "2026-11-16T01:00:00Z",
+   "updated_at": "2026-11-16T03:30:00Z",
+   "run_attempt": 1,
+   "run_started_at": "2026-11-16T01:00:00Z",
+   "jobs_url": "{{request.baseUrl}}/repos/graalvm/mandrel/actions/runs/1004/jobs",
+   "logs_url": "{{request.baseUrl}}/repos/graalvm/mandrel/actions/runs/1004/logs",
+   "workflow_url": "{{request.baseUrl}}/repos/graalvm/mandrel/actions/workflows/100",
+   "repository": {
+    "id": 1,
+    "name": "mandrel",
+    "full_name": "graalvm/mandrel",
+    "owner": {
+     "login": "graalvm",
+     "id": 1,
+     "type": "Organization"
+    },
+    "private": false,
+    "fork": false,
+    "url": "{{request.baseUrl}}/repos/graalvm/mandrel",
+    "html_url": "https://github.com/graalvm/mandrel"
+   },
+   "head_repository": {
+    "id": 1,
+    "name": "mandrel",
+    "full_name": "graalvm/mandrel",
+    "owner": {
+     "login": "graalvm",
+     "id": 1,
+     "type": "Organization"
+    },
+    "private": false,
+    "fork": false,
+    "url": "{{request.baseUrl}}/repos/graalvm/mandrel",
+    "html_url": "https://github.com/graalvm/mandrel"
+   }
+  },
+  {
+   "id": 1001,
+   "name": "Nightly CI",
+   "node_id": "WFR_1001",
+   "head_branch": "default",
+   "head_sha": "00000000000000000000000000000000000003e9",
+   "path": ".github/workflows/nightly.yml",
+   "display_title": "Nightly CI",
+   "run_number": 501,
+   "event": "schedule",
+   "status": "completed",
+   "conclusion": "failure",
+   "workflow_id": 100,
+   "check_suite_id": 10010,
+   "url": "{{request.baseUrl}}/repos/graalvm/mandrel/actions/runs/1001",
+   "html_url": "https://github.com/graalvm/mandrel/actions/runs/1001",
+   "pull_requests": [],
+   "created_at": "2026-11-16T00:15:00Z",
+   "updated_at": "2026-11-16T02:40:00Z",
+   "run_attempt": 1,
+   "run_started_at": "2026-11-16T00:15:00Z",
+   "jobs_url": "{{request.baseUrl}}/repos/graalvm/mandrel/actions/runs/1001/jobs",
+   "logs_url": "{{request.baseUrl}}/repos/graalvm/mandrel/actions/runs/1001/logs",
+   "workflow_url": "{{request.baseUrl}}/repos/graalvm/mandrel/actions/workflows/100",
+   "repository": {
+    "id": 1,
+    "name": "mandrel",
+    "full_name": "graalvm/mandrel",
+    "owner": {
+     "login": "graalvm",
+     "id": 1,
+     "type": "Organization"
+    },
+    "private": false,
+    "fork": false,
+    "url": "{{request.baseUrl}}/repos/graalvm/mandrel",
+    "html_url": "https://github.com/graalvm/mandrel"
+   },
+   "head_repository": {
+    "id": 1,
+    "name": "mandrel",
+    "full_name": "graalvm/mandrel",
+    "owner": {
+     "login": "graalvm",
+     "id": 1,
+     "type": "Organization"
+    },
+    "private": false,
+    "fork": false,
+    "url": "{{request.baseUrl}}/repos/graalvm/mandrel",
+    "html_url": "https://github.com/graalvm/mandrel"
+   }
+  },
+  {
+   "id": 1000,
+   "name": "Nightly CI",
+   "node_id": "WFR_1000",
+   "head_branch": "default",
+   "head_sha": "00000000000000000000000000000000000003e8",
+   "path": ".github/workflows/nightly.yml",
+   "display_title": "Nightly CI",
+   "run_number": 500,
+   "event": "schedule",
+   "status": "completed",
+   "conclusion": "failure",
+   "workflow_id": 100,
+   "check_suite_id": 10000,
+   "url": "{{request.baseUrl}}/repos/graalvm/mandrel/actions/runs/1000",
+   "html_url": "https://github.com/graalvm/mandrel/actions/runs/1000",
+   "pull_requests": [],
+   "created_at": "2026-11-15T00:15:00Z",
+   "updated_at": "2026-11-15T02:40:00Z",
+   "run_attempt": 1,
+   "run_started_at": "2026-11-15T00:15:00Z",
+   "jobs_url": "{{request.baseUrl}}/repos/graalvm/mandrel/actions/runs/1000/jobs",
+   "logs_url": "{{request.baseUrl}}/repos/graalvm/mandrel/actions/runs/1000/logs",
+   "workflow_url": "{{request.baseUrl}}/repos/graalvm/mandrel/actions/workflows/100",
+   "repository": {
+    "id": 1,
+    "name": "mandrel",
+    "full_name": "graalvm/mandrel",
+    "owner": {
+     "login": "graalvm",
+     "id": 1,
+     "type": "Organization"
+    },
+    "private": false,
+    "fork": false,
+    "url": "{{request.baseUrl}}/repos/graalvm/mandrel",
+    "html_url": "https://github.com/graalvm/mandrel"
+   },
+   "head_repository": {
+    "id": 1,
+    "name": "mandrel",
+    "full_name": "graalvm/mandrel",
+    "owner": {
+     "login": "graalvm",
+     "id": 1,
+     "type": "Organization"
+    },
+    "private": false,
+    "fork": false,
+    "url": "{{request.baseUrl}}/repos/graalvm/mandrel",
+    "html_url": "https://github.com/graalvm/mandrel"
+   }
+  }
+ ]
+}

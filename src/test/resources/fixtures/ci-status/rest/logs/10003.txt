@@ -1,0 +1,23 @@
+2026-11-15T02:01:00.0000000Z [INFO] Running io.quarkus.it.misc.FooResourceTest
+2026-11-15T02:01:01.0000001Z [INFO] some progress line 0
+2026-11-15T02:01:02.0000002Z [INFO] some progress line 1
+2026-11-15T02:01:03.0000003Z [INFO] some progress line 2
+2026-11-15T02:01:04.0000004Z [INFO] some progress line 3
+2026-11-15T02:01:05.0000005Z [INFO] some progress line 4
+2026-11-15T02:01:06.0000006Z [INFO] some progress line 5
+2026-11-15T02:01:07.0000007Z [INFO] some progress line 6
+2026-11-15T02:01:08.0000008Z [INFO] some progress line 7
+2026-11-15T02:01:09.0000009Z [INFO] some progress line 8
+2026-11-15T02:01:10.0000010Z [INFO] some progress line 9
+2026-11-15T02:01:11.0000011Z [INFO] some progress line 10
+2026-11-15T02:01:12.0000012Z [INFO] some progress line 11
+2026-11-15T02:01:13.0000013Z [INFO] some progress line 12
+2026-11-15T02:01:14.0000014Z [INFO] some progress line 13
+2026-11-15T02:01:15.0000015Z [1;31m[ERROR][m Tests run: 3, Failures: 1, Errors: 0, Skipped: 0, Time elapsed: 12.1545 s <<< FAILURE! - in io.quarkus.it.misc.FooResourceTest
+2026-11-15T02:01:16.0000016Z [ERROR] io.quarkus.it.misc.FooResourceTest.testFoo  Time elapsed: 1.152 s  <<< FAILURE!
+2026-11-15T02:01:17.0000017Z org.opentest4j.AssertionFailedError: expected: <200> but was: <500>
+2026-11-15T02:01:18.0000018Z [ERROR] Failures: 
+2026-11-15T02:01:19.0000019Z [ERROR]   FooResourceTest.testFoo:42 expected: <200> but was: <500>
+2026-11-15T02:01:20.0000020Z [ERROR] Tests run: 120, Failures: 1, Errors: 0, Skipped: 2
+2026-11-15T02:01:21.0000021Z [ERROR] testsuite .......................................... FAILURE [45:05 min]
+2026-11-15T02:01:22.0000022Z ##[error]Process completed with exit code 1.

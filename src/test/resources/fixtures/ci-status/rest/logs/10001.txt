@@ -1,0 +1,15 @@
+2026-11-15T00:35:01.0000000Z ##[group]Run echo "Inputs:"
+2026-11-15T00:35:01.0000001Z [36;1mecho '{[0m
+2026-11-15T00:35:01.0000002Z [36;1m  "issue-number": "898",[0m
+2026-11-15T00:35:01.0000003Z [36;1m  "issue-repo": "graalvm/mandrel",[0m
+2026-11-15T00:35:01.0000004Z   GH_TOKEN: ***
+2026-11-15T00:35:01.0000005Z ##[endgroup]
+2026-11-15T00:35:01.0000006Z Inputs:
+2026-11-15T00:35:01.0000007Z {
+2026-11-15T00:35:01.0000008Z   quarkus-version: 999-SNAPSHOT
+2026-11-15T00:35:01.0000009Z   jdk: latest/ea
+2026-11-15T00:35:01.0000010Z   issue-number: 898
+2026-11-15T00:35:01.0000011Z   issue-repo: graalvm/mandrel
+2026-11-15T00:35:01.0000012Z   mandrel-it-issue-number: 366
+2026-11-15T00:35:01.0000013Z   build-stats-tag: gha-linux-graal-qmain-glatest-jdk25ea
+2026-11-15T00:35:01.0000014Z }

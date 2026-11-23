@@ -1,0 +1,25 @@
+2026-11-16T01:16:00.0035840Z [INFO] Compiling 0 source files with javac [debug release 17] to target/classes
+2026-11-16T01:16:01.0035841Z [INFO] Compiling 1 source files with javac [debug release 17] to target/classes
+2026-11-16T01:16:02.0035842Z [INFO] Compiling 2 source files with javac [debug release 17] to target/classes
+2026-11-16T01:16:03.0035843Z [INFO] Compiling 3 source files with javac [debug release 17] to target/classes
+2026-11-16T01:16:04.0035844Z [INFO] Compiling 4 source files with javac [debug release 17] to target/classes
+2026-11-16T01:16:05.0035845Z [INFO] Compiling 5 source files with javac [debug release 17] to target/classes
+2026-11-16T01:16:06.0035846Z [INFO] Compiling 6 source files with javac [debug release 17] to target/classes
+2026-11-16T01:16:07.0035847Z [INFO] Compiling 7 source files with javac [debug release 17] to target/classes
+2026-11-16T01:16:08.0035848Z [INFO] Compiling 8 source files with javac [debug release 17] to target/classes
+2026-11-16T01:16:09.0035849Z [INFO] Compiling 9 source files with javac [debug release 17] to target/classes
+2026-11-16T01:16:10.0035850Z [INFO] Compiling 10 source files with javac [debug release 17] to target/classes
+2026-11-16T01:16:11.0035851Z [INFO] Compiling 11 source files with javac [debug release 17] to target/classes
+2026-11-16T01:16:12.0035852Z [INFO] Building Quarkus - Integration Tests - Main 999-SNAPSHOT
+2026-11-16T01:16:13.0035853Z Started native image builder on port 40777 with tmp dir /tmp/quarkus-native-1122334455
+2026-11-16T01:16:14.0035854Z [INFO] Checking for existing resources in: /home/runner/work/mandrel/mandrel/quarkus/integration-tests/main/src/main/kubernetes.
+2026-11-16T01:16:15.0035855Z [1;31m[ERROR][m Failed to execute goal io.quarkus:quarkus-maven-plugin:999-SNAPSHOT:build (default) on project quarkus-integration-test-main: Failed to build quarkus application
+2026-11-16T01:16:16.0035856Z [ERROR] 	at io.quarkus.deployment.pkg.steps.NativeImageBuildStep.build(NativeImageBuildStep.java:298)
+2026-11-16T01:16:17.0035857Z [ERROR] Caused by: io.smallrye.common.process.AbnormalExitException: Process exited abnormally (pid 5120) with exit code 30 with error output:
+2026-11-16T01:16:18.0035858Z [ERROR]  > WARNING: Unknown module: io.vertx.core specified to --add-exports
+2026-11-16T01:16:19.0035859Z [ERROR]  > === Used heap size: 3620
+2026-11-16T01:16:20.0035860Z [ERROR]  > === Image generator watchdog is aborting image generation. To configure the watchdog, use the options -H:DeadlockWatchdogInterval=10 and -H:+DeadlockWatchdogExitOnTimeout
+2026-11-16T01:16:21.0035861Z [ERROR]  > Error: Image build request for 'quarkus-integration-test-main-999-SNAPSHOT-runner' (pid: 5168, path: /home/runner/work/mandrel/mandrel/quarkus/integration-tests/main/target/quarkus-native-1122334455) failed with exit status 30
+2026-11-16T01:16:22.0035862Z [ERROR] -> [Help 1]
+2026-11-16T01:16:23.0035863Z ##[error]Process completed with exit code 1.
+2026-11-16T01:16:24.0035864Z Cleaning up orphan processes

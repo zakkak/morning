@@ -101,27 +101,27 @@ hand-trimmed and sanitised: no tokens, and no personal data beyond public logins
 
 ### Cache (research R8)
 
-- [ ] T016 [P] `CacheStore`:
+- [X] T016 [P] `CacheStore`:
   - root: `morning.cache-dir`, else `$XDG_CACHE_HOME/morning`, else `~/.cache/morning`;
   - typed get and put for `ExcerptEntry`, `InputsEntry`, `SignatureEntry` and `VerdictEntry` (data-model.md "Cache"), with Jackson JSON written to a temp file and then atomically moved;
   - `prune()` deletes entries older than 30 days, run once on startup;
   - with `refresh=true`, reads return empty (except `state.json`), and writes still happen.
 
   `M/cache/CacheStore.java` and the entry records in `M/cache/`
-- [ ] T017 [P] `StateStore`: `lastSuccess(section)` and `markSuccess(section, instant)` over `state.json`; `M/cache/StateStore.java`
-- [ ] T018 [P] `CacheStoreTest`: round trip, atomic write (no partial file on failure), pruning, `--refresh` semantics, state survives `--refresh`; `T/cache/CacheStoreTest.java`
+- [X] T017 [P] `StateStore`: `lastSuccess(section)` and `markSuccess(section, instant)` over `state.json`; `M/cache/StateStore.java`
+- [X] T018 [P] `CacheStoreTest`: round trip, atomic write (no partial file on failure), pruning, `--refresh` semantics, state survives `--refresh`; `T/cache/CacheStoreTest.java`
 
 ### Actions access (research R7)
 
-- [ ] T019 `ActionsClientProducer`: `open(GitHubCredentials)` → `new GitHubBuilder().withEndpoint(morning.github.api-url).withOAuthToken(token).build()`. It is the second and last reader of `token()`; `M/github/ActionsClientProducer.java`
-- [ ] T020 Records `WorkflowRun`, `Job`, `JobLog` and `LogStatus`, with fields exactly as in data-model.md "Fetched data"; `M/github/actions/`
-- [ ] T021 `ActionsFetcher`, the only hub4j user. It counts REST requests for `apiRequests.rest` and maps hub4j objects to records inside the package; `M/github/actions/ActionsFetcher.java`
+- [X] T019 `ActionsClientProducer`: `open(GitHubCredentials)` → `new GitHubBuilder().withEndpoint(morning.github.api-url).withOAuthToken(token).build()`. It is the second and last reader of `token()`; `M/github/ActionsClientProducer.java`
+- [X] T020 Records `WorkflowRun`, `Job`, `JobLog` and `LogStatus`, with fields exactly as in data-model.md "Fetched data"; `M/github/actions/`
+- [X] T021 `ActionsFetcher`, the only hub4j user. It counts REST requests for `apiRequests.rest` and maps hub4j objects to records inside the package; `M/github/actions/ActionsFetcher.java`
   - `runsSince(repo, Instant createdFrom)`: `queryWorkflowRuns().created(">=" + date).list().withPageSize(100)`. Resolves `workflowPath` once per workflow ID through `getWorkflow(id).getPath()`, only when a `workflows` filter is configured.
   - `completedRunsOnBranch(repo, branch, page)`: the branch query, 100 per page, for previous-run lookup.
   - `jobs(runId)`: `listJobs()`, all pages.
   - `log(jobId)`: `downloadLogs`. A 410 or 404 gives `EXPIRED`.
   - Retries: a 502 or 503 is retried up to 2 times, with a backoff of 1 s, then 2 s.
-- [ ] T022 [P] WireMock REST fixtures from the 2026-11-16 recordings (research R1), with a README describing each file; `F/rest/`:
+- [X] T022 [P] WireMock REST fixtures from the 2026-11-16 recordings (research R1), with a README describing each file; `F/rest/`:
   - `GET /user` → 200;
   - `/repos/{r}/actions/runs?created=…` (two consecutive Nightly runs on `default`, one fork PR run, one whole-run skipped push run, one cancelled run, one Repo Sync run, all green);
   - the branch listing, page 1;
@@ -129,7 +129,7 @@ hand-trimmed and sanitised: no tokens, and no personal data beyond public logins
   - trimmed log bodies (≤ 400 lines each, kept shaped like the real logs: timestamps, ANSI escapes);
   - one 410 log;
   - one 502 that succeeds on retry.
-- [ ] T023 `ActionsFetcherTest`, against WireMock (plain JUnit, no Quarkus): paging, the 502 retry, the 410 → `EXPIRED`, the request count, and that the `Authorization` header is not sent to the log redirect host; `T/github/actions/ActionsFetcherTest.java`
+- [X] T023 `ActionsFetcherTest`, against WireMock (plain JUnit, no Quarkus): paging, the 502 retry, the 410 → `EXPIRED`, the request count, and that the `Authorization` header is not sent to the log redirect host; `T/github/actions/ActionsFetcherTest.java`
 
 **Checkpoint**: `./mvnw verify` is green. `morning ci --help` works, and the config changes are in.
 

@@ -1,0 +1,37 @@
+package net.zakkak.morning.cache;
+
+import java.time.Instant;
+import java.time.LocalDate;
+import java.util.List;
+import java.util.Map;
+
+/** The cached records (data-model.md, "Cache"). */
+public final class Entries {
+
+    private Entries() {
+    }
+
+    /** A failed job's log excerpt and signature; immutable once the job has completed. */
+    public record ExcerptEntry(long jobId, String jobName, long runId, String excerpt, List<String> signatureLines,
+            String signatureHash, Instant savedAt) {
+    }
+
+    /** The {@code key: value} pairs an inputs job logged. */
+    public record InputsEntry(long jobId, Map<String, String> values, Instant savedAt) {
+    }
+
+    /** Where a signature was seen. */
+    public record Sighting(String section, long runId, String jobName, LocalDate date) {
+    }
+
+    public record SignatureEntry(String hash, String excerpt, List<Sighting> seenIn, String matchedIssue) {
+        public SignatureEntry {
+            seenIn = seenIn == null ? List.of() : List.copyOf(seenIn);
+        }
+    }
+
+    /** An LLM root-cause verdict, keyed by signature, prompt version and model (research R9). */
+    public record VerdictEntry(String inputHash, String matchedIssue, String rootCause, String confidence, String model,
+            long inputTokens, long outputTokens, Instant savedAt) {
+    }
+}
