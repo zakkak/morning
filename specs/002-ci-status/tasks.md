@@ -65,7 +65,7 @@ hand-trimmed and sanitised: no tokens, and no personal data beyond public logins
 
 ### Configuration (ADR-0009, contracts/config.md)
 
-- [ ] T005 [P] Config fixtures in `src/test/resources/config/`:
+- [X] T005 [P] Config fixtures in `src/test/resources/config/`:
   - `ci-valid.yaml`: full Mandrel-shaped section, two `issues` entries;
   - `ci-bad-issue-keys.yaml`: old `issue-keys`;
   - `ci-bad-issues-missing.yaml`: `workflow-inputs` without `issues`;
@@ -73,17 +73,17 @@ hand-trimmed and sanitised: no tokens, and no personal data beyond public logins
   - `ci-bad-repo-and-repo-key.yaml`;
   - `ci-bad-key.yaml`: `key: "a b"`;
   - `ci-bad-related-repo.yaml`.
-- [ ] T006 [P] `TrackedIssueKey(key, repo, repoKey, jobs)`, with these rules quoted from data-model.md:
+- [X] T006 [P] `TrackedIssueKey(key, repo, repoKey, jobs)`, with these rules quoted from data-model.md:
   - `key`: "required; a logged input name", pattern `[A-Za-z0-9_-]+`, message `must be an input name`;
   - `repo`: "`owner/name`; mutually exclusive with `repoKey`" (message `repo and repo-key are mutually exclusive`);
   - `repoKey`: "a logged input holding `owner/name`";
   - `jobs`: "substrings of the job name; absent means every failed job under the prefix".
 
   `M/config/TrackedIssueKey.java`
-- [ ] T007 `CiStatusSection.Tracking` becomes `(strategy, inputsJob, issues)`, replacing `issueKeys`. Validation: `issues` "required and non-empty for `workflow-inputs`; must be absent for `none`" (messages `required for strategy workflow-inputs` / `not allowed for strategy none`). `tracking` absent means strategy `none`. Remove the "Parsed now; implemented by feature 002" comment; `M/config/CiStatusSection.java`
-- [ ] T008 Make the `issue-keys` unknown-property error hint at `issues` (ADR-0009); `M/config/ConfigLoader.java`
-- [ ] T009 Update `examples/zakkak.yaml`: the Mandrel section's `tracking` as in `contracts/config.md`, and add `Karm/mandrel-integration-tests` to `related-repos`; `examples/zakkak.yaml`
-- [ ] T010 `ConfigLoaderTest`: `examples/zakkak.yaml` and `ci-valid.yaml` parse with the expected records; each `ci-bad-*` fixture gives the expected path and message; `T/config/ConfigLoaderTest.java`
+- [X] T007 `CiStatusSection.Tracking` becomes `(strategy, inputsJob, issues)`, replacing `issueKeys`. Validation: `issues` "required and non-empty for `workflow-inputs`; must be absent for `none`" (messages `required for strategy workflow-inputs` / `not allowed for strategy none`). `tracking` absent means strategy `none`. Remove the "Parsed now; implemented by feature 002" comment; `M/config/CiStatusSection.java`
+- [X] T008 Make the `issue-keys` unknown-property error hint at `issues` (ADR-0009); `M/config/ConfigLoader.java`
+- [X] T009 Update `examples/zakkak.yaml`: the Mandrel section's `tracking` as in `contracts/config.md`, and add `Karm/mandrel-integration-tests` to `related-repos`; `examples/zakkak.yaml`
+- [X] T010 `ConfigLoaderTest`: `examples/zakkak.yaml` and `ci-valid.yaml` parse with the expected records; each `ci-bad-*` fixture gives the expected path and message; `T/config/ConfigLoaderTest.java`
 
 ### CLI options and section dispatch
 

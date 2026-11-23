@@ -1,0 +1,5 @@
+morning:
+  sections:
+    - type: ci-status
+      repo: example-org/app
+      related-repos: [not-a-repo]

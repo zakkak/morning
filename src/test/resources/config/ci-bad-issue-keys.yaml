@@ -1,0 +1,7 @@
+morning:
+  sections:
+    - type: ci-status
+      repo: example-org/app
+      tracking:
+        strategy: workflow-inputs
+        issue-keys: [issue-number]

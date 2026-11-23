@@ -6,7 +6,7 @@ import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Pattern;
 
-/** One repository's Actions CI (ADR-0005). Parsed now; implemented by feature 002. */
+/** One repository's Actions CI (ADR-0005, specs/002-ci-status). */
 public record CiStatusSection(
         String name,
         @NotNull @Pattern(regexp = Patterns.REPO, message = "must be owner/name") String repo,
@@ -22,6 +22,12 @@ public record CiStatusSection(
 
     public CiStatusSection {
         name = name == null ? TYPE + " " + repo : name;
+        branches = branches == null ? List.of() : List.copyOf(branches);
+        workflows = workflows == null ? List.of() : List.copyOf(workflows);
+        events = events == null ? List.of() : List.copyOf(events);
+        includeForkPrs = includeForkPrs != null && includeForkPrs;
+        tracking = tracking == null ? Tracking.NONE : tracking;
+        relatedRepos = relatedRepos == null ? List.of() : List.copyOf(relatedRepos);
     }
 
     @Override
@@ -29,8 +35,19 @@ public record CiStatusSection(
         return TYPE;
     }
 
-    /** How failing jobs are mapped to long-lived tracking issues. */
-    public record Tracking(@NotNull Strategy strategy, List<String> issueKeys) {
+    /**
+     * How failing jobs are mapped to long-lived tracking issues (ADR-0009).
+     *
+     * @param inputsJob substring naming the job whose log prints the inputs; if absent, or not
+     *                  found under the failed job's prefix, the failed job's own log is read
+     */
+    public record Tracking(@NotNull Strategy strategy, String inputsJob, List<@Valid TrackedIssueKey> issues) {
+
+        public static final Tracking NONE = new Tracking(Strategy.NONE, null, null);
+
+        public Tracking {
+            issues = issues == null ? null : List.copyOf(issues);
+        }
     }
 
     public enum Strategy {

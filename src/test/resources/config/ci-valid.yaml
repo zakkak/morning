@@ -1,0 +1,19 @@
+morning:
+  sections:
+    - type: ci-status
+      name: Example CI
+      repo: example-org/app
+      branches: [main, "release/*"]
+      workflows: ["Nightly*", ".github/workflows/weekly.yml"]
+      events: [schedule]
+      include-fork-prs: true
+      tracking:
+        strategy: workflow-inputs
+        inputs-job: "Log inputs"
+        issues:
+          - key: issue-number
+            repo-key: issue-repo
+            jobs: ["IT", "build"]
+          - key: it-issue-number
+            repo: other-org/tests
+      related-repos: [other-org/tests]

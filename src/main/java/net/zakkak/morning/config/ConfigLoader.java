@@ -162,12 +162,33 @@ public class ConfigLoader {
             if (!names.add(s.name())) {
                 errors.add(new ConfigError(at + ".name", "duplicate section name \"" + s.name() + "\""));
             }
+            if (s instanceof CiStatusSection c) {
+                trackingChecks(c.tracking(), at + ".tracking", errors);
+            }
             if (s instanceof MyPrsSection p) {
                 Set<String> both = new HashSet<>(lower(p.includeOrgs()));
                 both.retainAll(lower(p.excludeOrgs()));
                 if (!both.isEmpty()) {
                     errors.add(new ConfigError(at + ".exclude-orgs",
                             "include-orgs and exclude-orgs must not overlap: " + String.join(", ", both.stream().sorted().toList())));
+                }
+            }
+        }
+    }
+
+    private static void trackingChecks(CiStatusSection.Tracking t, String at, List<ConfigError> errors) {
+        boolean inputs = t.strategy() == CiStatusSection.Strategy.WORKFLOW_INPUTS;
+        if (inputs && (t.issues() == null || t.issues().isEmpty())) {
+            errors.add(new ConfigError(at + ".issues", "required for strategy workflow-inputs"));
+        }
+        if (!inputs && t.issues() != null) {
+            errors.add(new ConfigError(at + ".issues", "not allowed for strategy none"));
+        }
+        if (t.issues() != null) {
+            for (int i = 0; i < t.issues().size(); i++) {
+                TrackedIssueKey k = t.issues().get(i);
+                if (k.repo() != null && k.repoKey() != null) {
+                    errors.add(new ConfigError(at + ".issues[" + i + "]", "repo and repo-key are mutually exclusive"));
                 }
             }
         }
@@ -183,6 +204,9 @@ public class ConfigLoader {
             String known = u.getKnownPropertyIds() == null ? ""
                     : "; expected one of: " + u.getKnownPropertyIds().stream().map(String::valueOf).sorted()
                             .collect(Collectors.joining(", "));
+            if ("issue-keys".equals(String.valueOf(u.getPropertyName()))) {
+                return new ConfigError(path, "unknown key; replaced by \"issues\" (a list of {key, repo | repo-key, jobs}, ADR-0009)");
+            }
             return new ConfigError(path, "unknown key" + known);
         }
         if (e instanceof InvalidTypeIdException t) {

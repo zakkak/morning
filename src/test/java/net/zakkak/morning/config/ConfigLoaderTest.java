@@ -41,7 +41,12 @@ class ConfigLoaderTest {
         CiStatusSection ci = assertInstanceOf(CiStatusSection.class, config.sections().get(1));
         assertEquals("graalvm/mandrel", ci.repo());
         assertEquals(CiStatusSection.Strategy.WORKFLOW_INPUTS, ci.tracking().strategy());
-        assertEquals(List.of("oracle/graal"), ci.relatedRepos());
+        assertEquals(List.of("oracle/graal", "Karm/mandrel-integration-tests"), ci.relatedRepos());
+        assertEquals("Resolve Version and Generate Matrix", ci.tracking().inputsJob());
+        assertEquals(2, ci.tracking().issues().size());
+        assertEquals("issue-repo", ci.tracking().issues().get(0).repoKey());
+        assertEquals("Karm/mandrel-integration-tests", ci.tracking().issues().get(1).repo());
+        assertEquals(List.of("Q Mandrel IT"), ci.tracking().issues().get(1).jobs());
         assertInstanceOf(ReviewCandidatesSection.class, config.sections().get(2));
         assertEquals("summary", config.sections().get(3).name());
         assertEquals(15, config.llm().maxCalls());
@@ -70,12 +75,37 @@ class ConfigLoaderTest {
             "empty-sections.yaml | morning.sections                 | must not be empty",
             "bad-enum.yaml       | morning.sections[0].order[1]     | expected one of: changes-requested, my-ci-failures",
             "not-yaml.yaml       | ''                               | not valid YAML at line",
+            "ci-bad-issue-keys.yaml | morning.sections[0].tracking.issue-keys | replaced by \"issues\"",
+            "ci-bad-issues-missing.yaml | morning.sections[0].tracking.issues | required for strategy workflow-inputs",
+            "ci-bad-issues-for-none.yaml | morning.sections[0].tracking.issues | not allowed for strategy none",
+            "ci-bad-repo-and-repo-key.yaml | morning.sections[0].tracking.issues[0] | repo and repo-key are mutually exclusive",
+            "ci-bad-key.yaml | morning.sections[0].tracking.issues[0].key | must be an input name",
+            "ci-bad-related-repo.yaml | morning.sections[0].related-repos[0] | must be owner/name",
     })
     void invalidConfigNamesThePath(String file, String path, String message) {
         ConfigException e = assertThrows(ConfigException.class, () -> loader.load(fixture(file)));
         ConfigError first = e.errors().get(0);
         assertEquals(path, first.path(), e.getMessage());
         assertTrue(first.message().contains(message), first.message());
+    }
+
+    @Test
+    void ciSectionParses() {
+        CiStatusSection ci = (CiStatusSection) loader.load(fixture("ci-valid.yaml")).sections().get(0);
+        assertEquals("Example CI", ci.name());
+        assertEquals(List.of("main", "release/*"), ci.branches());
+        assertTrue(ci.includeForkPrs());
+        assertEquals(List.of("IT", "build"), ci.tracking().issues().get(0).jobs());
+        assertEquals(List.of(), ci.tracking().issues().get(1).jobs());
+    }
+
+    @Test
+    void ciSectionDefaults() {
+        CiStatusSection ci = new CiStatusSection(null, "a/b", null, null, null, null, null, null);
+        assertEquals("ci-status a/b", ci.name());
+        assertEquals(CiStatusSection.Strategy.NONE, ci.tracking().strategy());
+        assertFalse(ci.includeForkPrs());
+        assertEquals(List.of(), ci.relatedRepos());
     }
 
     @Test

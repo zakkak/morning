@@ -1,0 +1,8 @@
+morning:
+  sections:
+    - type: ci-status
+      repo: example-org/app
+      tracking:
+        strategy: none
+        issues:
+          - key: issue-number
