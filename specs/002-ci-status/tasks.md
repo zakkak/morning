@@ -350,7 +350,7 @@ hand-trimmed and sanitised: no tokens, and no personal data beyond public logins
 
 ## Phase 6: Polish and close-out
 
-- [ ] T069 [P] `docs/architecture.md`:
+- [X] T069 [P] `docs/architecture.md`:
   - the Implemented column (hub4j fetchers, gateway and toolbox, AI services, redaction, cache, the `ci` command);
   - the `--max-llm-calls` and `--since` options;
   - the GitHub access table: the REST endpoints actually used, and the new GraphQL documents in place of "Workflow YAML at a SHA";
@@ -360,15 +360,15 @@ hand-trimmed and sanitised: no tokens, and no personal data beyond public logins
   - the LLM key and error behaviour;
   - the known limitation of fine-grained tokens and cross-references (R6);
   - the ArchUnit list.
-- [ ] T070 [P] `ROADMAP.md`: 002 is done. 001 US2 is unblocked (the LLM boundary exists), and the "no hub4j mutator" note is done.
-- [ ] T071 [P] `AGENTS.md`, "Lessons learned": new lessons from implementation, at least:
+- [X] T070 [P] `ROADMAP.md`: 002 is done. 001 US2 is unblocked (the LLM boundary exists), and the "no hub4j mutator" note is done.
+- [X] T071 [P] `AGENTS.md`, "Lessons learned": new lessons from implementation, at least:
   - fine-grained tokens hide cross-reference events;
   - Mandrel's default branch is `default`, and push runs are skipped as a whole;
   - the Anthropic key placeholder is needed for startup;
   - `@QuarkusMainTest` with WireMock for Anthropic;
   - the GraphQL fixed-slot alias pattern (T045).
-- [ ] T072 Run the manual live validation in `quickstart.md` (read-only). Record the timings for SC-003, the request counts, and anything surprising in research R11; `specs/002-ci-status/research.md`
-- [ ] T073 `./mvnw verify` is green; final commit per AGENTS.md. Do not push.
+- [X] T072 Run the manual live validation in `quickstart.md` (read-only). Record the timings for SC-003, the request counts, and anything surprising in research R11; `specs/002-ci-status/research.md` *(Done for everything except a successful live LLM analysis: this environment has no Anthropic key, so only the rejected-key path was checked live. Results are in research R11.)*
+- [X] T073 `./mvnw verify` is green; final commit per AGENTS.md. Do not push.
 
 ---
 

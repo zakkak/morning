@@ -468,6 +468,17 @@ How Mandrel actually does it (`github-issue-updater.yml`, `.github/quarkus-ecosy
   - Download logs concurrently, at most 4 at a time, on virtual threads.
   - Everything else runs sequentially.
   - Measure in the quickstart's live run; the target is under 60 s with `--no-llm`.
+- **Measured live, 2026-11-23** (graalvm/mandrel, examples/zakkak.yaml, read-only):
+
+  | Run | Time | REST | GraphQL | Notes |
+  |---|---|---|---|---|
+  | `--no-llm --since 24h`, cold cache | 3.3 s | 2 | 0 | no failures that day |
+  | `--no-llm --since 3d`, cold cache, US1 only | 44.5 s | — | — | 11 failed jobs in Weekly and Nightly |
+  | `--no-llm --since 3d`, warm excerpt cache, with US2 | 28.1 s | 22 | 2 | tracking issue per Weekly configuration, known issues resolved |
+  | `--since 3d --max-llm-calls 2`, cold cache, no real key | 33.5 s | 52 | 2 | rejected key: one call, a clear message, exit code 1, the full table |
+
+  SC-002 holds (2 GraphQL requests), and SC-003 holds with margin. A live LLM analysis has
+  not been run: this environment has no Anthropic key.
 
 ## R12. Output and CLI
 

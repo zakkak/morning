@@ -126,3 +126,30 @@ These summarise the constitution:
   "fails on base" rarely fires; "fails on other PRs" (research R11) catches more.
 - Several `org:` qualifiers in one GitHub search are ORed, `-org:` qualifiers stack, and
   `org:` also matches personal accounts.
+- **graalvm/mandrel tracking issues.** The issue updater reads tracking-issue numbers from
+  *logged* workflow inputs, not from the workflow YAML. `mandrel-it-issue-number` issues live
+  in `Karm/mandrel-integration-tests`. The default branch is named `default`. Every push
+  creates whole-run `skipped` Nightly, Weekly and Bi-weekly runs. Workflow names are not
+  unique; group by `workflow_id`.
+- **Cross-references and fine-grained tokens.** GitHub hides `CROSS_REFERENCED_EVENT` and
+  `CONNECTED_EVENT` from the maintainer's fine-grained token, through GraphQL and REST alike.
+  `closedByPullRequestsReferences(includeClosedPrs: true)` is visible. `ReopenedEvent` is
+  visible too.
+- **Omitted GraphQL variables.** GitHub rejects omitted non-null variables even when they
+  have defaults. With the fixed-slot `@skip` documents, send every slot's variables.
+  `state` must be aliased (`prState`) where `Issue` and `PullRequest` share a selection.
+- **Shared chat memory.** `AiServices.builder(...)` inside Quarkus picks up
+  quarkus-langchain4j's default chat memory, which is shared across calls. Give every
+  independent call a fresh `MessageWindowChatMemory`. `CiCommandTest` checks this.
+- **Startup without an LLM key.** Without an API key the app fails at startup, even for
+  `--no-llm`. Keep the `unset` placeholder in `application.properties`. `LlmKeyCheck`
+  checks the variable's presence when the LLM is needed.
+- **LLM tests.** In `@QuarkusMainTest`, stub the LLM with WireMock: set
+  `quarkus.langchain4j.anthropic.base-url` as a system property. `@InjectMock` is not
+  available there.
+- **Noisy loggers.** hub4j logs a WARN for every unknown enum value (for example the event
+  `dynamic`). LangChain4j logs retried failures at WARN with the provider's response body.
+  Both categories are raised to ERROR.
+- **WireMock fixtures with absolute URLs.** Use the placeholder `{{request.baseUrl}}` and
+  replace it in the test (`CiFixtures`), not with Handlebars templating: fixtures contain
+  `${{ … }}`.
