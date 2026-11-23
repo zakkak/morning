@@ -18,6 +18,8 @@
         <archunit.version>1.5.1</archunit.version>
         <wiremock.version>3.13.2</wiremock.version>
         <surefire-plugin.version>3.5.6</surefire-plugin.version>
+        <!-- Not in the Quarkus platform; latest stable, exception in ADR-0004. -->
+        <quarkus-github-api.version>1.330.0</quarkus-github-api.version>
     </properties>
 
     <dependencyManagement>
@@ -25,6 +27,14 @@
             <dependency>
                 <groupId>${quarkus.platform.group-id}</groupId>
                 <artifactId>${quarkus.platform.artifact-id}</artifactId>
+                <version>${quarkus.platform.version}</version>
+                <type>pom</type>
+                <scope>import</scope>
+            </dependency>
+            <!-- Platform member BOM: quarkus-langchain4j at the platform-pinned version (ADR-0010). -->
+            <dependency>
+                <groupId>${quarkus.platform.group-id}</groupId>
+                <artifactId>quarkus-langchain4j-bom</artifactId>
                 <version>${quarkus.platform.version}</version>
                 <type>pom</type>
                 <scope>import</scope>
@@ -56,6 +66,15 @@
         <dependency>
             <groupId>io.quarkus</groupId>
             <artifactId>quarkus-hibernate-validator</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>io.quarkiverse.githubapi</groupId>
+            <artifactId>quarkus-github-api</artifactId>
+            <version>${quarkus-github-api.version}</version>
+        </dependency>
+        <dependency>
+            <groupId>io.quarkiverse.langchain4j</groupId>
+            <artifactId>quarkus-langchain4j-anthropic</artifactId>
         </dependency>
         <dependency>
             <groupId>io.quarkus</groupId>

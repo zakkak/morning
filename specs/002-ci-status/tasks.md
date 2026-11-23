@@ -32,8 +32,8 @@ hand-trimmed and sanitised: no tokens, and no personal data beyond public logins
 
 ## Phase 1: Setup (dependencies and boundary)
 
-- [ ] T001 Add `io.quarkiverse.githubapi:quarkus-github-api:1.330.0` (version pinned in a property; research R7); import the platform member BOM `io.quarkus.platform:quarkus-langchain4j-bom:${quarkus.platform.version}` after `quarkus-bom`, and add `io.quarkiverse.langchain4j:quarkus-langchain4j-anthropic` without a version (ADR-0010); `pom.xml`
-- [ ] T002 `application.properties`:
+- [X] T001 Add `io.quarkiverse.githubapi:quarkus-github-api:1.330.0` (version pinned in a property; research R7); import the platform member BOM `io.quarkus.platform:quarkus-langchain4j-bom:${quarkus.platform.version}` after `quarkus-bom`, and add `io.quarkiverse.langchain4j:quarkus-langchain4j-anthropic` without a version (ADR-0010); `pom.xml`
+- [X] T002 `application.properties`:
   - `morning.github.api-url=https://api.github.com` (`%test`: `http://localhost:1`);
   - `morning.cache-dir` left unset (default from XDG, research R8);
   - `quarkus.langchain4j.anthropic.api-key=${QUARKUS_LANGCHAIN4J_ANTHROPIC_API_KEY:unset}`, a startup placeholder only (research R9);
@@ -43,7 +43,7 @@ hand-trimmed and sanitised: no tokens, and no personal data beyond public logins
   - no request or response logging.
 
   Verify that `java -jar … prs --help` starts with no key in the environment; `R/application.properties`
-- [ ] T003 [P] Extend `ReadOnlyBoundaryTest` (research R7, plan Constitution Check); `T/arch/ReadOnlyBoundaryTest.java`:
+- [X] T003 [P] Extend `ReadOnlyBoundaryTest` (research R7, plan Constitution Check); `T/arch/ReadOnlyBoundaryTest.java`:
   - (a) **hub4j allowlist:** no class calls an `org.kohsuke.github..` method outside this list:
     - `GitHubBuilder.<init>`, `withEndpoint`, `withOAuthToken`, `build`;
     - `GitHub.getRepository`;
@@ -57,7 +57,7 @@ hand-trimmed and sanitised: no tokens, and no personal data beyond public logins
   - (c) **LLM key check:** only `cli.LlmKeyCheck` calls the no-argument `System.getenv()`, the whole-environment map used for `containsKey`. Existing code (`TokenResolver`, `TerminalInfo`, `ConfigLoader`) only calls `getenv(String)` and is unaffected.
   - (d) **LLM layering:** `..llm..` does not depend on `org.kohsuke..` or `io.smallrye.graphql.client..`; it reaches GitHub only through `github.gateway`.
   - (e) **Package dependencies:** extend `githubPackageDoesNotDependOnFeatures` to cover `ci`, `llm` and `cache`.
-- [ ] T004 `./mvnw verify` passes. `PrsCommandTest` still passes with no LLM key in the environment, so `morning prs` needs no key.
+- [X] T004 `./mvnw verify` passes. `PrsCommandTest` still passes with no LLM key in the environment, so `morning prs` needs no key.
 
 ---
 
