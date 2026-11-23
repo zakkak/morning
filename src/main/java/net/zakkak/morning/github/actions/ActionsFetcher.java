@@ -43,6 +43,8 @@ public final class ActionsFetcher {
     private final Map<Long, GHWorkflowRun> runs = new ConcurrentHashMap<>();
     private final Map<Long, GHWorkflowJob> jobs = new ConcurrentHashMap<>();
     private final Map<String, String> workflowPaths = new HashMap<>();
+    /** Raw logs downloaded in this run, kept for the LLM's moreLog tool; never persisted (research R8). */
+    private final Map<Long, String> logs = new ConcurrentHashMap<>();
 
     ActionsFetcher(GitHub github, CountingConnector connector) {
         this.github = github;
@@ -117,14 +119,22 @@ public final class ActionsFetcher {
         return jobs.containsKey(jobId);
     }
 
-    /** A job's log. Expired logs (410, 404) are reported, not thrown. */
+    /**
+     * A job's log, downloaded once per run and then kept in memory. Expired logs (410, 404) are
+     * reported, not thrown.
+     */
     public JobLog log(long jobId) {
         GHWorkflowJob job = jobs.get(jobId);
         if (job == null) {
             throw new IllegalArgumentException("job " + jobId + " was not listed in this run");
         }
+        String kept = logs.get(jobId);
+        if (kept != null) {
+            return new JobLog(jobId, java.util.Optional.of(kept), JobLog.LogStatus.OK);
+        }
         try {
             String text = job.downloadLogs(ActionsFetcher::readUtf8);
+            logs.put(jobId, text);
             return new JobLog(jobId, java.util.Optional.of(text), JobLog.LogStatus.OK);
         } catch (GHFileNotFoundException e) {
             return JobLog.expired(jobId);

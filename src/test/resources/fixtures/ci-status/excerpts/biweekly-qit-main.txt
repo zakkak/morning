@@ -1,0 +1,88 @@
+2026-11-15T01:16:22.3122479Z     at app/org.graalvm.nativeimage.builder/com.oracle.svm.hosted.DeadlockWatchdog.reportFailureState(DeadlockWatchdog.java:103)
+2026-11-15T01:16:22.3124189Z     at app/org.graalvm.nativeimage.builder/com.oracle.svm.hosted.DeadlockWatchdog.watchdogThread(DeadlockWatchdog.java:86)
+2026-11-15T01:16:22.3126150Z     at app/org.graalvm.nativeimage.builder/com.oracle.svm.hosted.DeadlockWatchdog$$Lambda/0x000000001719ee48.run(Unknown Source)
+2026-11-15T01:16:22.3127415Z     at java.base@25.0.6-beta/java.lang.Thread.runWith(Thread.java:1487)
+2026-11-15T01:16:22.3128243Z     at java.base@25.0.6-beta/java.lang.Thread.run(Thread.java:1474)
+2026-11-15T01:16:22.3128994Z 
+2026-11-15T01:16:22.3129225Z "VirtualThread-unblocker" Id=32 in RUNNABLE
+2026-11-15T01:16:22.3130136Z     at java.base@25.0.6-beta/java.lang.VirtualThread.takeVirtualThreadListToUnblock(Native Method)
+2026-11-15T01:16:22.3131438Z     at java.base@25.0.6-beta/java.lang.VirtualThread.unblockVirtualThreads(VirtualThread.java:1519)
+2026-11-15T01:16:22.3132528Z     at java.base@25.0.6-beta/java.lang.VirtualThread$$Lambda/0x000000001ae76c48.run(Unknown Source)
+2026-11-15T01:16:22.3133500Z     at java.base@25.0.6-beta/java.lang.Thread.runWith(Thread.java:1487)
+2026-11-15T01:16:22.3134332Z     at java.base@25.0.6-beta/java.lang.Thread.run(Thread.java:1474)
+2026-11-15T01:16:22.3135311Z     at java.base@25.0.6-beta/jdk.internal.misc.InnocuousThread.run(InnocuousThread.java:148)
+2026-11-15T01:16:22.3135985Z 
+2026-11-15T01:16:22.3135994Z 
+2026-11-15T01:16:22.3136183Z === Memory statistics (in MB):
+2026-11-15T01:16:22.3136634Z === Used heap size: 3578
+2026-11-15T01:16:22.3137062Z === Free heap size: 60
+2026-11-15T01:16:22.3141045Z === Maximum heap size: 4551
+2026-11-15T01:16:22.3142620Z === Image generator watchdog is aborting image generation. To configure the watchdog, use the options -H:DeadlockWatchdogInterval=10 and -H:+DeadlockWatchdogExitOnTimeout
+2026-11-15T01:16:22.6908128Z Error: Image build request for 'quarkus-integration-test-main-999-SNAPSHOT-runner' (pid: 3556, path: /home/runner/work/mandrel/mandrel/quarkus/integration-tests/main/target/quarkus-integration-test-main-999-SNAPSHOT-native-image-source-jar) failed with exit status 30
+2026-11-15T01:16:22.7800068Z [INFO] ------------------------------------------------------------------------
+2026-11-15T01:16:22.7801470Z [INFO] BUILD FAILURE
+2026-11-15T01:16:22.7802843Z [INFO] ------------------------------------------------------------------------
+2026-11-15T01:16:22.7803956Z [INFO] Total time:  13:53 min
+2026-11-15T01:16:22.7804734Z [INFO] Finished at: 2026-11-15T01:16:22Z
+2026-11-15T01:16:22.7805663Z [INFO] ------------------------------------------------------------------------
+2026-11-15T01:16:22.7812257Z [INFO] Njord session closed
+2026-11-15T01:16:22.8136368Z [INFO] 12 goals, 10 executed, 2 from cache
+2026-11-15T01:16:22.9009128Z [ERROR] Failed to execute goal io.quarkus:quarkus-maven-plugin:999-SNAPSHOT:build (default) on project quarkus-integration-test-main: Failed to build quarkus application: io.quarkus.builder.BuildException: Build failure: Build failed due to errors
+2026-11-15T01:16:22.9013905Z [ERROR] 	[error]: Build step io.quarkus.deployment.pkg.steps.NativeImageBuildStep#build threw an exception: io.quarkus.deployment.pkg.steps.NativeImageBuildStep$ImageGenerationFailureException: Image generation failed with exit code 30: the native-image build watchdog fired because the build appears to be stuck. See the native-image output above.
+2026-11-15T01:16:22.9033236Z [ERROR] 	at io.quarkus.deployment.pkg.steps.NativeImageBuildStep.imageGenerationFailed(NativeImageBuildStep.java:604)
+2026-11-15T01:16:22.9035273Z [ERROR] 	at io.quarkus.deployment.pkg.steps.NativeImageBuildStep.build(NativeImageBuildStep.java:304)
+2026-11-15T01:16:22.9039762Z [ERROR] 	at java.base/java.lang.invoke.MethodHandle.invokeWithArguments(MethodHandle.java:733)
+2026-11-15T01:16:22.9041594Z [ERROR] 	at io.quarkus.deployment.ExtensionLoader$3.execute(ExtensionLoader.java:761)
+2026-11-15T01:16:22.9042949Z [ERROR] 	at io.quarkus.builder.BuildContext.run(BuildContext.java:353)
+2026-11-15T01:16:22.9077794Z [ERROR] 	at org.jboss.threads.ContextHandler$1.runWith(ContextHandler.java:18)
+2026-11-15T01:16:22.9079550Z [ERROR] 	at org.jboss.threads.EnhancedQueueExecutor$Task.doRunWith(EnhancedQueueExecutor.java:2658)
+2026-11-15T01:16:22.9081142Z [ERROR] 	at org.jboss.threads.EnhancedQueueExecutor$Task.run(EnhancedQueueExecutor.java:2637)
+2026-11-15T01:16:22.9083059Z [ERROR] 	at org.jboss.threads.EnhancedQueueExecutor.runThreadBody(EnhancedQueueExecutor.java:1629)
+2026-11-15T01:16:22.9084785Z [ERROR] 	at org.jboss.threads.EnhancedQueueExecutor$ThreadBody.run(EnhancedQueueExecutor.java:1596)
+2026-11-15T01:16:22.9086200Z [ERROR] 	at java.base/java.lang.Thread.run(Thread.java:1583)
+2026-11-15T01:16:22.9087333Z [ERROR] 	at org.jboss.threads.JBossThread.run(JBossThread.java:501)
+2026-11-15T01:16:22.9089210Z [ERROR] Caused by: io.smallrye.common.process.AbnormalExitException: Process exited abnormally (pid 3508) with exit code 30 with error output:
+2026-11-15T01:16:22.9090820Z [ERROR]  > WARNING: Unknown module: io.vertx.core specified to --add-exports
+2026-11-15T01:16:22.9091818Z [ERROR]  > WARNING: Unknown module: io.vertx.core specified to --add-exports
+2026-11-15T01:16:22.9093036Z [ERROR]  > WARNING: Unknown module: org.wildfly.security.wildfly.elytron.password.impl specified to --add-exports
+2026-11-15T01:16:22.9094251Z [ERROR]  > WARNING: Unknown module: io.vertx.core specified to --add-exports
+2026-11-15T01:16:22.9095223Z [ERROR]  > WARNING: Unknown module: io.vertx.core specified to --add-exports 
+2026-11-15T01:16:22.9096299Z [ERROR]  > … (skipped 93 line(s)) …
+2026-11-15T01:16:22.9096925Z [ERROR]  > === Used heap size: 3578
+2026-11-15T01:16:22.9097719Z [ERROR]  > === Free heap size: 60
+2026-11-15T01:16:22.9098406Z [ERROR]  > === Maximum heap size: 4551
+2026-11-15T01:16:22.9100061Z [ERROR]  > === Image generator watchdog is aborting image generation. To configure the watchdog, use the options -H:DeadlockWatchdogInterval=10 and -H:+DeadlockWatchdogExitOnTimeout
+2026-11-15T01:16:22.9102722Z [ERROR]  > Error: Image build request for 'quarkus-integration-test-main-999-SNAPSHOT-runner' (pid: 3556, path: /home/runner/work/mandrel/mandrel/quarkus/integration-tests/main/target/quarkus-integration-test-main-999-SNAPSHOT-native-image-source-jar) failed with exi
+2026-11-15T01:16:22.9104923Z [ERROR] 	at io.smallrye.common.process.PipelineRunner.collectProblems(PipelineRunner.java:559)
+2026-11-15T01:16:22.9106117Z [ERROR] 	at io.smallrye.common.process.ProcessRunner.complete(ProcessRunner.java:165)
+2026-11-15T01:16:22.9107239Z [ERROR] 	at io.smallrye.common.process.ProcessRunner.run(ProcessRunner.java:95)
+2026-11-15T01:16:22.9108347Z [ERROR] 	at io.smallrye.common.process.ProcessBuilderImpl.run(ProcessBuilderImpl.java:199)
+2026-11-15T01:16:22.9109880Z [ERROR] 	at io.quarkus.deployment.pkg.steps.NativeImageBuildRunner.build(NativeImageBuildRunner.java:95)
+2026-11-15T01:16:22.9111233Z [ERROR] 	at io.quarkus.deployment.pkg.steps.NativeImageBuildStep.build(NativeImageBuildStep.java:298)
+2026-11-15T01:16:22.9112135Z [ERROR] 	... 10 more
+2026-11-15T01:16:22.9112609Z [ERROR] -> [Help 1]
+2026-11-15T01:16:22.9113073Z [ERROR] 
+2026-11-15T01:16:22.9113724Z [ERROR] To see the full stack trace of the errors, re-run Maven with the -e switch.
+2026-11-15T01:16:22.9114637Z [ERROR] Re-run Maven using the -X switch to enable full debug logging.
+2026-11-15T01:16:22.9115308Z [ERROR] 
+2026-11-15T01:16:22.9116131Z [ERROR] For more information about the errors and possible solutions, please read the following articles:
+2026-11-15T01:16:22.9117290Z [ERROR] [Help 1] http://cwiki.apache.org/confluence/display/MAVEN/MojoExecutionException
+2026-11-15T01:16:23.0142450Z ##[error]Process completed with exit code 1.
+2026-11-15T01:16:23.0195534Z ##[group]Run find . -type d -name '*-reports' \
+2026-11-15T01:16:25.0619426Z includeif.gitdir:/github/workspace/workflow-mandrel/.git.path
+2026-11-15T01:16:25.0620664Z includeif.gitdir:/github/workspace/workflow-mandrel/.git/worktrees/*.path
+2026-11-15T01:16:25.0626416Z [command]/usr/bin/git config --local --get-all includeif.gitdir:/home/runner/work/mandrel/mandrel/workflow-mandrel/.git.path
+2026-11-15T01:16:25.0651769Z /home/runner/work/_temp/git-credentials-cbebf5b4-5415-4e77-ada6-76f2e50401c2.config
+2026-11-15T01:16:25.0663821Z [command]/usr/bin/git config --local --unset includeif.gitdir:/home/runner/work/mandrel/mandrel/workflow-mandrel/.git.path \/home\/runner\/work\/_temp\/git\-credentials\-cbebf5b4\-5415\-4e77\-ada6\-76f2e50401c2\.config
+2026-11-15T01:16:25.0703509Z [command]/usr/bin/git config --local --get-all includeif.gitdir:/home/runner/work/mandrel/mandrel/workflow-mandrel/.git/worktrees/*.path
+2026-11-15T01:16:25.0729884Z /home/runner/work/_temp/git-credentials-cbebf5b4-5415-4e77-ada6-76f2e50401c2.config
+2026-11-15T01:16:25.0737841Z [command]/usr/bin/git config --local --unset includeif.gitdir:/home/runner/work/mandrel/mandrel/workflow-mandrel/.git/worktrees/*.path \/home\/runner\/work\/_temp\/git\-credentials\-cbebf5b4\-5415\-4e77\-ada6\-76f2e50401c2\.config
+2026-11-15T01:16:25.0773669Z [command]/usr/bin/git config --local --get-all includeif.gitdir:/github/workspace/workflow-mandrel/.git.path
+2026-11-15T01:16:25.0797070Z /github/runner_temp/git-credentials-cbebf5b4-5415-4e77-ada6-76f2e50401c2.config
+2026-11-15T01:16:25.0806693Z [command]/usr/bin/git config --local --unset includeif.gitdir:/github/workspace/workflow-mandrel/.git.path \/github\/runner_temp\/git\-credentials\-cbebf5b4\-5415\-4e77\-ada6\-76f2e50401c2\.config
+2026-11-15T01:16:25.0840512Z [command]/usr/bin/git config --local --get-all includeif.gitdir:/github/workspace/workflow-mandrel/.git/worktrees/*.path
+2026-11-15T01:16:25.0863333Z /github/runner_temp/git-credentials-cbebf5b4-5415-4e77-ada6-76f2e50401c2.config
+2026-11-15T01:16:25.0873946Z [command]/usr/bin/git config --local --unset includeif.gitdir:/github/workspace/workflow-mandrel/.git/worktrees/*.path \/github\/runner_temp\/git\-credentials\-cbebf5b4\-5415\-4e77\-ada6\-76f2e50401c2\.config
+2026-11-15T01:16:25.0909763Z [command]/usr/bin/git submodule foreach --recursive git config --local --show-origin --name-only --get-regexp remote.origin.url
+2026-11-15T01:16:25.1123299Z Removing credentials config '/home/runner/work/_temp/git-credentials-cbebf5b4-5415-4e77-ada6-76f2e50401c2.config'
+2026-11-15T01:16:25.1275106Z Cleaning up orphan processes

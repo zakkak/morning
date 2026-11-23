@@ -1,0 +1,69 @@
+2026-11-14T01:20:48.9030738Z 2026-11-14 01:20:48.902 INFO  [o.g.t.i.u.Commands] (pidKiller) Killing PID: 13842, forcefully: false
+2026-11-14T01:20:48.9040637Z 2026-11-14 01:20:48.903 INFO  [o.g.t.i.RuntimesSmokeTest] (testRuntime) Gonna wait for ports closed...
+2026-11-14T01:20:48.9053077Z 2026-11-14 01:20:48.904 INFO  [o.g.t.i.u.Logs] (checkLog) build-and-run.log log for quarkusFullMicroProfile contains whitelisted error: `[WARNING] system modules path not set in conjunction with -source 17'
+2026-11-14T01:20:48.9058850Z 2026-11-14 01:20:48.905 INFO  [o.g.t.i.u.Logs] (checkLog) build-and-run.log log for quarkusFullMicroProfile contains whitelisted error: `[WARNING] [io.quarkus.maven.dependency] Artifact org.graalvm.tests.integration:quarkus-full-microprofile does not have a defined module name; using computed name org.graalvm.tests.integration.quarkus.full.microprofile'
+2026-11-14T01:20:48.9062151Z 2026-11-14 01:20:48.905 INFO  [o.g.t.i.u.Logs] (checkLog) build-and-run.log log for quarkusFullMicroProfile contains whitelisted error: `[WARNING] [io.quarkus.maven.dependency] Artifact org.graalvm.tests.integration:quarkus-full-microprofile does not have a defined module name; using computed name org.graalvm.tests.integration.quarkus.full.microprofile'
+2026-11-14T01:20:48.9072814Z 2026-11-14 01:20:48.906 INFO  [o.g.t.i.u.Logs] (checkLog) build-and-run.log log for quarkusFullMicroProfile contains whitelisted error: `Warning: Using a deprecated option --enable-url-protocols= from command line. Use reachability metadata instead.'
+2026-11-14T01:20:48.9074713Z 2026-11-14 01:20:48.906 INFO  [o.g.t.i.u.Logs] (checkLog) build-and-run.log log for quarkusFullMicroProfile contains whitelisted error: `WARNING: Unknown module: io.vertx.core specified to --add-exports'
+2026-11-14T01:20:48.9076951Z 2026-11-14 01:20:48.906 INFO  [o.g.t.i.u.Logs] (checkLog) build-and-run.log log for quarkusFullMicroProfile contains whitelisted error: `WARNING: Unknown module: io.quarkus.resteasy.reactive.client specified to --add-exports'
+2026-11-14T01:20:48.9078800Z 2026-11-14 01:20:48.906 INFO  [o.g.t.i.u.Logs] (checkLog) build-and-run.log log for quarkusFullMicroProfile contains whitelisted error: `WARNING: Unknown module: io.vertx.core specified to --add-exports'
+2026-11-14T01:20:48.9079797Z 2026-11-14 01:20:48.906 INFO  [o.g.t.i.u.Logs] (checkLog) build-and-run.log log for quarkusFullMicroProfile contains whitelisted error: `WARNING: Unknown module: io.vertx.core specified to --add-exports'
+2026-11-14T01:20:48.9094357Z 2026-11-14 01:20:48.907 INFO  [o.g.t.i.u.Logs] (checkLog) build-and-run.log log for quarkusFullMicroProfile contains whitelisted error: `Warning: Option 'DynamicProxyConfigurationResources' is deprecated and might be removed in a future release: This can be caused by a proxy-config.json file in your META-INF directory. Consider including proxy configuration in the reflection section of reachability-metadata.json instead.. Please refer to the GraalVM release notes.'
+2026-11-14T01:20:48.9097092Z 2026-11-14 01:20:48.907 INFO  [o.g.t.i.u.Logs] (checkLog) build-and-run.log log for quarkusFullMicroProfile contains whitelisted error: `WARNING: Unknown module: io.quarkus.resteasy.reactive.client specified to --add-exports '
+2026-11-14T01:20:48.9098385Z 2026-11-14 01:20:48.907 INFO  [o.g.t.i.u.Logs] (checkLog) build-and-run.log log for quarkusFullMicroProfile contains whitelisted error: `WARNING: Unknown module: io.vertx.core specified to --add-exports '
+2026-11-14T01:20:48.9099849Z 2026-11-14 01:20:48.907 INFO  [o.g.t.i.u.Logs] (checkLog) build-and-run.log log for quarkusFullMicroProfile contains whitelisted error: `WARNING: Unknown module: io.vertx.core specified to --add-exports '
+2026-11-14T01:20:48.9101339Z 2026-11-14 01:20:48.907 INFO  [o.g.t.i.u.Logs] (checkLog) build-and-run.log log for quarkusFullMicroProfile contains whitelisted error: `WARNING: Unknown module: io.vertx.core specified to --add-exports '
+2026-11-14T01:20:48.9102809Z 2026-11-14 01:20:48.908 INFO  [o.g.t.i.u.Logs] (checkLog) build-and-run.log log for quarkusFullMicroProfile contains whitelisted error: `The build process encountered 2 warnings.'
+2026-11-14T01:20:48.9105053Z 2026-11-14 01:20:48.908 INFO  [o.g.t.i.u.Logs] (checkLog) build-and-run.log log for quarkusFullMicroProfile contains whitelisted error: `2026-11-14 01:20:48,346 WARN  [io.micrometer.core.instrument.MeterRegistry] (vert.x-eventloop-thread-2) This Gauge has been already registered (MeterId{name='http.server.active.connections', tags=[tag(server.port=8080)]}), the registration will be ignored. Note that subsequent logs will be logged at debug level.'
+2026-11-14T01:20:48.9107986Z 2026-11-14 01:20:48.908 INFO  [o.g.t.i.u.Logs] (checkLog) build-and-run.log log for quarkusFullMicroProfile contains whitelisted error: `2026-11-14 01:20:48,900 WARNING [io.opentelemetry.sdk.logs.export.BatchLogRecordProcessor$Worker] (BatchLogRecordProcessor_WorkerThread-1) Exporter threw an Exception: java.lang.NullPointerException'
+2026-11-14T01:20:48.9110464Z 2026-11-14 01:20:48.908 INFO  [o.g.t.i.u.Logs] (checkLog) build-and-run.log log for quarkusFullMicroProfile contains whitelisted error: `2026-11-14 01:20:48,900 WARNING [io.opentelemetry.sdk.trace.export.BatchSpanProcessor] (BatchSpanProcessor_WorkerThread-1) Exporter threw an Exception: java.lang.NullPointerException'
+2026-11-14T01:20:48.9113041Z 2026-11-14 01:20:48.909 INFO  [o.g.t.i.u.Logs] (checkLog) build-and-run.log log for quarkusFullMicroProfile contains whitelisted error: `2026-11-14 01:20:48,900 WARNING [io.opentelemetry.sdk.logs.export.BatchLogRecordProcessor$Worker] (BatchLogRecordProcessor_WorkerThread-1) Exporter threw an Exception: java.lang.NullPointerException'
+2026-11-14T01:20:48.9131940Z 2026-11-14 01:20:48.912 INFO  [o.g.t.i.u.Commands] (pidKiller) Killing PID: 13842, forcefully: true
+2026-11-14T01:20:49.0568491Z [ERROR] Tests run: 2, Failures: 1, Errors: 0, Skipped: 0, Time elapsed: 370.656 s <<< FAILURE! - in org.graalvm.tests.integration.RuntimesSmokeTest
+2026-11-14T01:20:49.0577502Z [ERROR] quarkusFullMicroProfile{TestInfo}  Time elapsed: 246.129 s  <<< FAILURE!
+2026-11-14T01:20:49.0578406Z org.opentest4j.AssertionFailedError: 
+2026-11-14T01:20:49.0580275Z build-and-run.log log should not contain error or warning lines that are not whitelisted. See /home/runner/work/mandrel/mandrel/mandrel-integration-tests/testsuite/target/archived-logs/org.graalvm.tests.integration.RuntimesSmokeTest/quarkusFullMicroProfile/build-and-run.log and check these offending 1 lines: 
+2026-11-14T01:20:49.0583247Z 2026-11-14 01:20:48,341 WARNING [io.opentelemetry.sdk.resources.ResourceBuilder] (main) Removing entity association [service] because resource attributes change the value or type of its attributes. Other attributes are retained as unassociated. ==> expected: <true> but was: <false>
+2026-11-14T01:27:17.0757092Z  /home/runner/work/mandrel/mandrel/mandrel-integration-tests/apps/debug-symbols-smoke/target/debug-symbols-smoke.debug (debug_info, 9.56MiB)
+2026-11-14T01:27:17.0758429Z  /home/runner/work/mandrel/mandrel/mandrel-integration-tests/apps/debug-symbols-smoke/target/gdb-debughelpers.py (debug_info, 81.03KiB)
+2026-11-14T01:27:17.1138219Z  /home/runner/work/mandrel/mandrel/mandrel-integration-tests/apps/debug-symbols-smoke/target/sources (debug_info, 46.04MiB)
+2026-11-14T01:27:17.1139768Z ========================================================================================================================
+2026-11-14T01:27:17.1140450Z Finished generating 'debug-symbols-smoke' in 1m 2s.
+2026-11-14T01:27:22.8021568Z 2026-11-14 01:27:22.801 INFO  [o.g.t.i.u.Commands] (pidKiller) Killing PID: 15264, forcefully: false
+2026-11-14T01:27:22.8035329Z 2026-11-14 01:27:22.803 INFO  [o.g.t.i.u.Logs] (checkLog) build-and-run.log log for debugSymbolsSmokeGDB contains whitelisted error: `[WARNING] system modules path not set in conjunction with -source 17'
+2026-11-14T01:27:22.9048940Z [INFO] Tests run: 2, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 393.843 s - in org.graalvm.tests.integration.DebugSymbolsTest
+2026-11-14T01:27:23.2468613Z [INFO] 
+2026-11-14T01:27:23.2468910Z [INFO] Results:
+2026-11-14T01:27:23.2469174Z [INFO] 
+2026-11-14T01:27:23.2469417Z [ERROR] Failures: 
+2026-11-14T01:27:23.2472581Z [ERROR]   RuntimesSmokeTest.quarkusFullMicroProfile:213->testRuntime:172 build-and-run.log log should not contain error or warning lines that are not whitelisted. See /home/runner/work/mandrel/mandrel/mandrel-integration-tests/testsuite/target/archived-logs/org.graalvm.tests.integration.RuntimesSmokeTest/quarkusFullMicroProfile/build-and-run.log and check these offending 1 lines: 
+2026-11-14T01:27:23.2475658Z 2026-11-14 01:20:48,341 WARNING [io.opentelemetry.sdk.resources.ResourceBuilder] (main) Removing entity association [service] because resource attributes change the value or type of its attributes. Other attributes are retained as unassociated. ==> expected: <true> but was: <false>
+2026-11-14T01:27:23.2478048Z [INFO] 
+2026-11-14T01:27:23.2478462Z [ERROR] Tests run: 24, Failures: 1, Errors: 0, Skipped: 4
+2026-11-14T01:27:23.2478871Z [INFO] 
+2026-11-14T01:27:23.2536795Z [INFO] ------------------------------------------------------------------------
+2026-11-14T01:27:23.2537447Z [INFO] Reactor Summary for Native image integration TS 1.0.0-SNAPSHOT:
+2026-11-14T01:27:23.2537931Z [INFO] 
+2026-11-14T01:27:23.2543603Z [INFO] Native image integration TS ........................ SUCCESS [  3.025 s]
+2026-11-14T01:27:23.2544323Z [ERROR] testsuite .......................................... FAILURE [36:38 min]
+2026-11-14T01:27:23.2545621Z [INFO] ------------------------------------------------------------------------
+2026-11-14T01:27:23.2546113Z [ERROR] BUILD FAILURE
+2026-11-14T01:27:23.2547275Z [INFO] ------------------------------------------------------------------------
+2026-11-14T01:27:23.2547901Z [INFO] Total time:  36:42 min
+2026-11-14T01:27:23.2549795Z [INFO] Finished at: 2026-11-14T01:27:23Z
+2026-11-14T01:27:23.2550991Z [INFO] ------------------------------------------------------------------------
+2026-11-14T01:27:23.2560926Z [ERROR] Failed to execute goal org.apache.maven.plugins:maven-surefire-plugin:2.22.2:test (default-test) on project testsuite: There are test failures.
+2026-11-14T01:27:23.2561868Z [ERROR] 
+2026-11-14T01:27:23.2562816Z [ERROR] Please refer to /home/runner/work/mandrel/mandrel/mandrel-integration-tests/testsuite/target/surefire-reports for the individual test results.
+2026-11-14T01:27:23.2564095Z [ERROR] Please refer to dump files (if any exist) [date].dump, [date]-jvmRun[N].dump and [date].dumpstream.
+2026-11-14T01:27:23.2564812Z [ERROR] -> [Help 1]
+2026-11-14T01:27:23.2565203Z [ERROR] 
+2026-11-14T01:27:23.2565751Z [ERROR] To see the full stack trace of the errors, re-run Maven with the -e switch.
+2026-11-14T01:27:23.2566698Z [ERROR] Re-run Maven using the -X switch to enable full debug logging.
+2026-11-14T01:27:23.2569131Z [ERROR] 
+2026-11-14T01:27:23.2569931Z [ERROR] For more information about the errors and possible solutions, please read the following articles:
+2026-11-14T01:27:23.2570977Z [ERROR] [Help 1] http://cwiki.apache.org/confluence/display/MAVEN/MojoFailureException
+2026-11-14T01:27:23.2571625Z [ERROR] 
+2026-11-14T01:27:23.2572161Z [ERROR] After correcting the problems, you can resume the build with the command
+2026-11-14T01:27:23.2572799Z [ERROR]   mvn <args> -rf :testsuite
+2026-11-14T01:27:23.2969536Z ##[error]Process completed with exit code 1.

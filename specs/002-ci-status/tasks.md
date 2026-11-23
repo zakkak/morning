@@ -143,9 +143,9 @@ hand-trimmed and sanitised: no tokens, and no personal data beyond public logins
 
 ### Tests (write first)
 
-- [ ] T024 [P] [US1] `SignatureNormaliserTest`: (a) the same failure from two runs, with different timestamps, durations, ports, temp paths and hashes, gives the same hash; (b) a different failing test gives a different hash; (c) `##[error]Process completed with exit code 1` alone still gives a hash; (d) ANSI escapes and leading timestamps are stripped. Inputs are the trimmed live excerpts (Nightly Mandrel IT, Bi-weekly Q IT, Weekly), copied to `src/test/resources/fixtures/ci-status/excerpts/`; `T/ci/SignatureNormaliserTest.java`
-- [ ] T025 [P] [US1] `LogExcerpterTest`: the ported `processFailedJob` filter. It keeps the listed markers with 10 lines of preceding context and no duplicates, caps the result at 32 KB (shrinking the context first), and closes an open code fence on truncation; `T/ci/LogExcerpterTest.java`
-- [ ] T026 [P] [US1] `RunGrouperTest`:
+- [X] T024 [P] [US1] `SignatureNormaliserTest`: (a) the same failure from two runs, with different timestamps, durations, ports, temp paths and hashes, gives the same hash; (b) a different failing test gives a different hash; (c) `##[error]Process completed with exit code 1` alone still gives a hash; (d) ANSI escapes and leading timestamps are stripped. Inputs are the trimmed live excerpts (Nightly Mandrel IT, Bi-weekly Q IT, Weekly), copied to `src/test/resources/fixtures/ci-status/excerpts/`; `T/ci/SignatureNormaliserTest.java`
+- [X] T025 [P] [US1] `LogExcerpterTest`: the ported `processFailedJob` filter. It keeps the listed markers with 10 lines of preceding context and no duplicates, caps the result at 32 KB (shrinking the context first), and closes an open code fence on truncation; `T/ci/LogExcerpterTest.java`
+- [X] T026 [P] [US1] `RunGrouperTest`:
   - forks are dropped unless `include-fork-prs`;
   - the `branches`, `workflows` (name or path) and `events` globs;
   - groups are keyed by `workflowId`: two workflows with the same name stay separate;
@@ -155,7 +155,7 @@ hand-trimmed and sanitised: no tokens, and no personal data beyond public logins
   - "no previous run" makes every failure `NEW`.
 
   `T/ci/RunGrouperTest.java`
-- [ ] T027 [P] [US1] `NoveltyTest`:
+- [X] T027 [P] [US1] `NoveltyTest`:
   - matrix-suffix normalisation: `name (a, b)` becomes `name`;
   - `NEW`, `SEEN_BEFORE`, and `SEEN_BEFORE_DIFFERENT` (FR-002b);
   - `cancelled` and `skipped` jobs are never failures (FR-002a);
@@ -184,12 +184,12 @@ hand-trimmed and sanitised: no tokens, and no personal data beyond public logins
 
 ### Implementation
 
-- [ ] T029 [P] [US1] Analysis records from data-model.md "Analysis": `GroupKey`, `RunGroup`, `JobFailure`, `Novelty`, `FailureSignature`, `RootCause`, `RootCauseState`, `CiStatusReport` (implements `SectionReport`), `GroupSummary`, `LlmUsage`, `LlmError`. `TrackedIssue`, `IssueRef`, `KnownIssue`, `LinkedPr` and `KnownIssueStatus` are added in US2. `FailureSignature.excerpt` is "≤ 32 KB"; `JobFailure.jobs` is "collapsed siblings, at least 1"; `M/ci/`
-- [ ] T030 [P] [US1] `LogExcerpter`, ported from Mandrel's `quarkus-ecosystem-issue.java` `processFailedJob`. The ported code carries a comment linking its source and the commit `57979a2`; `M/ci/LogExcerpter.java`
+- [X] T029 [P] [US1] Analysis records from data-model.md "Analysis": `GroupKey`, `RunGroup`, `JobFailure`, `Novelty`, `FailureSignature`, `RootCause`, `RootCauseState`, `CiStatusReport` (implements `SectionReport`), `GroupSummary`, `LlmUsage`, `LlmError`. `TrackedIssue`, `IssueRef`, `KnownIssue`, `LinkedPr` and `KnownIssueStatus` are added in US2. `FailureSignature.excerpt` is "≤ 32 KB"; `JobFailure.jobs` is "collapsed siblings, at least 1"; `M/ci/`
+- [X] T030 [P] [US1] `LogExcerpter`, ported from Mandrel's `quarkus-ecosystem-issue.java` `processFailedJob`. The ported code carries a comment linking its source and the commit `57979a2`; `M/ci/LogExcerpter.java`
   - Markers: `FAILURE [`, `Error:`, `##[error]`, `  Time elapsed: `, `[ERROR]   `, `[ERROR] Failures`, `[ERROR] Tests run:`, plus `Caused by:` and the regex `^\S+(Exception|Error): ` after the timestamp.
   - Context: 10 preceding lines through a ring buffer, with no duplicates.
   - Cap: 32 KB, shrinking the context (`>5 ? -3 : -1`) and then truncating.
-- [ ] T031 [P] [US1] `SignatureNormaliser`, per research R5. Works on the matched lines only:
+- [X] T031 [P] [US1] `SignatureNormaliser`, per research R5. Works on the matched lines only:
   - strip ANSI escapes and the leading ISO timestamp;
   - replace durations, hex runs of 7 or more characters, UUIDs, numbers of 4 or more digits, `host:port`, and absolute paths (keeping the file name);
   - drop `##[error]Process completed with exit code N` when other lines remain;
@@ -197,13 +197,13 @@ hand-trimmed and sanitised: no tokens, and no personal data beyond public logins
 
   `M/ci/SignatureNormaliser.java`
 - [ ] T032 [US1] `RunWindow`: resolves the window start from `--since`, else `StateStore.lastSuccess(section)`, else now minus 24h; the end is now (injected `Clock`); `M/ci/RunWindow.java`
-- [ ] T033 [US1] `RunGrouper`, per research R2:
+- [X] T033 [US1] `RunGrouper`, per research R2:
   - filter runs with the `Patterns` globs;
   - group by `(workflowId, branch)`, taking the latest non-cancelled, non-skipped completed run in the window;
   - for failing groups only, find the previous run through `ActionsFetcher.completedRunsOnBranch`, once per branch, up to 5 pages, shared across groups.
 
   `M/ci/RunGrouper.java`
-- [ ] T034 [US1] `FailureAnalyser`:
+- [X] T034 [US1] `FailureAnalyser`:
   - classify jobs (FR-002a);
   - for each failed job, get its excerpt from the cache, else download the log, excerpt it, cache it, and keep the raw text in a per-run in-memory map for `moreLog`;
   - signature;

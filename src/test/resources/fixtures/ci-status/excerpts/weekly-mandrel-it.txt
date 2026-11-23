@@ -1,0 +1,65 @@
+2026-11-15T00:20:42.9810352Z OpenJDK 64-Bit Server VM Mandrel-23.1.13.0-Final (build 21.0.14-beta+1-ea, mixed mode)
+2026-11-15T00:20:45.7098055Z [INFO] Scanning for projects...
+2026-11-15T00:20:45.7609647Z [INFO] ------------------------------------------------------------------------
+2026-11-15T00:20:45.7610215Z [INFO] Reactor Build Order:
+2026-11-15T00:20:45.7610530Z [INFO] 
+2026-11-15T00:20:45.7610947Z [INFO] Native image integration TS                                        [pom]
+2026-11-15T00:20:45.7612060Z [INFO] testsuite                                                          [jar]
+2026-11-15T00:20:45.7653985Z [INFO] 
+2026-11-15T00:20:45.7666672Z [INFO] ----------------< org.graalvm.tests.integration:parent >----------------
+2026-11-15T00:20:45.7667572Z [INFO] Building Native image integration TS 1.0.0-SNAPSHOT                [1/2]
+2026-11-15T00:20:45.7668245Z [INFO]   from pom.xml
+2026-11-15T00:20:45.7668825Z [INFO] --------------------------------[ pom ]---------------------------------
+2026-11-15T00:20:47.1057451Z [WARNING] The POM for org.apache.maven.plugins:maven-clean-plugin:jar:3.5.0 is missing, no dependency information available
+2026-11-15T00:20:47.1291922Z [INFO] ------------------------------------------------------------------------
+2026-11-15T00:20:47.1292918Z [INFO] Reactor Summary for Native image integration TS 1.0.0-SNAPSHOT:
+2026-11-15T00:20:47.1298934Z [INFO] 
+2026-11-15T00:20:47.1300647Z [INFO] testsuite .......................................... SKIPPED
+2026-11-15T00:20:47.1303874Z [ERROR] Native image integration TS ........................ FAILURE [  1.365 s]
+2026-11-15T00:20:47.1305674Z [INFO] ------------------------------------------------------------------------
+2026-11-15T00:20:47.1306145Z [ERROR] BUILD FAILURE
+2026-11-15T00:20:47.1307534Z [INFO] ------------------------------------------------------------------------
+2026-11-15T00:20:47.1309772Z [INFO] Total time:  1.483 s
+2026-11-15T00:20:47.1311942Z [INFO] Finished at: 2026-11-15T00:20:47Z
+2026-11-15T00:20:47.1313613Z [INFO] ------------------------------------------------------------------------
+2026-11-15T00:20:47.1322654Z [ERROR] Plugin org.apache.maven.plugins:maven-clean-plugin:3.5.0 or one of its dependencies could not be resolved:
+2026-11-15T00:20:47.1324440Z [ERROR] 	Could not find artifact org.apache.maven.plugins:maven-clean-plugin:jar:3.5.0 in central (https://repo.maven.apache.org/maven2)
+2026-11-15T00:20:47.1325168Z [ERROR] -> [Help 1]
+2026-11-15T00:20:47.1325448Z [ERROR] 
+2026-11-15T00:20:47.1326666Z [ERROR] To see the full stack trace of the errors, re-run Maven with the -e switch.
+2026-11-15T00:20:47.1327722Z [ERROR] Re-run Maven using the -X switch to enable full debug logging.
+2026-11-15T00:20:47.1328175Z [ERROR] 
+2026-11-15T00:20:47.1329463Z [ERROR] For more information about the errors and possible solutions, please read the following articles:
+2026-11-15T00:20:47.1330901Z [ERROR] [Help 1] http://cwiki.apache.org/confluence/display/MAVEN/PluginResolutionException
+2026-11-15T00:20:47.1480076Z ##[error]Process completed with exit code 1.
+2026-11-15T00:20:47.1526147Z ##[group]Run tar czvf test-reports-mandrel-it.tgz ${MANDREL_IT_PATH}/testsuite/target/archived-logs/
+2026-11-15T00:20:47.1526737Z [36;1mtar czvf test-reports-mandrel-it.tgz ${MANDREL_IT_PATH}/testsuite/target/archived-logs/[0m
+2026-11-15T00:20:47.1554706Z shell: /usr/bin/bash -e {0}
+2026-11-15T00:20:47.1554945Z env:
+2026-11-15T00:20:47.1555122Z   LANG: en_US.UTF-8
+2026-11-15T00:20:47.1555316Z   DB_USER: hibernate_orm_test
+2026-11-15T00:20:47.1555536Z   DB_PASSWORD: ***
+2026-11-15T00:20:47.1555762Z   DB_NAME: hibernate_orm_test
+2026-11-15T00:20:47.1556723Z   NATIVE_TEST_MAVEN_OPTS: --fail-at-end -Dtest-containers -Dstart-containers -DfailIfNoTests=false -Dquarkus.native.native-image-xmx=13g -Dnative -Dnative.surefire.skip -Dformat.skip -Dno-descriptor-tests install -DskipDocs -Denforcer.skip -Dforbiddenapis.skip -DskipExtensionValidation -DskipCodestartValidation
+2026-11-15T00:20:47.1557902Z   QUARKUS_NATIVE_ADDITIONAL_BUILD_ARGS_APPEND: 
+2026-11-15T00:20:47.1558194Z   MX_GIT_CACHE: refcache
+2026-11-15T00:20:47.1558482Z   JAVA_HOME: /opt/hostedtoolcache/Java_Temurin-Hotspot_jdk/17.0.21-9/x64
+2026-11-15T00:20:47.1558849Z   GRAALVM_HOME: /home/runner/work/mandrel/mandrel/graalvm-home
+2026-11-15T00:20:47.1559160Z   MANDREL_REPO: /home/runner/work/mandrel/mandrel/mandrel
+2026-11-15T00:20:47.1559468Z   MANDREL_HOME: /home/runner/work/mandrel/mandrel/../mandrelvm
+2026-11-15T00:20:47.1559758Z   MX_PATH: /home/runner/work/mandrel/mandrel/mx
+2026-11-15T00:20:47.1559990Z   MX_PYTHON: python
+2026-11-15T00:20:47.1560179Z   PYTHONIOENCODING: utf-8
+2026-11-15T00:20:47.1560414Z   QUARKUS_PATH: /home/runner/work/mandrel/mandrel/quarkus
+2026-11-15T00:20:47.1560761Z   MANDREL_IT_PATH: /home/runner/work/mandrel/mandrel/mandrel-integration-tests
+2026-11-15T00:20:47.1561169Z   MANDREL_PACKAGING_REPO: /home/runner/work/mandrel/mandrel/mandrel-packaging
+2026-11-15T00:20:47.1561547Z   TEMURIN_API_URL_BASE: https://api.adoptium.net/v3/binary
+2026-11-15T00:20:47.1561906Z   MAVEN_OPTS: -Xmx1g -Dmaven.model.dependencyInterpolation.full=true
+2026-11-15T00:20:47.1562207Z   FAIL_ON_PERF_REGRESSION: false
+2026-11-15T00:20:47.1562505Z   JAVA_HOME_17_X64: /opt/hostedtoolcache/Java_Temurin-Hotspot_jdk/17.0.21-9/x64
+2026-11-15T00:20:47.1562812Z   MAVEN_ARGS: -ntp
+2026-11-15T00:20:47.1562986Z ##[endgroup]
+2026-11-15T00:20:47.1613252Z tar: Removing leading `/' from member names
+2026-11-15T00:20:47.1614000Z tar: /home/runner/work/mandrel/mandrel/mandrel-integration-tests/testsuite/target/archived-logs: Cannot stat: No such file or directory
+2026-11-15T00:20:47.1627426Z tar: Exiting with failure status due to previous errors
+2026-11-15T00:20:47.1631793Z ##[error]Process completed with exit code 2.
