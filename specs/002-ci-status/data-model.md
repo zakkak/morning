@@ -90,7 +90,7 @@ A `RootCause` is resolved in this order, and the first rule that applies wins:
 4. The run's budget is spent, with priority by novelty (FR-006a) → `NOT_ANALYSED_BUDGET`.
 5. An LLM error earlier in the run (key rejected, provider unreachable, or request failed)
    → `NOT_ANALYSED_LLM_ERROR`. The error itself is reported as an `LlmError` record, and the
-   run exits with code 1. A *missing* key never gets here: it stops the run before any API
+   run exits with code 1. A section with such rows does not update `state.json` (research R8). A *missing* key never gets here: it stops the run before any API
    call (research R9).
 6. Otherwise one call is made → `ANALYSED` with source `FRESH`, and the result is cached.
 

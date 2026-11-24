@@ -16,6 +16,12 @@ public record CiStatusReport(String section, String repo, Instant from, Instant 
         warnings = List.copyOf(warnings);
     }
 
+    /** True if an LLM error left any row of this report unanalysed. */
+    public boolean hasLlmErrorRows() {
+        return groups.stream().flatMap(g -> g.failed().stream())
+                .anyMatch(f -> f.rootCause().state() == RootCause.State.NOT_ANALYSED_LLM_ERROR);
+    }
+
     public CiStatusReport mapGroups(UnaryOperator<RunGroup> f) {
         return new CiStatusReport(section, repo, from, to, generatedAt, groups.stream().map(f).toList(), green,
                 cancelled, llm, warnings, restRequests, graphqlRequests);

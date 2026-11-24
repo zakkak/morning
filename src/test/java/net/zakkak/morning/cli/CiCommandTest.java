@@ -268,6 +268,8 @@ class CiCommandTest {
         assertEquals("KEY_REJECTED", doc.path("llm").path("error").path("kind").asText());
         assertEquals(1, llmRequests().size(), "no further calls, no retries of a rejected key");
         assertNoSecret(result);
+        assertFalse(Files.exists(cacheDir.resolve("state.json")),
+                "unanalysed rows keep the old window start, so the next run retries them");
     }
 
     @Test

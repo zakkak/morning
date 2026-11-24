@@ -176,7 +176,9 @@ public class SectionRunner {
             for (Map.Entry<CiStatusSection, CiStatusReport> e : ci.entrySet()) {
                 out.print(render(e.getValue(), format, options.width()));
                 out.flush();
-                if (since.isEmpty()) {
+                // A section whose rows an LLM error left unanalysed keeps its old window start, so the next
+                // run analyses those failures again instead of skipping past them (research R8).
+                if (since.isEmpty() && !e.getValue().hasLlmErrorRows()) {
                     state.markSuccess(e.getKey().name(), e.getValue().generatedAt());
                 }
             }

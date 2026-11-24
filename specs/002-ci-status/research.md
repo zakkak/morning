@@ -322,7 +322,10 @@ How Mandrel actually does it (`github-issue-updater.yml`, `.github/quarkus-ecosy
 - **Change from `docs/architecture.md`:** `logs/{jobId}.txt` becomes `excerpts/` and
   `inputs/`, and the architecture is updated.
 - **Last successful run:** `state.json` is written only when a section finishes without a
-  GitHub error. `--since` neither reads nor writes it. A run with `--section` updates only
+  GitHub error and without rows left "not analysed (LLM error)". Otherwise the next run
+  would start after those failures and never analyse them (found live on 2026-11-24, after a
+  rejected key). Rows skipped for the budget or `--no-llm` don't block it: those are
+  choices, not errors. `--since` neither reads nor writes it. A run with `--section` updates only
   the sections it ran.
 
 ## R9. LLM boundary (US3): quarkus-langchain4j
