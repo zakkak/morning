@@ -6,7 +6,9 @@
 - **Live runs:** a GitHub token, as in 001.
 - **Live LLM runs only:** `QUARKUS_LANGCHAIN4J_ANTHROPIC_API_KEY`. Without it, `morning ci`
   exits with code 2 and asks for the key or `--no-llm`. `morning ci --no-llm` and
-  `morning prs` work without it.
+  `morning prs` work without it. Use an API key; OAuth tokens are rejected (401). For an
+  Anthropic-compatible proxy, set `QUARKUS_LANGCHAIN4J_ANTHROPIC_BASE_URL=https://host/v1/`
+  (scheme and `/v1/` required).
 
 ## Automated validation (no network)
 

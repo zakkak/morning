@@ -153,3 +153,14 @@ These summarise the constitution:
 - **WireMock fixtures with absolute URLs.** Use the placeholder `{{request.baseUrl}}` and
   replace it in the test (`CiFixtures`), not with Handlebars templating: fixtures contain
   `${{ … }}`.
+- **Anthropic credentials.** quarkus-langchain4j-anthropic sends only `x-api-key`. OAuth tokens
+  (`sk-ant-oat…`) need `Authorization: Bearer`, so they always get a 401. Use an API key.
+- **Anthropic base URL.** `quarkus.langchain4j.anthropic.base-url` needs the scheme and the
+  `/v1/` path (`https://host/v1/`). Without them, the client throws `IllegalArgumentException`
+  before sending anything, and `morning` reports it as "LLM request failed".
+- **Stubbed LLM tests prove the plumbing, not the provider.** WireMock accepts any request
+  shape. Before a live check, print a recorded request body from `CiCommandTest` to see exactly
+  what goes out (2026-11-24: `model`, `max_tokens`, `stream`; no sampling parameters).
+- **Partial success and saved state.** Anything that advances a saved window must ask whether
+  every row was actually processed. A run with LLM errors used to move `state.json` past the
+  failures it never analysed (fixed; research R8).
