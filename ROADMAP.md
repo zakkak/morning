@@ -6,7 +6,7 @@ Ordered by priority. Each item links to its spec once one exists. Statuses: `ide
 | # | Feature | Spec | Status | Notes |
 |---|---|---|---|---|
 | 1 | My open PRs status (plus the project skeleton and YAML configuration) | [001-my-prs](specs/001-my-prs/spec.md) | done (US1, US3) | Merged 2026-11-16. **US2 (LLM relatedness) is still open** and now unblocked: 002 built the LLM boundary (`github.gateway`, `llm`, `SecretPatterns.redact`, verdict cache). |
-| 2 | CI status for configured repositories | [002-ci-status](specs/002-ci-status/spec.md) | in progress | Implemented 2026-11-23 on branch `002-ci-status`; awaiting the maintainer's review before merge. Built the LLM boundary (gateway, tools, redaction, verdict cache), hub4j with the mutator allowlist, and the cache. ADR-0009 (tracking config), ADR-0010 (platform BOM). Live LLM analysis not yet checked with a real key. |
+| 2 | CI status for configured repositories | [002-ci-status](specs/002-ci-status/spec.md) | in progress | Implemented 2026-11-23 on branch `002-ci-status`; awaiting the maintainer's review before merge. Built the LLM boundary (gateway, tools, redaction, verdict cache), hub4j with the mutator allowlist, and the cache. ADR-0009 (tracking config), ADR-0010 (platform BOM). Live LLM analysis checked with a real key on 2026-11-24 (second run fully cached, SC-001). |
 | 3 | Review candidates for configured interests | [003-review-candidates](specs/003-review-candidates/spec.md) | specified | |
 | 4 | Daily summary and `morning all` | [004-daily-summary](specs/004-daily-summary/spec.md) | specified | Includes the token and LLM-call report. |
 | 5 | Native executable built with Mandrel | — | idea | Fast startup; dogfooding. Needs `quarkus-github-api` native support. |

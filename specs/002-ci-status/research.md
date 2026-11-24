@@ -479,9 +479,14 @@ How Mandrel actually does it (`github-issue-updater.yml`, `.github/quarkus-ecosy
   | `--no-llm --since 3d`, cold cache, US1 only | 44.5 s | — | — | 11 failed jobs in Weekly and Nightly |
   | `--no-llm --since 3d`, warm excerpt cache, with US2 | 28.1 s | 22 | 2 | tracking issue per Weekly configuration, known issues resolved |
   | `--since 3d --max-llm-calls 2`, cold cache, no real key | 33.5 s | 52 | 2 | rejected key: one call, a clear message, exit code 1, the full table |
+  | `--since 1d`, real key (2026-11-24, maintainer) | — | — | — | 2 LLM calls, 18,388 input / 765 output tokens |
+  | same, run again | — | — | — | 0 calls, 2 cached hits, 0 tokens (SC-001) |
 
-  SC-002 holds (2 GraphQL requests), and SC-003 holds with margin. A live LLM analysis has
-  not been run: this environment has no Anthropic key.
+  SC-002 holds (2 GraphQL requests), and SC-003 holds with margin. The maintainer ran the
+  live LLM analysis on 2026-11-24 with their own key and an Anthropic-compatible base URL
+  (`quarkus.langchain4j.anthropic.base-url`, which needs a scheme and the `/v1/` path).
+  The second run was served entirely from the cache, so SC-001 holds. Timings and request
+  counts were not recorded for those runs.
 
 ## R12. Output and CLI
 
