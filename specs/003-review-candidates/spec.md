@@ -15,6 +15,24 @@ repository and the interests (labels, path globs, title keywords) that make a PR
 to the user (ADR-0008). The reference configuration is the quarkusio/quarkus native-image
 section in `examples/zakkak.yaml`.
 
+## Clarifications
+
+### Session 2026-11-24
+
+- Q: A PR changes more than 100 files (one GraphQL page). How are `paths` matched? → A:
+  Don't fetch the rest of its files. Skip `paths` matching for it and flag it "too big". It
+  is still listed when a label, keyword or review request matches. (Live, 2026-11-24: 4 of
+  371 open non-draft quarkusio/quarkus PRs, 128–357 files.)
+- Q: A 100-PR page with files and review data takes 6–9 s and can hit GitHub's ~10 s limit
+  (HTTP 502); CI state and `reviewDecision` in the same page time out even at 50 PRs. What
+  does SC-001 become? → A: at most about 11 requests for 500 open PRs (scan in pages of 50,
+  then one details request per 100 matches).
+- Q: How do my own earlier reviews count? → A: if my latest approving or changes-requesting
+  review is on the current head commit, the PR is hidden (it is the author's turn). If there
+  are newer commits since that review, the PR is listed with "re-review" as a reason and gets
+  the `re-review` weight.
+- Q: How many PRs does `--explain` cover? → A: the section's `explain-top`, default 5.
+
 ## User Scenarios & Testing *(mandatory)*
 
 ### User Story 1 - A ranked list of relevant PRs per configured interest (Priority: P1)
@@ -39,17 +57,20 @@ ones. Check the filtering and the order.
    is listed, with "keyword" as the reason.
 4. **Given** a PR where my review is requested, **Then** it is listed and ranked higher,
    even if no interest matches.
-5. **Given** a PR I approved with no newer commits, **Then** it is not listed.
-6. **Given** two relevant PRs that differ only in CI state, **Then** the green one ranks
+5. **Given** a PR whose latest review by me approves it or requests changes, with no newer
+   commits, **Then** it is not listed.
+6. **Given** a PR whose latest approving or changes-requesting review by me is older than its
+   head commit, **Then** it is listed with "re-review" as a reason, and ranked higher.
+7. **Given** two relevant PRs that differ only in CI state, **Then** the green one ranks
    higher.
-7. **Given** custom `weights` in the section, **Then** the scores use them.
+8. **Given** custom `weights` in the section, **Then** the scores use them.
 
 ---
 
 ### User Story 2 - A one-line hint per PR (Priority: P3)
 
-With `--explain`, each of the top N PRs gets a one-line note on what to look at, given
-the section's interests.
+With `--explain`, each of the top N PRs (the section's `explain-top`, default 5) gets a
+one-line note on what to look at, given the section's interests.
 
 **Why this priority**: Nice to have. Costs tokens. Off by default.
 
@@ -59,8 +80,9 @@ N notes. Without the flag, no calls are made.
 ### Edge Cases
 
 - The repository has more than 300 open PRs: all are scanned through paging.
-- A PR changes more than 100 files: [NEEDS CLARIFICATION: page through the files, or treat
-  the PR as relevant only by label, keyword and review request?]
+- A PR changes more than 100 files: its files are not fetched beyond the first page and
+  `paths` are not matched against it. It can still be listed by label, keyword or review
+  request, and is then flagged "too big".
 - A section has no `labels`, `paths` or `title-keywords`: config error, "section has no
   interests"; only PRs requesting my review would otherwise match.
 
@@ -73,7 +95,7 @@ N notes. Without the flag, no calls are made.
 - **FR-002**: Relevance MUST come only from the section's `labels`, `paths` (globs) and
   `title-keywords`, plus review requests addressed to me. None of these may be hardcoded.
 - **FR-003**: Ranking MUST use a documented, deterministic score. The default weights are:
-  review requested from me (++), CI green (+), at least one approval and waiting for more
+  review requested from me (++), re-review after newer commits (++), CI green (+), at least one approval and waiting for more
   (+), small size (+), mergeable (+), age (slight +), and a penalty for configurable "on
   hold" labels (−). Every weight can be overridden per section.
 - **FR-004**: Output MUST be grouped by section. Each row MUST show the PR, title, why it
@@ -85,7 +107,7 @@ N notes. Without the flag, no calls are made.
 
 Measured with the quarkusio/quarkus reference section:
 
-- **SC-001**: A full scan takes at most about 5 GitHub GraphQL requests for 500 open PRs.
+- **SC-001**: A full scan takes at most about 11 GitHub GraphQL requests for 500 open PRs.
 - **SC-002**: After tuning, the maintainer judges at least 80% of listed PRs relevant over
   two weeks of use.
 
