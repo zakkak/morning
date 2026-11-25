@@ -28,6 +28,9 @@ import net.zakkak.morning.llm.CandidateIssue;
 import net.zakkak.morning.llm.CiRootCauseInput;
 import net.zakkak.morning.llm.CiRootCauseVerdict;
 import net.zakkak.morning.llm.CiTools;
+import net.zakkak.morning.llm.LlmError;
+import net.zakkak.morning.llm.LlmErrors;
+import net.zakkak.morning.llm.LlmUsage;
 import net.zakkak.morning.llm.RootCauseAnalyst;
 
 class RootCauseServiceTest {
@@ -141,18 +144,18 @@ class RootCauseServiceTest {
 
     @Test
     void errorClassification() {
-        assertEquals(LlmError.Kind.KEY_REJECTED, RootCauseService.classify(new AuthenticationException("x")).kind());
-        assertEquals(new LlmError(LlmError.Kind.KEY_REJECTED, "HTTP 403"), RootCauseService.classify(new HttpException(403, "body")));
+        assertEquals(LlmError.Kind.KEY_REJECTED, LlmErrors.classify(new AuthenticationException("x")).kind());
+        assertEquals(new LlmError(LlmError.Kind.KEY_REJECTED, "HTTP 403"), LlmErrors.classify(new HttpException(403, "body")));
         assertEquals(new LlmError(LlmError.Kind.REQUEST_FAILED, "HTTP 500"),
-                RootCauseService.classify(new RuntimeException(new HttpException(500, "secret body"))));
-        LlmError unreachable = RootCauseService.classify(new RuntimeException(new ConnectException("Connection refused")));
+                LlmErrors.classify(new RuntimeException(new HttpException(500, "secret body"))));
+        LlmError unreachable = LlmErrors.classify(new RuntimeException(new ConnectException("Connection refused")));
         assertEquals(LlmError.Kind.UNREACHABLE, unreachable.kind());
         assertEquals("ConnectException: Connection refused", unreachable.detail());
-        assertEquals(LlmError.Kind.UNREACHABLE, RootCauseService.classify(new dev.langchain4j.exception.TimeoutException("t")).kind());
+        assertEquals(LlmError.Kind.UNREACHABLE, LlmErrors.classify(new dev.langchain4j.exception.TimeoutException("t")).kind());
         assertEquals(new LlmError(LlmError.Kind.REQUEST_FAILED, "IllegalStateException"),
-                RootCauseService.classify(new IllegalStateException("cannot parse " + "sk-ant-" + "x".repeat(30))));
-        assertEquals(LlmError.Kind.UNREACHABLE, RootCauseService.classify(new java.net.UnknownHostException("api.anthropic.com")).kind());
-        assertTrue(RootCauseService.classify(new RuntimeException(new IOException("x"))).kind() == LlmError.Kind.REQUEST_FAILED);
+                LlmErrors.classify(new IllegalStateException("cannot parse " + "sk-ant-" + "x".repeat(30))));
+        assertEquals(LlmError.Kind.UNREACHABLE, LlmErrors.classify(new java.net.UnknownHostException("api.anthropic.com")).kind());
+        assertTrue(LlmErrors.classify(new RuntimeException(new IOException("x"))).kind() == LlmError.Kind.REQUEST_FAILED);
     }
 
     @Test

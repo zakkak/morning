@@ -4,6 +4,8 @@ import java.time.Instant;
 import java.util.List;
 import java.util.function.UnaryOperator;
 
+import net.zakkak.morning.llm.LlmUsage;
+
 /** The result of one {@code ci-status} section. */
 public record CiStatusReport(String section, String repo, Instant from, Instant to, Instant generatedAt,
         List<RunGroup> groups, List<GroupSummary> green, List<GroupSummary> cancelled, LlmUsage llm,

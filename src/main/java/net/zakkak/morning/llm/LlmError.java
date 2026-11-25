@@ -1,4 +1,4 @@
-package net.zakkak.morning.ci;
+package net.zakkak.morning.llm;
 
 /**
  * The first LLM failure of a run (FR-006c).

@@ -31,7 +31,7 @@ hand-written and sanitised: no tokens, and only public logins. The viewer is `za
 
 ## Phase 1: Setup (shared changes, no behaviour change for 001/002)
 
-- [ ] T001 [P] GraphQL retry (research R2) in `M/github/GraphQLQueries.java`:
+- [X] T001 [P] GraphQL retry (research R2) in `M/github/GraphQLQueries.java`:
   - retry 502, 503 and 504 up to 2 times, sleeping `backoff × attempt` (1 s, then 2 s);
   - count each attempt in `requests()`;
   - read the status from the client exception's message (`Code=502` and so on, as `brief()` does for 401);
@@ -39,12 +39,12 @@ hand-written and sanitised: no tokens, and only public logins. The viewer is `za
 
   Don't retry on 401, GraphQL errors, or "no data". Log nothing beyond the existing status line.
   Check in T002 how the SmallRye client surfaces GitHub's HTML 502 (exception type and message). If the message has no `Code=`, detect it from the exception type instead. Never retry when a 200 failed to parse.
-- [ ] T002 [P] Test T001 in `T/github/GraphQLQueriesTest.java`, with WireMock scenarios and a zero backoff:
+- [X] T002 [P] Test T001 in `T/github/GraphQLRetryTest.java` (a new class: it needs a WireMock per test), with WireMock scenarios and a zero backoff:
   - 502, then 200 → success, `requests() == 2`;
   - 502 three times → `GitHubException`, `requests() == 3`;
   - 401 → no retry, `requests() == 1`, and the message still has "(check the GitHub token)".
-- [ ] T003 Move `LlmError` and `LlmUsage` from `M/ci/` to `M/llm/`, unchanged. Move `RootCauseService.classify` and its private helpers (`statusOf`, `isVertxConnectionFailure`, `describe`) into a new `public final class LlmErrors` in `M/llm/LlmErrors.java`, with `public static LlmError classify(Throwable)`. Update every import in `M/` and `T/`. JSON output stays byte-identical (`CiCommandTest` passes unchanged).
-- [ ] T004 `./mvnw verify` passes, and `ReadOnlyBoundaryTest` is unchanged and green.
+- [X] T003 Move `LlmError` and `LlmUsage` from `M/ci/` to `M/llm/`, unchanged. Move `RootCauseService.classify` and its private helpers (`statusOf`, `isVertxConnectionFailure`, `describe`) into a new `public final class LlmErrors` in `M/llm/LlmErrors.java`, with `public static LlmError classify(Throwable)`. Update every import in `M/` and `T/`. JSON output stays byte-identical (`CiCommandTest` passes unchanged).
+- [X] T004 `./mvnw verify` passes, and `ReadOnlyBoundaryTest` is unchanged and green.
 
 ---
 

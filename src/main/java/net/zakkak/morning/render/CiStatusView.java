@@ -12,11 +12,11 @@ import net.zakkak.morning.ci.CiStatusReport;
 import net.zakkak.morning.ci.GroupSummary;
 import net.zakkak.morning.ci.JobFailure;
 import net.zakkak.morning.ci.KnownIssue;
-import net.zakkak.morning.ci.LlmUsage;
 import net.zakkak.morning.ci.RootCause;
 import net.zakkak.morning.ci.RunGroup;
 import net.zakkak.morning.ci.TrackedIssue;
 import net.zakkak.morning.github.actions.Job;
+import net.zakkak.morning.llm.LlmUsage;
 
 /** The ci-status report as a table and footer (contracts/cli.md); shared by the tty and markdown renderers. */
 final class CiStatusView {

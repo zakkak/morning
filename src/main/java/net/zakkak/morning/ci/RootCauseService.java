@@ -1,8 +1,6 @@
 package net.zakkak.morning.ci;
 
 import java.io.IOException;
-import java.net.ConnectException;
-import java.net.UnknownHostException;
 import java.time.Clock;
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -17,15 +15,10 @@ import java.util.Set;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.function.LongPredicate;
 
-import javax.net.ssl.SSLException;
-
-import dev.langchain4j.exception.AuthenticationException;
-import dev.langchain4j.exception.HttpException;
-import dev.langchain4j.exception.TimeoutException;
 import dev.langchain4j.model.output.TokenUsage;
 import dev.langchain4j.service.Result;
-import net.zakkak.morning.cache.CacheStore;
 import net.zakkak.morning.cache.CacheStore.Kind;
+import net.zakkak.morning.cache.CacheStore;
 import net.zakkak.morning.cache.Entries.VerdictEntry;
 import net.zakkak.morning.config.CiStatusSection;
 import net.zakkak.morning.config.SecretPatterns;
@@ -34,6 +27,9 @@ import net.zakkak.morning.llm.CandidateIssue;
 import net.zakkak.morning.llm.CiRootCauseInput;
 import net.zakkak.morning.llm.CiRootCauseVerdict;
 import net.zakkak.morning.llm.CiTools;
+import net.zakkak.morning.llm.LlmError;
+import net.zakkak.morning.llm.LlmErrors;
+import net.zakkak.morning.llm.LlmUsage;
 import net.zakkak.morning.llm.RootCauseAnalyst;
 import net.zakkak.morning.llm.ToolScope;
 
@@ -157,7 +153,7 @@ public final class RootCauseService {
                 cache.put(Kind.CI_ROOT_CAUSE, key, new VerdictEntry(key, matched, text, confidence, analyst.model(), i, o, clock.instant()));
                 results.put(hash, new RootCause(RootCause.State.ANALYSED, RootCause.Source.FRESH, matched, text, confidence));
             } catch (RuntimeException e) {
-                error = classify(e);
+                error = LlmErrors.classify(e);
                 results.put(hash, RootCause.of(RootCause.State.NOT_ANALYSED_LLM_ERROR));
             }
         }
@@ -212,63 +208,5 @@ public final class RootCauseService {
         }
         String[] sentences = text.strip().split("(?<=[.!?])\\s+");
         return sentences.length <= 3 ? text.strip() : String.join(" ", List.of(sentences).subList(0, 3));
-    }
-
-    /** FR-006c. Only statuses and exception types are kept: never request or response bodies. */
-    static LlmError classify(Throwable e) {
-        Integer status = null;
-        for (Throwable t = e; t != null; t = t.getCause()) {
-            if (t instanceof AuthenticationException) {
-                return new LlmError(LlmError.Kind.KEY_REJECTED, "HTTP 401");
-            }
-            if (t instanceof HttpException h) {
-                status = h.statusCode();
-                break;
-            }
-            Integer s = statusOf(t);
-            if (s != null) {
-                status = s;
-                break;
-            }
-            if (t instanceof ConnectException || t instanceof UnknownHostException || t instanceof SSLException
-                    || t instanceof TimeoutException
-                    || t instanceof java.util.concurrent.TimeoutException || t instanceof java.net.SocketTimeoutException
-                    || t instanceof java.nio.channels.UnresolvedAddressException
-                    || isVertxConnectionFailure(t)) {
-                return new LlmError(LlmError.Kind.UNREACHABLE, describe(t));
-            }
-        }
-        if (status != null && (status == 401 || status == 403)) {
-            return new LlmError(LlmError.Kind.KEY_REJECTED, "HTTP " + status);
-        }
-        if (status != null) {
-            return new LlmError(LlmError.Kind.REQUEST_FAILED, "HTTP " + status);
-        }
-        return new LlmError(LlmError.Kind.REQUEST_FAILED, e.getClass().getSimpleName());
-    }
-
-    /** The HTTP status of a JAX-RS client exception, read reflectively to avoid a compile dependency. */
-    private static Integer statusOf(Throwable t) {
-        try {
-            Object response = t.getClass().getMethod("getResponse").invoke(t);
-            if (response != null) {
-                return (Integer) response.getClass().getMethod("getStatus").invoke(response);
-            }
-        } catch (ReflectiveOperationException | ClassCastException ignored) {
-            // not a JAX-RS exception
-        }
-        return null;
-    }
-
-    private static boolean isVertxConnectionFailure(Throwable t) {
-        String name = t.getClass().getName();
-        return name.equals("io.vertx.core.impl.NoStackTraceThrowable") && String.valueOf(t.getMessage()).contains("onnection")
-                || name.endsWith("ConnectTimeoutException") || name.endsWith("AnnotatedConnectException");
-    }
-
-    private static String describe(Throwable t) {
-        String m = t.getMessage();
-        String base = t.getClass().getSimpleName();
-        return m == null || m.isBlank() ? base : base + ": " + SecretPatterns.redact(m.lines().findFirst().orElse(""));
     }
 }

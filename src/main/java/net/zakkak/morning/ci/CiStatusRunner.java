@@ -16,6 +16,7 @@ import net.zakkak.morning.github.actions.ActionsFetcher;
 import net.zakkak.morning.github.actions.Job;
 import net.zakkak.morning.github.actions.JobLog;
 import net.zakkak.morning.github.actions.WorkflowRun;
+import net.zakkak.morning.llm.LlmUsage;
 
 /**
  * The deterministic part of one {@code ci-status} section: window → runs → groups → failures
