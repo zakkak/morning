@@ -30,7 +30,7 @@ LLM total: 3 calls (2 cached); 14,900 input / 1,020 output tokens
   item, never from the LLM.
 - **From:** each source with its time; `(N days old)` past 24 hours; `failed at HH:MM (<message>);
   showing <date time>`; `no results yet`.
-- More than 5 review candidates: `and N more in <section>` after the last review row.
+- More than 5 review candidates: `and N more in <section>` after the last review row of the rule table. In the LLM-ranked view, `More reviews: N in <section>` in the footer.
 - **No items:** `Nothing to do.` The "From:" line is still printed.
 - `LLM total` is printed at the end of `all` and `summary` (FR-004).
 

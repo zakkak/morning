@@ -34,8 +34,8 @@ Paths: `M` = `src/main/java/net/zakkak/morning`, `T` = `src/test/java/net/zakkak
   - a corrupt file → `Optional.empty()`;
   - files older than 30 days are deleted by `prune(clock)`;
   - nothing depends on `--refresh` (the store has no refresh flag).
-- [ ] T004 `M/summary/ResultStore.java`: `$cache/results/{key}.json`, with atomic writes through `CacheStore.write` and reads through `CacheStore.JSON`. Prune it from `CacheStore.prune`, or call its own `prune` next to it in `SectionRunner`.
-- [ ] T005 `M/cli/SectionRunner.java`: always create the cache root and a `ResultStore`, not only for ci and hints. After each section's report is final (after root causes and hints), save `JsonRenderer.render(report)` parsed to a `JsonNode`, whatever `--format` is. On a section's `GitHubException`, call `fail(...)` with the printed message. Add a test to `T/cli/CiCommandTest.java` and `T/cli/ReviewsCommandTest.java`: after a run, `results/` holds one file per section, with the section's schema. In `ReviewsCommandTest`'s 403 case, `lastError` is set.
+- [ ] T004 `M/summary/ResultStore.java`: `$cache/results/{key}.json`, with atomic writes through `CacheStore.write` and reads through `CacheStore.JSON`. `ResultStore.prune(clock)` deletes results older than 30 days; `SectionRunner` calls it next to `cache.prune`.
+- [ ] T005 `M/cli/SectionRunner.java`: always create the cache root and a `ResultStore`, not only for ci and hints. After each section's report is final (after root causes and hints), save `JsonRenderer.render(report)` parsed to a `JsonNode`, whatever `--format` is. On a section's `GitHubException`, call `fail(...)` with the printed message. Add a test to `T/cli/CiCommandTest.java` and `T/cli/ReviewsCommandTest.java`: after a run, `results/` holds one file per section, with the section's schema. In `ReviewsCommandTest`'s 403 case, `lastError` is set. **Test isolation (analysis G1):** `T/cli/PrsCommandTest.java`, and any other launch test without one, sets `morning.cache-dir` to a temp directory per test, so no test writes the real `~/.cache/morning`. Add a check: with `XDG_CACHE_HOME` and `user.home` pointed at a temp dir, a `PrsCommandTest` run leaves them empty.
 
 ---
 
@@ -70,6 +70,7 @@ results, in `order`, with each source's age and no GitHub request.
   - scenario 2: `all --no-llm` with `summary-e2e.yaml` (my-prs from the 001 fixtures, ci-status failing with 403): the my-prs table renders, the summary's From line shows `Mandrel CI failed at … ; showing …` from the seeded result, and the exit code is 1;
   - no seeded results → `no results yet` for every source and `Nothing to do.`;
   - a config without a summary section → `summary` exits 2 with `no summary section configured`, and `all` prints no summary;
+  - no GitHub token (analysis U1): `summary --no-llm` with `GITHUB_TOKEN`/`GH_TOKEN` unset and `gh` unavailable exits 0. It needs no token, because it makes no GitHub request;
   - `--format json` → the last document has `schema: morning.summary/1` (contracts/output-json.md);
   - the GitHub token sentinel never appears in the output.
 - [ ] T009 [P] [US1] Configs in `src/test/resources/config/`: `summary-e2e.yaml` (my-prs, ci-status `graalvm/mandrel` named `Mandrel CI`, review-candidates `quarkusio/quarkus`, summary) and `summary-order.yaml` (the same, with `order: [reviews, needs-owner]`).
@@ -141,7 +142,7 @@ input of about 3k tokens or less. A warm rerun makes none.
 - [ ] T020 [US2] Wiring:
   - `SectionRunner` runs `SummaryService` last, with `budget − calls used so far` and the prior `LlmError`, when the LLM is on;
   - `LlmKeyCheck.needed` is also true when a summary will run with the LLM on (`all` or `summary`, with a summary section);
-  - `SummaryView` renders the ranked table and the `Not ranked by the LLM:` line when `ranked` is not empty, else the rule table;
+  - `SummaryView` renders the ranked table and the `Not ranked by the LLM:` line when `ranked` is not empty, else the rule table. In the ranked view, the reviews beyond the top 5 show once in the footer as `More reviews: N in <section>` (analysis U3);
   - JSON gets `ranked` (with `"source": "llm"`), `unranked`, `llmState` and `llm`.
 
 ---
