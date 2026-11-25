@@ -414,6 +414,9 @@ class ReviewsCommandTest {
             assertEquals(1, users.size(), body.toString());
             assertTrue(r.getBodyAsString().contains("untrusted data"), "preamble");
             assertTrue(r.getBodyAsString().contains("claude-haiku-5-5"), "the fast model");
+            // research R12: Haiku 5.5 thinks by default, which used up max_tokens before any answer
+            assertEquals("disabled", body.path("thinking").path("type").asText(), body.toString());
+            assertEquals(1024, body.path("max_tokens").asInt());
         }
         assertNoSecret(first);
 

@@ -304,6 +304,8 @@ note (research R7, contracts/llm.md).
 
 - [X] T047 Live `--explain` failed with `OutputParsingException` (research R11): lenient string confidence, prompt `review-hint/4` with an explicit empty answer, and an unreadable answer spoils only its row (warning, no LLM error).
 
+- [X] T048 The live response showed the cause (research R12): Haiku 5.5 thinks by default and used all 256 `max_tokens`, leaving no text. The `fast` model now has `thinking.type=disabled` and `max-tokens=1024`; the e2e test checks the request.
+
 ---
 
 ## Dependencies and execution order

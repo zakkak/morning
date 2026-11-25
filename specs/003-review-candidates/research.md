@@ -271,3 +271,19 @@ The second run is fully cached, as R7 intends (Principle IV).
     shows `LLM: not analysed (unreadable answer)`, a warning names the PR, and the other hints
     still run. Provider failures (key, network, HTTP) still stop all calls (FR-006c).
 - The root-cause call (002) keeps its enum: it runs on `deep` and has not failed this way.
+
+## R12. The real cause: thinking used up `max_tokens` (2026-11-25)
+
+- **Finding.** With R11's leniency, all 5 hints were still unreadable. One response, logged on the
+  maintainer's machine (`log-responses` for one call; responses carry no credentials), had a
+  single empty `thinking` block, `"stop_reason": "max_tokens"`, and `"thinking_tokens": 256` of
+  256 output tokens: no text block at all. Claude Haiku 5.5 runs adaptive thinking by default
+  (default effort `medium`), and the `fast` model had `max-tokens=256`, set for a short answer.
+  `review-hint/2` worked only because its input was smaller and the model thought less.
+- **Decision.** The hint is a one-line extraction with no tools, so thinking buys nothing:
+  `quarkus.langchain4j.anthropic.fast.chat-model.thinking.type=disabled` (valid on Haiku 5.5 at
+  effort `high` or below, which includes the default), and `max-tokens=1024` as headroom.
+  `ReviewsCommandTest` checks both in the request body. R11's leniency stays: it is still right
+  for a small model.
+- The `deep` model (CI root causes, Sonnet 5.5) keeps thinking and `max-tokens=2048`; its live run
+  of 2026-11-24 answered normally.

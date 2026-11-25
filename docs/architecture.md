@@ -105,6 +105,8 @@ Common options:
   ```properties
   quarkus.langchain4j.fast.chat-model.provider=anthropic
   quarkus.langchain4j.anthropic.fast.chat-model.model-name=claude-haiku-5-5
+  quarkus.langchain4j.anthropic.fast.chat-model.thinking.type=disabled   # 003 research R12
+  quarkus.langchain4j.anthropic.fast.chat-model.max-tokens=1024
   quarkus.langchain4j.deep.chat-model.provider=anthropic
   quarkus.langchain4j.anthropic.deep.chat-model.model-name=claude-sonnet-5-5
   ```

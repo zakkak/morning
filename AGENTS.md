@@ -177,6 +177,14 @@ These summarise the constitution:
 - **Nulls in config maps.** `Map.copyOf` and `List.copyOf` throw on null values, so `weights: {age: ~}`
   crashed in the record constructor before validation. Copy maps that validation must see with
   `new LinkedHashMap<>(…)`.
+- **Thinking eats `max_tokens`.** Current Claude models think by default (Haiku 5.5 and Sonnet 5.5
+  included). A low `max-tokens` for a "short" answer can be spent entirely on thinking: the
+  response has `stop_reason: max_tokens` and no text block, which LangChain4j reports as
+  `OutputParsingException`. For simple extractions set `chat-model.thinking.type=disabled` (where
+  the model allows it) and leave headroom. To see one raw response, run a single call with
+  `-Dquarkus.langchain4j.anthropic.<model>.log-responses=true` and the
+  `io.quarkiverse.langchain4j.anthropic` category at INFO; never turn on `log-requests` (headers
+  carry the key) (003 research R12).
 - **Structured output from small models.** An enum field in an AI-service record makes the whole
   answer unreadable (`OutputParsingException`) when the model writes `"medium"`, `""` or `"N/A"`.
   For the `fast` model, use strings and normalise them in code, give an explicit example of the
