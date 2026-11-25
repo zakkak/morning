@@ -99,7 +99,7 @@ and request count.
 
 ### Tests (write first)
 
-- [ ] T011 [P] [US1] `T/reviews/PathGlobTest.java` (research R3):
+- [X] T011 [P] [US1] `T/reviews/PathGlobTest.java` (research R3):
   - `**/graal/**` matches `graal/A.java` and `x/y/graal/z/B.java`, not `graalvm/A.java`;
   - `**/*Substitution*.java` matches `a/b/FooSubstitutions.java`, not `a/Substitution.txt`;
   - `core/deployment/**/pkg/steps/Native*` matches `core/deployment/src/main/java/io/quarkus/deployment/pkg/steps/NativeImageBuildStep.java`, not `…/steps/Native/x.java`;
@@ -108,7 +108,7 @@ and request count.
   - `**/reflect-config*.json` matches `reflect-config.json` at the root;
   - `?` doesn't match `/`, and the match is case-sensitive;
   - `compile("")` throws `IllegalArgumentException`.
-- [ ] T012 [P] [US1] `M/reviews/PathGlob.java`: `static PathGlob compile(String)` and `boolean matches(String path)`, translated once to a `Pattern`:
+- [X] T012 [P] [US1] `M/reviews/PathGlob.java`: `static PathGlob compile(String)` and `boolean matches(String path)`, translated once to a `Pattern`:
   - `**/` → `(?:.*/)?`;
   - a trailing `/**` → `/.*`;
   - another `**` → `.*`;
@@ -117,7 +117,7 @@ and request count.
   - everything else is quoted.
 
   A blank glob throws `IllegalArgumentException`.
-- [ ] T013 [P] [US1] `T/reviews/InterestMatcherTest.java` (research R4), on hand-built `ScannedPr`s:
+- [X] T013 [P] [US1] `T/reviews/InterestMatcherTest.java` (research R4), on hand-built `ScannedPr`s:
   - a label match, case-insensitive (`Area/Native-Image`) → `LABEL area/native-image`;
   - a path match → `PATH <first matching glob>`, with every matching file in `matchingPaths`;
   - a keyword (`MANDREL` in the title) → `KEYWORD mandrel`;
@@ -125,13 +125,13 @@ and request count.
   - no match → empty;
   - `changedFiles == 101` with a path-matching file → no `PATH` reason and `tooBig == true`. With a label too, it is listed with `LABEL` and `tooBig`;
   - reasons order: `REVIEW_REQUESTED`, then `LABEL`, `PATH`, `KEYWORD`, in config order.
-- [ ] T014 [P] [US1] `T/reviews/MyReviewsTest.java` (research R5):
+- [X] T014 [P] [US1] `T/reviews/MyReviewsTest.java` (research R5):
   - my `APPROVED` on `headOid` → hidden;
   - my `CHANGES_REQUESTED` on `headOid` → hidden;
   - my `CHANGES_REQUESTED` on an older OID → kept, with `RE_REVIEW` inserted after `REVIEW_REQUESTED`;
   - only someone else's reviews → kept, with no `RE_REVIEW`;
   - `approvals` counts others' `APPROVED` only.
-- [ ] T015 [P] [US1] `T/reviews/ScorerTest.java` (research R6), with a fixed clock:
+- [X] T015 [P] [US1] `T/reviews/ScorerTest.java` (research R6), with a fixed clock:
   - each weight alone gives exactly its term (age: 15 days → 0.5; 45 days → 1.0);
   - `small` means additions + deletions ≤ 200 and not too big; 201 → 0;
   - `mergeable` scores only for `MERGEABLE`, not `UNKNOWN`;
@@ -190,9 +190,9 @@ and request count.
     - always sends `withBody`;
     - keeps only `APPROVED` and `CHANGES_REQUESTED` from `latestOpinionatedReviews`;
     - a null rollup means no checks.
-- [ ] T021 [P] [US1] `M/reviews/InterestMatcher.java`: `Optional<Match> match(ScannedPr, ReviewCandidatesSection, String viewer)`, per research R4 and T013. The `PathGlob`s are compiled once per section.
-- [ ] T022 [P] [US1] `M/reviews/MyReviews.java`: `static Verdict apply(Match, PrDetails, String viewer)` returning a record `Verdict(boolean hidden, List<Reason> reasons, int approvals)` (reasons with `RE_REVIEW` inserted when due), per research R5 and T014. The record is in data-model.md.
-- [ ] T023 [P] [US1] `M/reviews/Scorer.java`: `score(...)` gives `double score` and the non-zero `List<ScoreTerm>` in `Weights.KEYS` order. `Comparator<Candidate> ORDER` sorts by score descending, then `createdAt` ascending, then number ascending. `CiState of(RollupState)`. Constant `SMALL_LINES = 200`, and age capped at 30 days, using the injected `Clock`.
+- [X] T021 [P] [US1] `M/reviews/InterestMatcher.java`: `Optional<Match> match(ScannedPr, ReviewCandidatesSection, String viewer)`, per research R4 and T013. The `PathGlob`s are compiled once per section.
+- [X] T022 [P] [US1] `M/reviews/MyReviews.java`: `static Verdict apply(Match, PrDetails, String viewer)` returning a record `Verdict(boolean hidden, List<Reason> reasons, int approvals)` (reasons with `RE_REVIEW` inserted when due), per research R5 and T014. The record is in data-model.md.
+- [X] T023 [P] [US1] `M/reviews/Scorer.java`: `score(...)` gives `double score` and the non-zero `List<ScoreTerm>` in `Weights.KEYS` order. `Comparator<Candidate> ORDER` sorts by score descending, then `createdAt` ascending, then number ascending. `CiState of(RollupState)`. Constant `SMALL_LINES = 200`, and age capped at 30 days, using the injected `Clock`.
 - [ ] T024 [US1] `M/reviews/ReviewCandidatesRunner.java`: scan, then match, then details for the matches (`withBody` from the caller), then my reviews, then score and sort. Builds `ReviewCandidatesReport`, with `graphqlRequests` as the delta of `GraphQLQueries.requests()` across the section, the warnings, and `llm = null`.
 - [ ] T025 [P] [US1] `M/render/ReviewCandidatesView.java`, the table from contracts/cli.md:
   - headers `PR`, `Title`, `Why`, `Size`, `CI`, `Approvals`, `Score`;
