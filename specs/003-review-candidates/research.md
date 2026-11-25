@@ -252,3 +252,22 @@ The second run is fully cached, as R7 intends (Principle IV).
   comments and checks change while the head commit stays.
 - **Not done:** "has a merge commit" and "another reviewer can cover X" from the reference table
   need data or judgement beyond this input; the LLM may still offer the latter from the comments.
+
+## R11. Unreadable answers (2026-11-25)
+
+- **Finding.** The first live run of `review-hint/3` failed with `OutputParsingException` on the
+  first call, and the error rule (FR-006c) then skipped every other hint. Responses are never
+  logged, so the actual reply is unknown. Replaying reply shapes through the WireMock stub:
+  `{"note": "x", "confidence": "MEDIUM"}`, a fenced JSON block, `{"note": ""}` and a null
+  confidence parse. Lowercase `"medium"`, `""`, `"N/A"` and plain text ("Nothing to add.") do
+  not: an enum field makes the whole answer unreadable. The new "empty note" instruction made an
+  empty confidence likely.
+- **Decision.**
+  - `ReviewHint.confidence` is a string, read leniently: `LOW`, `MEDIUM` or `HIGH` in any case;
+    anything else is `LOW`.
+  - Prompt `review-hint/4` spells out the empty answer, `{"note": "", "confidence": "LOW"}`, and
+    asks for capitals and for the JSON object only.
+  - An `OutputParsingException` is a bad answer for one row, not a provider failure: that row
+    shows `LLM: not analysed (unreadable answer)`, a warning names the PR, and the other hints
+    still run. Provider failures (key, network, HTTP) still stop all calls (FR-006c).
+- The root-cause call (002) keeps its enum: it runs on `deep` and has not failed this way.

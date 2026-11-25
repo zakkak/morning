@@ -1,6 +1,7 @@
 package net.zakkak.morning.reviews;
 
 import java.time.Instant;
+import java.util.ArrayList;
 import java.util.List;
 
 import net.zakkak.morning.llm.LlmUsage;
@@ -20,6 +21,13 @@ public record ReviewCandidatesReport(String section, String repo, String viewer,
         candidates = List.copyOf(candidates);
         blocked = List.copyOf(blocked);
         warnings = List.copyOf(warnings);
+    }
+
+    public ReviewCandidatesReport withWarnings(List<String> more) {
+        List<String> all = new ArrayList<>(warnings);
+        all.addAll(more);
+        return new ReviewCandidatesReport(section, repo, viewer, generatedAt, scanned, candidates, blocked, llm,
+                graphqlRequests, all);
     }
 
     public ReviewCandidatesReport with(List<Candidate> newCandidates, LlmUsage usage) {

@@ -40,7 +40,7 @@ Blocked on their authors: #58198 (you requested changes), #58418 (you approved)
   Dates in another year are `yyyy-MM-dd`.
   With `--explain`, the top `explain-top` rows get a second line: `LLM (<confidence>): <clause>`,
   nothing when the LLM had nothing to add, or `LLM: not analysed`, `LLM: not analysed (budget)`,
-  `LLM: not analysed (LLM error)`.
+  `LLM: not analysed (LLM error)`, `LLM: not analysed (unreadable answer)`.
 - **Matches:** the labels, glob and keywords that matched, one per line; `—` for a PR listed only
   because my review is requested.
 - **Score:** one decimal. `--format json` has the per-weight terms.

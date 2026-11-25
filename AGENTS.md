@@ -177,3 +177,8 @@ These summarise the constitution:
 - **Nulls in config maps.** `Map.copyOf` and `List.copyOf` throw on null values, so `weights: {age: ~}`
   crashed in the record constructor before validation. Copy maps that validation must see with
   `new LinkedHashMap<>(…)`.
+- **Structured output from small models.** An enum field in an AI-service record makes the whole
+  answer unreadable (`OutputParsingException`) when the model writes `"medium"`, `""` or `"N/A"`.
+  For the `fast` model, use strings and normalise them in code, give an explicit example of the
+  "nothing to say" answer, and treat a parse failure as that row's problem, not a provider error
+  (003 research R11).

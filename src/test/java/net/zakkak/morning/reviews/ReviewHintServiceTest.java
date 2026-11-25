@@ -21,9 +21,9 @@ import org.junit.jupiter.api.io.TempDir;
 import dev.langchain4j.exception.HttpException;
 import dev.langchain4j.model.output.TokenUsage;
 import dev.langchain4j.service.Result;
+import dev.langchain4j.service.output.OutputParsingException;
 import net.zakkak.morning.cache.CacheStore;
 import net.zakkak.morning.config.ReviewCandidatesSection;
-import net.zakkak.morning.llm.CiRootCauseVerdict;
 import net.zakkak.morning.llm.LlmError;
 import net.zakkak.morning.llm.ReviewHint;
 import net.zakkak.morning.llm.ReviewHintAnalyst;
@@ -45,6 +45,8 @@ class ReviewHintServiceTest {
         String model = "fake-fast";
         String note = "Check the substitution.";
         RuntimeException failure;
+        String confidence = "MEDIUM";
+        boolean unreadable;
 
         @Override
         public Result<ReviewHint> hint(ReviewHintInput input) {
@@ -52,7 +54,10 @@ class ReviewHintServiceTest {
             if (failure != null) {
                 throw failure;
             }
-            return Result.<ReviewHint> builder().content(new ReviewHint(note, CiRootCauseVerdict.Confidence.MEDIUM))
+            if (unreadable) {
+                throw new OutputParsingException("Failed to parse \"Nothing to add.\" into ReviewHint", null);
+            }
+            return Result.<ReviewHint> builder().content(new ReviewHint(note, confidence))
                     .tokenUsage(new TokenUsage(100, 10)).build();
         }
 
@@ -198,6 +203,34 @@ class ReviewHintServiceTest {
         assertEquals("u4", in.comments().get(0).author(), "the last 8, oldest first");
         assertTrue(in.comments().stream().allMatch(c -> c.text().length() <= 400 && !c.text().contains(TOKEN)));
         assertEquals(20, in.failingChecks().size());
+    }
+
+    @Test
+    void confidenceIsReadLeniently() {
+        assertEquals("MEDIUM", ReviewHintService.confidence(" medium "));
+        assertEquals("HIGH", ReviewHintService.confidence("High"));
+        assertEquals("LOW", ReviewHintService.confidence(""));
+        assertEquals("LOW", ReviewHintService.confidence("N/A"));
+        assertEquals("LOW", ReviewHintService.confidence(null));
+        FakeAnalyst a = new FakeAnalyst();
+        a.confidence = "medium";
+        ReviewHintService.Outcome o = service(a, 15, Optional.empty()).explain(List.of(section(5)),
+                List.of(report(candidate(1, "h1", "b", List.of()))));
+        assertEquals(new Hint(Hint.State.ANALYSED, "Check the substitution.", "MEDIUM"), hints(o).get(0));
+    }
+
+    @Test
+    void anUnreadableAnswerSkipsOnlyThatRow() {
+        FakeAnalyst a = new FakeAnalyst();
+        a.unreadable = true;
+        ReviewHintService.Outcome o = service(a, 15, Optional.empty()).explain(List.of(section(5)),
+                List.of(report(candidate(1, "h1", "b", List.of()), candidate(2, "h2", "b", List.of()))));
+        assertEquals(2, a.inputs.size(), "the next row is still analysed");
+        assertEquals(List.of(Hint.UNREADABLE, Hint.UNREADABLE), hints(o));
+        assertTrue(o.error().isEmpty(), "not an LLM error");
+        assertEquals(List.of("the LLM's answer for #1 could not be read; not analysed",
+                "the LLM's answer for #2 could not be read; not analysed"), o.reports().get(0).warnings());
+        assertNull(o.reports().get(0).llm().error());
     }
 
     @Test

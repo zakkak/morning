@@ -18,6 +18,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.AfterEach;
@@ -494,5 +495,30 @@ class ReviewsCommandTest {
         assertEquals(err.indexOf("LLM request failed"), err.lastIndexOf("LLM request failed"), "reported once");
         assertFalse(err.contains("secret detail"), err);
         assertNoSecret(result);
+    }
+
+    /** Research R11: a reply in the wrong shape spoils that row only; "medium" is read as MEDIUM. */
+    private static String reply(String text) throws IOException {
+        return JSON.writeValueAsString(Map.of("id", "m", "type", "message", "role", "assistant", "model",
+                "claude-haiku-5-5", "content", List.of(Map.of("type", "text", "text", text)), "stop_reason", "end_turn",
+                "usage", Map.of("input_tokens", 10, "output_tokens", 5)));
+    }
+
+    @Test
+    void sloppyAnswersAreTolerated(QuarkusMainLauncher launcher) throws IOException {
+        wiremock.register(post(urlEqualTo("/v1/messages")).atPriority(1)
+                .withRequestBody(WireMock.containing("Register AWT resources"))
+                .willReturn(aResponse().withHeader("Content-Type", "application/json")
+                        .withBody(reply("{\"note\": \"the AWT question is still open\", \"confidence\": \"medium\"}"))));
+        wiremock.register(post(urlEqualTo("/v1/messages")).atPriority(2)
+                .willReturn(aResponse().withHeader("Content-Type", "application/json").withBody(reply("Nothing to add."))));
+        LaunchResult result = launcher.launch("--config", WEIGHTS, "reviews", "--explain", "--format", "json");
+
+        assertEquals(0, result.exitCode(), result.getErrorOutput());
+        JsonNode report = JSON.readTree(result.getOutput());
+        assertEquals("MEDIUM", candidate(report, 101).path("hint").path("confidence").asText());
+        assertEquals("UNREADABLE", candidate(report, 106).path("hint").path("state").asText());
+        assertEquals("the LLM's answer for #106 could not be read; not analysed", report.path("warnings").get(0).asText());
+        assertTrue(report.path("llm").path("error").isNull());
     }
 }

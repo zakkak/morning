@@ -302,6 +302,8 @@ note (research R7, contracts/llm.md).
 
 - [X] T046 Second follow-up (2026-11-25, research R10): Why column written by code (`reviews.WhyFacts`), Matches column for the relevance reasons, the blocked rule (my latest review or comment newer than the head commit) with a "Blocked on their authors" footer line, and the `--explain` clause (prompt `review-hint/3`) with its confidence, from comments, failing checks and the body fetched in one more request for the top rows only. Replaces T045's Summary column.
 
+- [X] T047 Live `--explain` failed with `OutputParsingException` (research R11): lenient string confidence, prompt `review-hint/4` with an explicit empty answer, and an unreadable answer spoils only its row (warning, no LLM error).
+
 ---
 
 ## Dependencies and execution order

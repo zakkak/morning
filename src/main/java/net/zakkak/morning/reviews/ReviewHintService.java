@@ -7,10 +7,12 @@ import java.time.Clock;
 import java.util.ArrayList;
 import java.util.HexFormat;
 import java.util.List;
+import java.util.Locale;
 import java.util.Optional;
 
 import dev.langchain4j.model.output.TokenUsage;
 import dev.langchain4j.service.Result;
+import dev.langchain4j.service.output.OutputParsingException;
 import net.zakkak.morning.cache.CacheStore;
 import net.zakkak.morning.cache.CacheStore.Kind;
 import net.zakkak.morning.cache.Entries.HintEntry;
@@ -75,6 +77,7 @@ public final class ReviewHintService {
             long in = 0;
             long outTokens = 0;
             boolean sectionError = false;
+            List<String> warnings = new ArrayList<>();
             List<Candidate> candidates = new ArrayList<>();
             for (int i = 0; i < report.candidates().size(); i++) {
                 Candidate c = report.candidates().get(i);
@@ -111,9 +114,13 @@ public final class ReviewHintService {
                     outTokens += to;
                     ReviewHint h = result.content();
                     String note = oneLine(h == null ? null : h.note());
-                    String confidence = h == null || h.confidence() == null ? "LOW" : h.confidence().name();
+                    String confidence = confidence(h == null ? null : h.confidence());
                     cache.put(Kind.REVIEW_HINT, key, new HintEntry(key, note, confidence, analyst.model(), ti, to, clock.instant()));
                     candidates.add(c.withHint(new Hint(Hint.State.ANALYSED, note, confidence)));
+                } catch (OutputParsingException e) {
+                    // the provider answered, but not in the asked shape: this row only, not an LLM error (research R11)
+                    candidates.add(c.withHint(Hint.UNREADABLE));
+                    warnings.add("the LLM's answer for #" + c.pr().number() + " could not be read; not analysed");
                 } catch (RuntimeException e) {
                     error = LlmErrors.classify(e);
                     newError = error;
@@ -121,7 +128,8 @@ public final class ReviewHintService {
                     candidates.add(c.withHint(Hint.LLM_ERROR));
                 }
             }
-            out.add(report.with(candidates, new LlmUsage(calls, cached, skipped, in, outTokens, sectionError ? error : null)));
+            out.add(report.with(candidates, new LlmUsage(calls, cached, skipped, in, outTokens, sectionError ? error : null))
+                    .withWarnings(warnings));
         }
         return new Outcome(out, Optional.ofNullable(newError));
     }
@@ -144,6 +152,12 @@ public final class ReviewHintService {
     /** Redact first, then cut: cutting first could leave half a token that the patterns no longer match. */
     private static String cut(String s, int max) {
         return s.length() <= max ? s : s.substring(0, max);
+    }
+
+    /** LOW, MEDIUM or HIGH in any case; anything else ("", "N/A", null) is LOW. */
+    static String confidence(String c) {
+        String v = c == null ? "" : c.strip().toUpperCase(Locale.ROOT);
+        return v.equals("MEDIUM") || v.equals("HIGH") ? v : "LOW";
     }
 
     /** The first non-blank line, at most 120 characters. */

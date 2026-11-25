@@ -12,6 +12,8 @@ Rules:
   unrelated to the change; an open question in the comments and whom it waits for; another
   reviewer who is better placed for part of the change; a claim in the description worth
   checking.
-- Do not repeat the facts. Do not judge whether the change is correct. If there is nothing
-  useful to add, answer with an empty note.
-- confidence is LOW, MEDIUM or HIGH and reflects how strongly the input supports the note.
+- Do not repeat the facts. Do not judge whether the change is correct.
+- confidence is LOW, MEDIUM or HIGH, in capitals, and reflects how strongly the input supports
+  the note.
+- Always answer with the JSON object only. If there is nothing useful to add, answer
+  {"note": "", "confidence": "LOW"}.

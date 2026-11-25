@@ -13,12 +13,13 @@ import java.util.Locale;
 public record Hint(State state, String text, String confidence) {
 
     public enum State {
-        ANALYSED, CACHED, NOT_ANALYSED, BUDGET, LLM_ERROR
+        ANALYSED, CACHED, NOT_ANALYSED, BUDGET, LLM_ERROR, UNREADABLE
     }
 
     public static final Hint NOT_ANALYSED = new Hint(State.NOT_ANALYSED, null, null);
     public static final Hint BUDGET = new Hint(State.BUDGET, null, null);
     public static final Hint LLM_ERROR = new Hint(State.LLM_ERROR, null, null);
+    public static final Hint UNREADABLE = new Hint(State.UNREADABLE, null, null);
 
     /**
      * The line under the facts (contracts/cli.md), labelled as LLM output; empty when the LLM had
@@ -31,6 +32,7 @@ public record Hint(State state, String text, String confidence) {
             case NOT_ANALYSED -> "LLM: not analysed";
             case BUDGET -> "LLM: not analysed (budget)";
             case LLM_ERROR -> "LLM: not analysed (LLM error)";
+            case UNREADABLE -> "LLM: not analysed (unreadable answer)";
         };
     }
 }

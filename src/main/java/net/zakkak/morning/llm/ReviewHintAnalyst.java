@@ -6,7 +6,7 @@ import dev.langchain4j.service.Result;
 public interface ReviewHintAnalyst {
 
     /** Bump when the prompts or the input shape change: it is part of the hint cache key. */
-    String PROMPT_VERSION = "review-hint/3";
+    String PROMPT_VERSION = "review-hint/4";
 
     Result<ReviewHint> hint(ReviewHintInput input);
 
