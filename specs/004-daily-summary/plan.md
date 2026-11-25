@@ -129,6 +129,9 @@ src/test/resources/
 Applied 2026-11-25 from the maintainer's answers: FR-002 (every command saves; ages shown) and
 SC-002 (baseline 1.74M, R1).
 
+Plan approved 2026-11-25, including the three points below and `deep` `max-tokens` 4096. For
+"`all` without a `summary` section", the maintainer chose opt-in over always printing the list.
+
 Decisions in this plan that are not spec changes:
 - **`all` without a `summary` section** prints no summary (R4).
 - **Five reviews per section** in the summary (R3).
