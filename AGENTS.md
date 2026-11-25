@@ -190,3 +190,10 @@ These summarise the constitution:
   For the `fast` model, use strings and normalise them in code, give an explicit example of the
   "nothing to say" answer, and treat a parse failure as that row's problem, not a provider error
   (003 research R11).
+- **Measuring a Claude Code skill run.** Each assistant message in `~/.claude/projects/<project>/*.jsonl`
+  carries `usage` (input, cache read, cache creation, output). Sum the messages from the slash
+  command to the next user prompt, plus `subagents/*.jsonl` started in that window, counting each
+  message ID once. That gave the original skill's 1.74M-token baseline (004 research R1).
+- **Saved results are contracts.** The summary reads each section's `--format json` document from
+  `results/`, so a renderer change is a summary change. Keep the schemas additive, and every
+  launch test needs its own `morning.cache-dir`, now that every command writes there.

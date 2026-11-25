@@ -150,12 +150,12 @@ input of about 3k tokens or less. A warm rerun makes none.
 ## Phase 5: FR-004 and close-out
 
 - [X] T021 `SectionRunner` sums `LlmUsage` over every report of the run (root causes, hints, summary) into `RunTotal`. It prints `LLM total: N calls (M cached); X input / Y output tokens` last in `all` and `summary`, also when it is 0, and adds `runTotal` to the summary JSON. Tests in `SummaryCommandTest` (the line, and its sums with a ci section and the summary).
-- [ ] T022 [P] `docs/architecture.md`:
+- [X] T022 [P] `docs/architecture.md`:
   - the Implemented column (`summary`, `all` complete, `MorningConfig` all four types run);
   - the cache table (`results/{key}.json` replaces `runs/{date}.json`; `llm/summary/`);
   - the LLM table's Summary row (ids in, ids plus `why` out);
   - a "Daily summary" section with steps and the category table from research R3.
-- [ ] T023 [P] `ROADMAP.md`: 004 status. `AGENTS.md`: new lessons (for example, measuring the token use of a Claude Code skill run from its transcripts).
+- [X] T023 [P] `ROADMAP.md`: 004 status. `AGENTS.md`: new lessons (for example, measuring the token use of a Claude Code skill run from its transcripts).
 - [ ] T024 Live run (read-only): `morning --no-llm`, `morning summary --no-llm`, then the maintainer's LLM run twice. Record calls and tokens against SC-001 and SC-002 in research "R8. Live run".
 - [ ] T025 Final `./mvnw verify`. Commit locally per task (`Assisted-By: Claude Code claude-opus-5-5`).
 

@@ -1,7 +1,7 @@
 # Architecture
 
-> **Status: target design, partly implemented.** Features 001 (US1, US3), 002 and 003 are
-> implemented: see the "Implemented" column. Each feature updates this file when it lands, so the
+> **Status: target design, mostly implemented.** Features 001 (US1, US3), 002, 003 and 004 are
+> implemented; 001 US2 (LLM relatedness) is still open: see the "Implemented" column. Each feature updates this file when it lands, so the
 > column always reflects the code. Reasons for
 > decisions live in [ADRs](adr/). Binding rules live in the
 > [constitution](../.specify/memory/constitution.md).
@@ -20,18 +20,18 @@ fetch (deterministic) ──► analyse (rules + optional isolated LLM calls) �
 ```
 
 Every command runs the configured sections of its type (ADR-0008). Each section is a
-pipeline that produces plain Java records. `summary` reads the records saved by the
-other sections, so it does not fetch again.
+pipeline that produces plain Java records. Every command saves each section's `--format json`
+document; `summary` reads those, so it does not fetch again (spec 004).
 
 | Component | Responsibility | ADR | Implemented |
 |---|---|---|---|
-| Picocli commands | `all`, `ci`, `prs`, `reviews`, `summary`; common options | 0002 | `all`, `prs` (001), `ci` (002), `reviews` and `--explain` (003); all common options |
-| `MorningConfig` | Jackson YAML into records, polymorphic on `type`, with Bean Validation and a secret-value check; validates before any API call | 0008, 0009 | yes; all four types parse; `my-prs`, `ci-status` and `review-candidates` run |
+| Picocli commands | `all`, `ci`, `prs`, `reviews`, `summary`; common options | 0002 | all five: `prs` (001), `ci` (002), `reviews` and `--explain` (003), `summary` and `all` with the summary (004); all common options |
+| `MorningConfig` | Jackson YAML into records, polymorphic on `type`, with Bean Validation and a secret-value check; validates before any API call | 0008, 0009 | yes; all four types parse and run |
 | `GitHubCredentials` | Token from `GITHUB_TOKEN`, then `GH_TOKEN`, then `gh auth token`; injected only into the two GitHub clients | 0003 | yes, both clients (002) |
 | `GraphQLQueries` | Runs named `src/main/resources/graphql/*.graphql` documents; rejects mutations and subscriptions; retries 502/503/504 twice | 0004 | yes (001; retry 003) |
 | hub4j fetchers | Actions runs, jobs and logs; PR diffs | 0004 | `github.actions.ActionsFetcher`: runs, jobs, logs (002); PR diffs no |
 | `ReadOnlyGitHubGateway` + `CiTools` | The LLM's read-only tools, with allowlists, caps and budgets | 0003 | yes, for CI root causes (002) |
-| AI services | Named models `fast` and `deep`, structured outputs | 0006 | `deep`, for CI root causes (002); `fast`, for review hints (003) |
+| AI services | Named models `fast` and `deep`, structured outputs | 0006 | `deep`, for CI root causes (002) and the summary ranking (004); `fast`, for review hints (003) |
 | Redaction filter | Strips token-like strings from any text sent to the LLM | 0003 | `SecretPatterns.redact` (002) |
 | Cache | `~/.cache/morning/`, keyed per section | 0008 | yes (002) |
 | Table renderer | Wraps cells to the terminal width; OSC-8 links on a TTY, markdown links with `--format md` | — | yes (001) |
@@ -83,7 +83,7 @@ Common options:
   | CI root cause, for unmatched signatures only | `deep` | job and workflow names, log excerpt (about 8k tokens or less), candidate known issues (number, title, state, two-line summary) | `{ matchedIssue, isNew, rootCause (3 sentences at most), confidence }` |
   | PR failure relatedness, for checks the rules leave unclassified | `fast` | changed file list with line counts, failure excerpt | `{ related: yes\|no\|unsure, reason }` |
   | Review hint (`--explain`), top `explain-top` rows per section; no tools | `fast` | the Why facts, title, body excerpt (2 KB), last 8 comments, failing checks (20), matching paths (30), the section's interests | `{ note, confidence }`: one clause of 120 characters or less that the facts don't say, shown as `LLM (<confidence>): …` under the facts |
-  | Summary | `deep` | compact JSON of all results (about 3k tokens) | ordered `{ item, why, link }` |
+  | Summary ranking (004), one per run at most, last in the budget; no tools | `deep` | the rule items: id, category, ref, title, state, one-line reason (no links, no logs; about 3k tokens or less) | `{ items: [{ id, why }] }`; titles and links are rendered from our own items, and unranked items are listed; labelled as LLM output, no confidence (a priority order is not a verdict) |
 
 - **Tools** (`CiTools` → `ReadOnlyGitHubGateway`, built per analysis; contracts in `specs/002-ci-status/contracts/llm.md`):
 
@@ -109,6 +109,7 @@ Common options:
   quarkus.langchain4j.anthropic.fast.chat-model.max-tokens=1024
   quarkus.langchain4j.deep.chat-model.provider=anthropic
   quarkus.langchain4j.anthropic.deep.chat-model.model-name=claude-sonnet-5-5
+  quarkus.langchain4j.anthropic.deep.chat-model.max-tokens=4096   # thinking headroom (004 research R5)
   ```
   The LLM key is read from `QUARKUS_LANGCHAIN4J_ANTHROPIC_API_KEY` only. The named models
   reference `quarkus.langchain4j.anthropic.api-key`, whose placeholder default `unset` only
@@ -209,6 +210,28 @@ Per `review-candidates` section (`reviews.ReviewCandidatesRunner`; specs/003-rev
 6. **Hints** (`--explain`, R7, R10): one more details request for the top rows, then one clause
    per row, after the CI root causes, with what is left of the run's budget.
 
+## Daily summary (spec 004)
+
+`morning summary`, and the end of `morning all` when a `summary` section is configured
+(`summary.SummaryBuilder`, `summary.SummaryService`; specs/004-daily-summary, research R2–R6):
+
+1. **Read** the latest saved result of each configured section. A "From" line shows each one's
+   time, age (past 24 hours), last failure, or "no results yet". No GitHub request, no token.
+2. **Items** per category, in the section's `order`, with omitted categories after them in default
+   order:
+
+   | Category | From | Items |
+   |---|---|---|
+   | `changes-requested` | my-prs | PRs in the changes-requested group |
+   | `my-ci-failures` | my-prs | PRs in the CI-failure group; reason: failing checks not classified as unrelated |
+   | `new-ci-failures` | ci-status | failures that are new, then "seen before, different failure" |
+   | `needs-owner` | ci-status | known issues with status "Needs owner", once each |
+   | `reviews` | review-candidates | the top 5 candidates by score, with their Why facts; the rest counted |
+
+3. **Rank** (LLM in use): one cached `deep` call over the item ids (see the LLM boundary).
+   Otherwise, or when the ranking is unavailable, the rule list is the output.
+4. **Total:** `LLM total: N calls (M cached); X input / Y output tokens` for the whole run (FR-004).
+
 ## Cache (`~/.cache/morning/`)
 
 | Path | Content |
@@ -218,7 +241,8 @@ Per `review-candidates` section (`reviews.ReviewCandidatesRunner`; specs/003-rev
 | `signatures/{hash}.json` | excerpt, where the signature was seen |
 | `llm/ci-root-cause/{key}.json` | LLM verdicts, with model and token counts |
 | `llm/review-hint/{key}.json` | review hints, keyed by prompt version, model, PR, head commit, interests and body excerpt |
-| `runs/{date}.json` | structured output of `all`, per section; input to `summary` |
+| `results/{key}.json` | each section's latest `--format json` document and last failure, saved by every command; input to `summary`. `key` is a SHA-256 prefix of the section name. Not affected by `--refresh` |
+| `llm/summary/{key}.json` | the summary ranking, keyed by prompt version, model and input |
 | `state.json` | timestamp of each section's last successful run |
 
 Entries older than 30 days are pruned on startup. `--refresh` ignores cached entries (not
