@@ -156,8 +156,8 @@ input of about 3k tokens or less. A warm rerun makes none.
   - the LLM table's Summary row (ids in, ids plus `why` out);
   - a "Daily summary" section with steps and the category table from research R3.
 - [X] T023 [P] `ROADMAP.md`: 004 status. `AGENTS.md`: new lessons (for example, measuring the token use of a Claude Code skill run from its transcripts).
-- [ ] T024 Live run (read-only): `morning --no-llm`, `morning summary --no-llm`, then the maintainer's LLM run twice. Record calls and tokens against SC-001 and SC-002 in research "R8. Live run".
-- [ ] T025 Final `./mvnw verify`. Commit locally per task (`Assisted-By: Claude Code claude-opus-5-5`).
+- [X] T024 Live run (read-only): `morning --no-llm`, `morning summary --no-llm`, then the maintainer's LLM run twice. Record calls and tokens against SC-001 and SC-002 in research "R8. Live run".
+- [X] T025 Final `./mvnw verify`. Commit locally per task (`Assisted-By: Claude Code claude-opus-5-5`).
 
 ---
 

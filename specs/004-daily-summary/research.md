@@ -125,3 +125,19 @@ document. Items keep their source's order within a category.
 - The run moved Mandrel CI's saved window start (`state.json`), as any `morning ci` does.
 - Observation for tuning, not a defect: my-ci-failures reasons can be long, for example #456 with
   10 failing matrix jobs. The 3-name cap plus `(+7)` keeps them to one line.
+
+## R9. Live LLM run (2026-11-25, the maintainer's key)
+
+| `morning` run | LLM calls | Cached | Input / output tokens | Total |
+|---|---|---|---|---|
+| First | 1 (the summary) | 0 | 1,821 / 355 | 2,176 |
+| Second, a minute later | 0 | 1 | 0 / 0 | 0 |
+
+- **SC-001** (5 calls or fewer when warm): 0 calls on the warm run. Mandrel CI had no new
+  failures, so there were no root causes to analyse.
+- **SC-002** (at most about 348k tokens; baseline 1.74M): 2,176 tokens on the first run, which is
+  about 99.9% fewer than the original skill's latest run.
+- **Ranking:** 9 of 10 items were ranked: the review request first, then the changes request on my
+  ADR, then the four CI failures on my PRs, then reviews. The stalled #45812 was left out and
+  listed under "Not ranked by the LLM". The reasons stayed within the input facts, and all titles
+  and links came from the rule items.
