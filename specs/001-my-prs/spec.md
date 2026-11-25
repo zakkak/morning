@@ -4,7 +4,7 @@
 
 **Created**: 2026-11-13
 
-**Status**: Implemented (US1, US3; merged 2026-11-16). US2 deferred until after feature 002
+**Status**: Implemented (US1, US3; merged 2026-11-16). US2 clarified 2026-11-25; awaiting approval
 
 **Input**: User description: "Check my open GitHub PRs (in all repos) for required actions.
 Check if CI runs have completed and if any failures are related to my changes. Sort: 1. PRs
@@ -15,6 +15,14 @@ with a review requesting changes, 2. PRs with CI failures I should take care of 
 > credentials; YAML configuration with typed sections (ADR-0008); the read-only GraphQL
 > client; the table renderer; and the ArchUnit and GraphQL schema tests. hub4j, the cache
 > and the LLM boundary arrive with feature 002 (research R1). See `docs/architecture.md`.
+
+## Clarifications
+
+### Session 2026-11-25
+
+- Q: Should a PR with several unclassified failing checks get one LLM call per check, or one per PR? → A: One call per failure signature within a PR (002's `FailureSignature`): checks in the same PR with the same signature share one call and its verdict. The default `llm.max-calls` may be raised if live counts show 15 is too low.
+- Q: Should a HIGH-confidence "not related" verdict move a PR out of the CI-failure group? → A: Yes, only for "not related" with HIGH confidence; "unsure" and lower confidence keep the PR in the CI-failure group.
+- Q: Where should each verdict's reason appear in `morning prs` output? → A: Verdict and confidence in the "Failing checks" cell with a numbered reference; the reasons in a `Verdicts (LLM):` list below the table, one entry per signature (PR, check count, verdict, confidence, reason).
 
 ## User Scenarios & Testing *(mandatory)*
 
@@ -72,9 +80,16 @@ file's diff.
 **Acceptance Scenarios**:
 
 1. **Given** an unclassified failing check, **When** I run `morning prs`, **Then** exactly
-   one LLM call is made for it and the verdict is shown with its reason.
+   one LLM call is made for its failure signature, shared by every check in the same PR
+   with that signature. The "Failing checks" cell shows the verdict, its confidence and a
+   numbered reference, for example `not related (high) [2]: …`; the reason appears under
+   that number in a `Verdicts (LLM):` list below the table.
 2. **Given** the same head SHA and check on a later run, **When** I run `morning prs`,
    **Then** the cached verdict is used and no LLM call is made.
+3. **Given** a PR whose failing checks are each either classified unrelated by a rule or
+   given a "not related" verdict with HIGH confidence, **When** I run `morning prs`, **Then** the PR is sorted with the rest,
+   not in the CI-failure group; with MEDIUM or LOW confidence, or "unsure", it stays in the
+   CI-failure group.
 
 ### User Story 3 - Configure the routine (Priority: P1)
 
@@ -118,15 +133,24 @@ section type, missing `repo`, a secret-looking value.
   "likely unrelated (fails on other PRs)", "likely flaky", or unclassified, in that order
   of precedence, using deterministic rules only. Cancelled checks are not failing checks.
 - **FR-004**: The system MUST sort PRs as: changes requested; then failing checks that are
-  not classified as unrelated; then the rest. Within each group, the oldest update comes
+  not classified as unrelated; then the rest. A failing check counts as unrelated when a
+  rule classifies it so, or when the LLM verdict is "not related" with HIGH confidence.
+  With `--no-llm`, only the rules apply. Within each group, the oldest update comes
   first.
 - **FR-005**: The system MUST support `--format tty|md|json`, `--width` and `--no-llm`.
 - **FR-006**: With an LLM enabled, the system MUST request a relatedness verdict only for
-  unclassified failing checks, and cache it by (head SHA, check name).
+  unclassified failing checks, with one call per distinct failure signature within a PR,
+  and cache it by (head SHA, check name). The calls count against the run's LLM budget
+  (`llm.max-calls`); the plan may raise its default.
 - **FR-007**: The system MUST NOT write to GitHub (constitution Principle III).
 - **FR-008**: The system MUST load configuration from `--config`, or from
   `~/.config/morning/config.yaml`, into typed sections, and validate it before any API
   call (ADR-0008). Configuration MUST NOT be a source of secrets.
+- **FR-009**: Each verdict MUST be shown as "related", "not related" or "unsure" with a
+  confidence of low, medium or high (constitution Principle II). In `tty` and `md` output the
+  reason MUST appear in a list below the table headed `Verdicts (LLM):`, one entry per
+  signature, referenced by number from the "Failing checks" cell. `--format json` MUST
+  include the verdict, confidence and reason for each check, added to the existing schema.
 
 ### Key Entities
 
@@ -135,7 +159,7 @@ section type, missing `repo`, a secret-looking value.
 - **MorningConfig**: the list of sections (type, name, type-specific fields) and the
   `llm` settings.
 - **CheckFailure**: check name, CI system, classification, verdict (optional), excerpt
-  reference.
+  reference, failure signature (when an excerpt exists).
 
 ## Success Criteria *(mandatory)*
 
