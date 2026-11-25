@@ -240,7 +240,7 @@ class SummaryCommandTest {
         assertTrue(out.contains("- Not ranked by the LLM: [oracle/graal#14954](https://github.com/oracle/graal/pull/14954)"), out);
         assertTrue(out.contains("- More reviews: 2 in Quarkus native-image reviews"), out);
         assertTrue(out.contains("- note: the LLM ranked an unknown or repeated item \"i99\"; ignored"), out);
-        assertTrue(out.contains("- LLM: 1 calls, 0 cached, 0 skipped; 2,100 input / 400 output tokens"), out);
+        assertTrue(out.contains("- LLM: 1 call, 0 cached, 0 skipped; 2,100 input / 400 output tokens"), out);
         assertTrue(out.contains("- LLM total: 1 call (0 cached); 2,100 input / 400 output tokens"), out);
         assertNoSecret(result);
 

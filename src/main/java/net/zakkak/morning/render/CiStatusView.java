@@ -105,7 +105,7 @@ final class CiStatusView {
         }
         NumberFormat n = NumberFormat.getIntegerInstance(Locale.ROOT);
         n.setGroupingUsed(true);
-        return Optional.of("LLM: " + u.calls() + " calls, " + u.cachedHits() + " cached, " + u.skippedBudget() + " skipped; "
+        return Optional.of("LLM: " + u.calls() + (u.calls() == 1 ? " call, " : " calls, ") + u.cachedHits() + " cached, " + u.skippedBudget() + " skipped; "
                 + n.format(u.inputTokens()) + " input / " + n.format(u.outputTokens()) + " output tokens");
     }
 
