@@ -282,7 +282,7 @@ note (research R7, contracts/llm.md).
 
 ## Phase 5: Polish and close-out
 
-- [ ] T040 [P] `docs/architecture.md`:
+- [X] T040 [P] `docs/architecture.md`:
   - Implemented column: `reviews` and `--explain`, the `fast` model, `reviews` in `MorningConfig`;
   - access table: replace the `reviews-candidates.graphql` row with `review-scan.graphql` (search, 50 per page) and `review-details.graphql` (`nodes(ids:)`, ≤ 100);
   - the cache row `llm/review-hint/{key}.json`;
@@ -290,8 +290,8 @@ note (research R7, contracts/llm.md).
   - a "Review candidates analysis" section: steps 1–5 of plan.md, and the score table from research R6;
   - known limitations: 1,000 search results; no path match over 100 files; team review requests ignored;
   - the GraphQL retry.
-- [ ] T041 [P] `ROADMAP.md`: 003 status `done (US1, US2)`, with the date, and a note pointing to the SC-002 tuning.
-- [ ] T042 [P] `AGENTS.md` lessons:
+- [X] T041 [P] `ROADMAP.md`: 003 status `done (US1, US2)`, with the date, and a note pointing to the SC-002 tuning.
+- [X] T042 [P] `AGENTS.md` lessons:
   - GitHub GraphQL pages time out at about 10 s with HTTP 502, and `files`, `statusCheckRollup` and `reviewDecision` are the expensive fields, so scan light and fetch details by `nodes(ids:)`;
   - search with `-is:draft -author:@me` beats `repository.pullRequests` for open-PR scans;
   - path globs are git-style (`reviews.PathGlob`), not `ci.Globs`.

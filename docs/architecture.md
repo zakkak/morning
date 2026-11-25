@@ -1,6 +1,6 @@
 # Architecture
 
-> **Status: target design, partly implemented.** Features 001 (US1, US3) and 002 are
+> **Status: target design, partly implemented.** Features 001 (US1, US3), 002 and 003 are
 > implemented: see the "Implemented" column. Each feature updates this file when it lands, so the
 > column always reflects the code. Reasons for
 > decisions live in [ADRs](adr/). Binding rules live in the
@@ -25,13 +25,13 @@ other sections, so it does not fetch again.
 
 | Component | Responsibility | ADR | Implemented |
 |---|---|---|---|
-| Picocli commands | `all`, `ci`, `prs`, `reviews`, `summary`; common options | 0002 | `all`, `prs` (001), `ci` (002); all common options except `--explain` |
-| `MorningConfig` | Jackson YAML into records, polymorphic on `type`, with Bean Validation and a secret-value check; validates before any API call | 0008, 0009 | yes; all four types parse; `my-prs` and `ci-status` run |
+| Picocli commands | `all`, `ci`, `prs`, `reviews`, `summary`; common options | 0002 | `all`, `prs` (001), `ci` (002), `reviews` and `--explain` (003); all common options |
+| `MorningConfig` | Jackson YAML into records, polymorphic on `type`, with Bean Validation and a secret-value check; validates before any API call | 0008, 0009 | yes; all four types parse; `my-prs`, `ci-status` and `review-candidates` run |
 | `GitHubCredentials` | Token from `GITHUB_TOKEN`, then `GH_TOKEN`, then `gh auth token`; injected only into the two GitHub clients | 0003 | yes, both clients (002) |
-| `GraphQLQueries` | Runs named `src/main/resources/graphql/*.graphql` documents; rejects mutations and subscriptions | 0004 | yes (001) |
+| `GraphQLQueries` | Runs named `src/main/resources/graphql/*.graphql` documents; rejects mutations and subscriptions; retries 502/503/504 twice | 0004 | yes (001; retry 003) |
 | hub4j fetchers | Actions runs, jobs and logs; PR diffs | 0004 | `github.actions.ActionsFetcher`: runs, jobs, logs (002); PR diffs no |
 | `ReadOnlyGitHubGateway` + `CiTools` | The LLM's read-only tools, with allowlists, caps and budgets | 0003 | yes, for CI root causes (002) |
-| AI services | Named models `fast` and `deep`, structured outputs | 0006 | `deep`, for CI root causes (002) |
+| AI services | Named models `fast` and `deep`, structured outputs | 0006 | `deep`, for CI root causes (002); `fast`, for review hints (003) |
 | Redaction filter | Strips token-like strings from any text sent to the LLM | 0003 | `SecretPatterns.redact` (002) |
 | Cache | `~/.cache/morning/`, keyed per section | 0008 | yes (002) |
 | Table renderer | Wraps cells to the terminal width; OSC-8 links on a TTY, markdown links with `--format md` | — | yes (001) |
@@ -69,7 +69,8 @@ Common options:
 | Tracking-issue comments and latest reopen | GraphQL | `tracking-issues.graphql`: 20 fixed alias slots (`@skip`), `comments(last: 30)` plus `timelineItems(last: 1, REOPENED_EVENT)` |
 | Linked issue status | GraphQL | `issue-status.graphql`: 50 fixed alias slots, `issueOrPullRequest`: `state`, `stateReason`, `assignees`, `closedByPullRequestsReferences(includeClosedPrs: true)`, cross-references (best effort) |
 | LLM tools: issue, search, file | GraphQL | `tool-issue.graphql`, `tool-search-issues.graphql`, `tool-file.graphql`; values as variables |
-| Review candidates (per configured repo) | GraphQL | `reviews-candidates.graphql`, 100 per page: labels, `files{path}`, size, `mergeable`, `reviewDecision`, `reviewRequests`, my reviews, rollup state |
+| Review candidates: scan (per configured repo) | GraphQL | `review-scan.graphql`: `search` (`repo:… is:pr is:open -is:draft -author:@me`, oldest first), 50 per page: labels, `files(first: 100){path}`, size, created time, user review requests, `viewer.login`. Richer pages time out on GitHub (HTTP 502 after about 10 s; 003 research R1). |
+| Review candidates: details (matching PRs only) | GraphQL | `review-details.graphql`: `nodes(ids:)`, at most 100 per request: `mergeable`, `reviewDecision`, `headRefOid`, `latestOpinionatedReviews`, head rollup state; `bodyText` only for `--explain` (`@include(if: $withBody)`) |
 | Workflow runs (filtered), jobs, job logs | hub4j | `GHRepository.queryWorkflowRuns()` (`created`, or `branch` + `status`), `GHWorkflowRun.listJobs()`, `GHWorkflowJob.downloadLogs()`; workflow paths through `getWorkflow(id)`, only for the `workflows` filter. A wrapping connector counts requests and retries 502/503/504 twice. |
 | PR file diff | hub4j | `GHPullRequest.listFiles()` → `getPatch()` |
 
@@ -81,7 +82,7 @@ Common options:
   |---|---|---|---|
   | CI root cause, for unmatched signatures only | `deep` | job and workflow names, log excerpt (about 8k tokens or less), candidate known issues (number, title, state, two-line summary) | `{ matchedIssue, isNew, rootCause (3 sentences at most), confidence }` |
   | PR failure relatedness, for checks the rules leave unclassified | `fast` | changed file list with line counts, failure excerpt | `{ related: yes\|no\|unsure, reason }` |
-  | Review explanation (`--explain`) | `fast` | title, body excerpt, relevant paths | one line |
+  | Review hint (`--explain`), top `explain-top` rows per section; no tools | `fast` | title, body excerpt (2 KB), matching paths (30), reasons, the section's interests | `{ note }`, one line of 160 characters or less, labelled as LLM output, no confidence (constitution 1.0.2) |
   | Summary | `deep` | compact JSON of all results (about 3k tokens) | ordered `{ item, why, link }` |
 
 - **Tools** (`CiTools` → `ReadOnlyGitHubGateway`, built per analysis; contracts in `specs/002-ci-status/contracts/llm.md`):
@@ -121,7 +122,7 @@ routine is in `examples/zakkak.yaml`.
 |---|---|
 | `my-prs` | `include-orgs`, `exclude-orgs` |
 | `ci-status` | `repo`, `branches`, `workflows`, `events`, `include-fork-prs`, `tracking.strategy` (`none` \| `workflow-inputs`), `tracking.inputs-job`, `tracking.issues` (`key`, `repo` \| `repo-key`, `jobs`; ADR-0009), `related-repos` |
-| `review-candidates` | `repo`, `labels`, `paths`, `title-keywords`, `weights`, `related-repos` |
+| `review-candidates` | `repo`, `labels`, `paths` (git-style globs), `title-keywords`, `on-hold-labels`, `weights`, `explain-top`, `related-repos` (parsed, unused) |
 | `summary` | `order` |
 | top level `llm` | `max-calls`, `enabled` |
 
@@ -173,6 +174,35 @@ The pipeline, per `ci-status` section (`ci.CiStatusRunner`; specs/002-ci-status,
 9. **LLM root cause.** For the remaining signatures across all sections, in the order "new",
    "seen before, different failure", the rest, up to the budget; one call per signature.
 
+## Review candidates analysis (spec 003)
+
+Per `review-candidates` section (`reviews.ReviewCandidatesRunner`; specs/003-review-candidates):
+
+1. **Scan** every open, non-draft PR not authored by me, in search pages of 50 (at most 1,000
+   results; a warning says when there are more).
+2. **Match** locally (research R3, R4): labels exactly, case-insensitive; `paths` as git-style
+   globs (`reviews.PathGlob`: `**/` is zero or more directories, `*` stays within a segment);
+   title keywords as case-insensitive substrings; a review request to me (users only, not teams).
+   A PR with more than 100 changed files gets no path matching and is flagged "too big".
+3. **Details** for the matching PRs only, at most 100 per request.
+4. **My reviews** (R5): my latest approval or change request on the head commit hides the PR (it
+   is the author's turn); one on an older commit adds "re-review".
+5. **Score and sort** (R6): `Σ weight × feature`, shown with one decimal; then the older PR, then
+   the lower number.
+
+   | Weight | Default | Feature |
+   |---|---|---|
+   | `review-requested` | 4 | my review is requested |
+   | `re-review` | 4 | step 4 |
+   | `ci-green` | 2 | head rollup `SUCCESS` |
+   | `approved-awaiting-more` | 1 | an approval by someone else, and `REVIEW_REQUIRED` |
+   | `small` | 1 | additions + deletions ≤ 200, not too big |
+   | `mergeable` | 1 | `MERGEABLE` |
+   | `age` | 1 | min(days open, 30) / 30 |
+   | `on-hold` | −3 | any `on-hold-labels` label |
+
+6. **Hints** (`--explain`, R7), after the CI root causes, with what is left of the run's budget.
+
 ## Cache (`~/.cache/morning/`)
 
 | Path | Content |
@@ -181,6 +211,7 @@ The pipeline, per `ci-status` section (`ci.CiStatusRunner`; specs/002-ci-status,
 | `inputs/{jobId}.json` | logged `key: value` inputs of a job |
 | `signatures/{hash}.json` | excerpt, where the signature was seen |
 | `llm/ci-root-cause/{key}.json` | LLM verdicts, with model and token counts |
+| `llm/review-hint/{key}.json` | review hints, keyed by prompt version, model, PR, head commit, interests and body excerpt |
 | `runs/{date}.json` | structured output of `all`, per section; input to `summary` |
 | `state.json` | timestamp of each section's last successful run |
 
@@ -222,6 +253,9 @@ dumps the records.
 - `ci-status` reads at most the last 30 comments of a tracking issue; a longer streak gives a
   warning.
 - hub4j maps event types it does not know (for example `dynamic`) to `unknown`.
+
+- `review-candidates` scans at most 1,000 open PRs (GitHub search's limit), does not match paths
+  of PRs with more than 100 changed files, and ignores team review requests.
 
 - `my-prs` shows at most 50 PRs (one search page) and warns when there are more.
 - Below about 92 columns the 7-column table is wider than the terminal: columns never

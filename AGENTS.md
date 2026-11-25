@@ -164,3 +164,16 @@ These summarise the constitution:
 - **Partial success and saved state.** Anything that advances a saved window must ask whether
   every row was actually processed. A run with LLM errors used to move `state.json` past the
   failures it never analysed (fixed; research R8).
+- **GraphQL page timeouts.** GitHub answers HTTP 502 when a GraphQL request takes more than about
+  10 s. `files`, the head commit's `statusCheckRollup` and `reviewDecision` are the expensive
+  fields (1–4 s each per 100 PRs). Scan light, then fetch details with `nodes(ids:)` for the few
+  rows that need them (003 research R1). `GraphQLQueries` retries 502/503/504 twice.
+- **Open-PR scans.** `search` with `is:pr is:open -is:draft -author:@me` beats
+  `repository.pullRequests(states: OPEN)`: drafts and my own PRs are dropped on the server. Search
+  returns at most 1,000 results.
+- **Two kinds of globs.** `ci.Globs` (job, branch and workflow names) lets `*` cross `/`.
+  `reviews.PathGlob` (file paths) is git-style: `**/` matches zero or more directories, and `*`
+  stays within one segment. Don't swap them.
+- **Nulls in config maps.** `Map.copyOf` and `List.copyOf` throw on null values, so `weights: {age: ~}`
+  crashed in the record constructor before validation. Copy maps that validation must see with
+  `new LinkedHashMap<>(…)`.

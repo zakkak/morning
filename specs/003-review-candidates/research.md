@@ -192,3 +192,24 @@ kept; the documents in `contracts/graphql.md` are the ones to build.
 | Relevant / hidden by R5 / listed | 12 / 1 / 11, of which 3 are re-reviews |
 | Requests / points | 9 / 17 |
 | Wall time (scan + details) | about 37 s |
+
+## R9. Live run (2026-11-25, read-only, the maintainer's token)
+
+| Measure | Value |
+|---|---|
+| Scanned (open, non-draft, not mine) | 340–341 |
+| Requests | 8: 7 scan pages + 1 details (SC-001: at most about 11) |
+| Wall time, `reviews` | 45 s |
+| Wall time, `all --no-llm` (my-prs, Mandrel CI, reviews) | 46 s |
+| Listed / hidden | 12 / 1 (58418: my approval on the head commit) |
+| Re-reviews | 58425, 58198 (my change requests on older commits) |
+| Too big and listed | none (the 4 large PRs match no label, keyword or review request) |
+
+Differences from R8 come from GitHub, not the code: 58420 was merged in the meantime, and two new
+PRs match `**/graal/**` (58752, 58744), so 13 PRs are relevant instead of 12. 52054 scores −1.0:
+on-hold label `triage/needs-rebase`, conflicting, failing CI.
+
+Ranking with the default weights: the two review requests and the re-reviews come first (58515
+8.3, 58425 7.3, 45176 7.0, 58198 6.6), then green path matches (4.0–4.3), then failing ones.
+
+Not yet measured: the `--explain` run with a real key (5 calls on the first run, 0 on the second).
