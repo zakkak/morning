@@ -70,7 +70,7 @@ results, in `order`, with each source's age and no GitHub request.
   - scenario 2: `all --no-llm` with `summary-e2e.yaml` (my-prs from the 001 fixtures, ci-status failing with 403): the my-prs table renders, the summary's From line shows `Mandrel CI failed at … ; showing …` from the seeded result, and the exit code is 1;
   - no seeded results → `no results yet` for every source and `Nothing to do.`;
   - a config without a summary section → `summary` exits 2 with `no summary section configured`, and `all` prints no summary;
-  - no GitHub token (analysis U1): `summary --no-llm` with `GITHUB_TOKEN`/`GH_TOKEN` unset and `gh` unavailable exits 0. It needs no token, because it makes no GitHub request;
+  - no GitHub token (analysis U1): surefire always sets `GITHUB_TOKEN`, so this is a plain unit test, `T/cli/SummaryWithoutTokenTest.java`. It builds a `SectionRunner` (fields set directly, as `LlmKeyCheckTest` does) whose `tokenResolver` always throws `CredentialsException`, and checks that `summary --no-llm` exits 0 and prints the list. `TokenResolver` is not changed;
   - `--format json` → the last document has `schema: morning.summary/1` (contracts/output-json.md);
   - the GitHub token sentinel never appears in the output.
 - [ ] T009 [P] [US1] Configs in `src/test/resources/config/`: `summary-e2e.yaml` (my-prs, ci-status `graalvm/mandrel` named `Mandrel CI`, review-candidates `quarkusio/quarkus`, summary) and `summary-order.yaml` (the same, with `order: [reviews, needs-owner]`).
