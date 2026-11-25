@@ -373,7 +373,7 @@ class ReviewsCommandTest {
         JsonNode hint = candidate(report, 101).path("hint");
         assertEquals("ANALYSED", hint.path("state").asText());
         assertEquals("llm", hint.path("source").asText());
-        assertEquals("Check the new substitution in NettySubstitutions against the GraalVM 25 API.", hint.path("text").asText());
+        assertEquals("Registers the AWT resources that native images need at run time, so AWT works without manual configuration.", hint.path("text").asText());
         assertEquals("ANALYSED", candidate(report, 106).path("hint").path("state").asText());
         assertTrue(candidate(report, 104).path("hint").isNull(), "below explain-top");
         assertTrue(variables(requests("ReviewDetails").get(0)).path("withBody").asBoolean());
@@ -402,8 +402,10 @@ class ReviewsCommandTest {
 
         assertEquals(0, result.exitCode(), result.getErrorOutput());
         String out = result.getOutput();
-        assertTrue(out.contains("| PR | Title | Why | Size | CI | Approvals | Score | LLM note |"), out);
-        assertTrue(out.contains("| 12.3 | Check the new substitution in NettySubstitutions against the GraalVM 25 API. |"), out);
+        assertTrue(out.contains("| PR | Title | Why | Size | CI | Approvals | Score | Summary |"), out);
+        // the LLM writes what the PR does; the priority comes from the score terms, highest first
+        assertTrue(out.contains("| 12.3 | LLM: Registers the AWT resources that native images need at run time, so AWT works without manual configuration.<br>Priority: CI green, small, mergeable, open 10 days |"), out);
+        assertTrue(out.contains("<br>Priority: CI green, small, mergeable, open 4 days, on hold |"), out);
         assertTrue(out.contains("| 5.0 | — |"), out);
         assertTrue(out.contains("- LLM: 2 calls, 0 cached, 0 skipped; 800 input / 60 output tokens"), out);
     }
@@ -416,6 +418,8 @@ class ReviewsCommandTest {
         JsonNode report = JSON.readTree(result.getOutput());
         assertEquals("NOT_ANALYSED", candidate(report, 101).path("hint").path("state").asText());
         assertTrue(report.path("llm").isNull());
+        String md = launcher.launch("--config", WEIGHTS, "reviews", "--explain", "--no-llm", "--format", "md").getOutput();
+        assertTrue(md.contains("| not analysed<br>Priority: CI green, small, mergeable, open 10 days |"), md);
         assertEquals(0, llmRequests().size());
         assertFalse(variables(requests("ReviewDetails").get(0)).path("withBody").asBoolean(true));
     }

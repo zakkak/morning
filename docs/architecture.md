@@ -55,7 +55,7 @@ Common options:
   --refresh             ignore cache
   --max-llm-calls=N     hard budget per run (default 15)
   --since=<time>        (ci) override the run window: ISO time, date, or 24h/3d
-  --explain             (reviews) one-line LLM note per top PR
+  --explain             (reviews) one-line LLM summary per top PR, with its computed priority
 ```
 
 ## GitHub access (ADR-0004)
@@ -82,7 +82,7 @@ Common options:
   |---|---|---|---|
   | CI root cause, for unmatched signatures only | `deep` | job and workflow names, log excerpt (about 8k tokens or less), candidate known issues (number, title, state, two-line summary) | `{ matchedIssue, isNew, rootCause (3 sentences at most), confidence }` |
   | PR failure relatedness, for checks the rules leave unclassified | `fast` | changed file list with line counts, failure excerpt | `{ related: yes\|no\|unsure, reason }` |
-  | Review hint (`--explain`), top `explain-top` rows per section; no tools | `fast` | title, body excerpt (2 KB), matching paths (30), reasons, the section's interests | `{ note }`, one line of 160 characters or less, labelled as LLM output, no confidence (constitution 1.0.2) |
+  | Review hint (`--explain`), top `explain-top` rows per section; no tools | `fast` | title, body excerpt (2 KB), matching paths (30), reasons, the section's interests | `{ note }`: what the PR does, one sentence of 160 characters or less, labelled as LLM output, no confidence (constitution 1.0.2); the priority shown next to it comes from the score terms, not the LLM |
   | Summary | `deep` | compact JSON of all results (about 3k tokens) | ordered `{ item, why, link }` |
 
 - **Tools** (`CiTools` → `ReadOnlyGitHubGateway`, built per analysis; contracts in `specs/002-ci-status/contracts/llm.md`):

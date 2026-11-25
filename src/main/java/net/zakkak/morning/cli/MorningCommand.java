@@ -88,7 +88,7 @@ public class MorningCommand implements Callable<Integer> {
     }
 
     @Option(names = "--explain", scope = ScopeType.INHERIT,
-            description = "reviews only: a one-line LLM note for each section's top explain-top PRs.")
+            description = "reviews only: a one-line LLM summary of what each section's top explain-top PRs do, with their priority.")
     void setExplain(boolean explain) {
         this.explain = explain;
     }

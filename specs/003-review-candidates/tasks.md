@@ -298,6 +298,8 @@ note (research R7, contracts/llm.md).
 - [X] T043 Live quickstart (read-only), with the LLM run only if the maintainer provides the key. Record requests, wall time, the hidden and re-review counts, and the `--explain` call and cache numbers in `specs/003-review-candidates/research.md`, as "R9. Live run".
 - [X] T044 Final `./mvnw verify`. Commit locally per task, ending each message with `Assisted-By: Claude Code claude-opus-5-5`.
 
+- [X] T045 Follow-up from the live `--explain` run (2026-11-25): the notes gave review advice. The maintainer asked for what the PR does and why it is a priority. Prompt `review-hint/2` asks for one sentence on what the PR changes and why. `ReviewCandidatesView` renders the Summary column as `LLM: <note>` plus a computed `Priority:` line from the score terms (spec Clarifications 2026-11-25, contracts/cli.md, contracts/llm.md).
+
 ---
 
 ## Dependencies and execution order

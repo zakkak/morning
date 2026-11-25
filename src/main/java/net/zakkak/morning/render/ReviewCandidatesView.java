@@ -1,21 +1,26 @@
 package net.zakkak.morning.render;
 
+import java.time.Duration;
+import java.time.Instant;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Locale;
 import java.util.stream.Collectors;
 
 import net.zakkak.morning.prs.ReviewDecision;
 import net.zakkak.morning.reviews.Candidate;
+import net.zakkak.morning.reviews.Hint;
 import net.zakkak.morning.reviews.Reason;
 import net.zakkak.morning.reviews.ReviewCandidatesReport;
+import net.zakkak.morning.reviews.ScoreTerm;
 
 /** The review-candidates report as a table and footer (specs/003-review-candidates/contracts/cli.md). */
 final class ReviewCandidatesView {
 
     static final List<String> HEADERS = List.of("PR", "Title", "Why", "Size", "CI", "Approvals", "Score");
-    /** Labelled as LLM output (constitution 1.0.2, Principle II). */
-    static final String LLM_HEADER = "LLM note";
+    /** The {@code --explain} column: an LLM summary, labelled as such (constitution 1.0.2), and the computed priority. */
+    static final String SUMMARY_HEADER = "Summary";
 
     private ReviewCandidatesView() {
     }
@@ -41,7 +46,7 @@ final class ReviewCandidatesView {
         boolean explained = explained(report);
         List<String> headers = new ArrayList<>(HEADERS);
         if (explained) {
-            headers.add(LLM_HEADER);
+            headers.add(SUMMARY_HEADER);
         }
         Table table = new Table(headers);
         for (Candidate c : report.candidates()) {
@@ -54,11 +59,35 @@ final class ReviewCandidatesView {
                     Cell.of(approvals(c)),
                     Cell.of(score(c.score()))));
             if (explained) {
-                row.add(Cell.of(c.hint() == null ? "—" : c.hint().label()));
+                row.add(Cell.of(c.hint() == null ? "—" : summary(c, report.generatedAt())));
             }
             table.add(row);
         }
         return table;
+    }
+
+    /** Two lines: the LLM's description, labelled, then the priority from the score terms (never from the LLM). */
+    static String summary(Candidate c, Instant now) {
+        Hint h = c.hint();
+        String what = h.state() == Hint.State.ANALYSED || h.state() == Hint.State.CACHED ? "LLM: " + h.text() : h.label();
+        return what + "\nPriority: " + priority(c, now);
+    }
+
+    /** The score terms in words, highest contribution first; negative terms last. */
+    static String priority(Candidate c, Instant now) {
+        List<String> parts = c.terms().stream().sorted(Comparator.comparingDouble(ScoreTerm::value).reversed())
+                .map(t -> switch (t.weight()) {
+                    case "review-requested" -> "review requested";
+                    case "re-review" -> "re-review";
+                    case "ci-green" -> "CI green";
+                    case "approved-awaiting-more" -> "approved, needs more reviews";
+                    case "small" -> "small";
+                    case "mergeable" -> "mergeable";
+                    case "age" -> "open " + Duration.between(c.pr().createdAt(), now).toDays() + " days";
+                    case "on-hold" -> "on hold";
+                    default -> t.weight();
+                }).toList();
+        return parts.isEmpty() ? "none" : String.join(", ", parts);
     }
 
     static String size(Candidate c) {

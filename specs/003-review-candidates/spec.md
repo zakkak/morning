@@ -33,6 +33,13 @@ section in `examples/zakkak.yaml`.
   the `re-review` weight.
 - Q: How many PRs does `--explain` cover? → A: the section's `explain-top`, default 5.
 
+### Session 2026-11-25
+
+- Q: After the first live run, the notes said how to do the review. What should they say? → A:
+  a short description of what the PR does, and why it is a priority. The LLM writes only the
+  description. The priority comes from the PR's score terms, rendered by code, so it is never
+  invented (Principle I).
+
 ## User Scenarios & Testing *(mandatory)*
 
 ### User Story 1 - A ranked list of relevant PRs per configured interest (Priority: P1)
@@ -67,10 +74,11 @@ ones. Check the filtering and the order.
 
 ---
 
-### User Story 2 - A one-line hint per PR (Priority: P3)
+### User Story 2 - A one-line summary per PR (Priority: P3)
 
 With `--explain`, each of the top N PRs (the section's `explain-top`, default 5) gets a
-one-line note on what to look at, given the section's interests.
+one-sentence LLM summary of what the PR does, followed by its priority: the reasons from its
+score terms (for example "review requested, CI green, small").
 
 **Why this priority**: Nice to have. Costs tokens. Off by default.
 

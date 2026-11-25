@@ -9,8 +9,8 @@ COMMAND
              review-candidates run; summary prints "not supported yet"
 
 GLOBAL OPTIONS (new)
-  --explain               reviews only: a one-line LLM note for each of a section's top
-                          explain-top PRs. Ignored by other commands.
+  --explain               reviews only: a one-line LLM summary of what each of a section's
+                          top explain-top PRs does, with its priority. Ignored by other commands.
 ```
 
 The LLM key is needed only with `--explain` (and not `--no-llm`). `morning reviews` alone makes
@@ -37,9 +37,14 @@ Hidden: 1 PR whose latest commit you already reviewed
 - **Approvals:** `<n> approval(s)` (by others), `changes requested`, or `—`, from
   `reviewDecision` and the approval count.
 - **Score:** one decimal. `--format json` has the per-weight terms.
-- With `--explain`, an **LLM note** column comes after Score. Rows below `explain-top` show `—`.
-  The other cells show the note, or `not analysed`, `not analysed (budget)` or
-  `not analysed (LLM error)`.
+- With `--explain`, a **Summary** column comes after Score. Rows below `explain-top` show `—`.
+  The other cells have two lines:
+  - `LLM: <what the PR does>`, or `not analysed`, `not analysed (budget)` or
+    `not analysed (LLM error)`;
+  - `Priority: <reasons>`, from the score terms, highest first: `review requested`,
+    `re-review`, `CI green`, `approved, needs more reviews`, `small`, `mergeable`,
+    `open <n> days`, `on hold`. Computed, never written by the LLM. `Priority: none` when no
+    term applies.
 - **Footer lines, each only when non-empty:** hidden count; warnings (for example "more than
   1,000 open PRs: only the oldest 1,000 were scanned"); the LLM usage line (only with
   `--explain` and the LLM in use).

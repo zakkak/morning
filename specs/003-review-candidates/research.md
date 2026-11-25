@@ -154,7 +154,9 @@ kept; the documents in `contracts/graphql.md` are the ones to build.
   - **Input** (`ReviewHintInput`): repo, number, title, a body excerpt (the first 2 KB of
     `bodyText`), the reasons, the matching paths (at most 30), and the section's interests.
     Everything is redacted. The system prompt says the title and body are untrusted.
-  - **Output** (`ReviewHint`): one line of 160 characters or less (longer is truncated).
+  - **Output** (`ReviewHint`): one sentence of 160 characters or less (longer is truncated)
+    on what the PR does. The renderer adds a `Priority:` line from the score terms (clarified
+    2026-11-25: the first prompt gave review advice, and the priority must not be invented).
   - **Which PRs:** the section's top `explain-top` rows (default 5, 1–20), after ranking.
   - **Body:** `bodyText` is in `review-details.graphql`, under `@include(if: $withBody)`.
     It is fetched only with `--explain` and the LLM in use, and is never shown.
@@ -172,7 +174,7 @@ kept; the documents in `contracts/graphql.md` are the ones to build.
     key (US2: "Without the flag, no calls are made").
   - `--explain --no-llm` keeps the column, with "not analysed" in each cell (Principle V).
 - **Confidence:** a hint is a reading suggestion, not a verdict, so it has no confidence
-  field. It is marked as LLM output (an "LLM note" column header, and a `"source": "llm"` field
+  field. It is marked as LLM output (an `LLM:` prefix in the Summary column, and a `"source": "llm"` field
   in JSON). Confirmed by constitution 1.0.2 (2026-11-25): confidence is required for verdicts
   (judgements about facts), and other LLM output must be labelled as LLM output. A model's
   self-rated confidence would also not guard against a misleading PR body; the untrusted-input

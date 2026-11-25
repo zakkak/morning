@@ -6,7 +6,7 @@
  "content": [
   {
    "type": "text",
-   "text": "{\"note\": \"Check the new substitution in NettySubstitutions against the GraalVM 25 API.\"}"
+   "text": "{\"note\": \"Registers the AWT resources that native images need at run time, so AWT works without manual configuration.\"}"
   }
  ],
  "stop_reason": "end_turn",
