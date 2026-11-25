@@ -9,6 +9,18 @@
 **Input**: User description: "Give a prioritized list of things to work on based on the
 above findings." (from the original `morning` skill)
 
+## Clarifications
+
+### Session 2026-11-25
+
+- Q: What is SC-002's baseline? → A: the latest run of the original `morning` skill
+  (2026-11-25, Claude Opus 5.5, main session plus subagents, measured from the Claude Code
+  transcript): 1,716,321 input tokens (cache reads included) and 25,058 output tokens, 1.74M in
+  total. The other three recorded runs used 3.57M, 4.38M and 6.10M.
+- Q: Where does `summary` read from: the latest `all` run, or each command's results? → A: every
+  command (`prs`, `ci`, `reviews`, `all`) saves its sections' results. `summary` combines the
+  latest saved result of each configured section and shows how old each one is.
+
 ## User Scenarios & Testing *(mandatory)*
 
 ### User Story 1 - One command for the whole routine, with a rule-based priority list (Priority: P1)
@@ -50,8 +62,8 @@ about 3k tokens or less.
   configured section.
 - **FR-005**: The priority order MUST come from the `summary` section's `order`; if it is
   absent, the default order applies.
-- **FR-002**: `summary` MUST read the saved results of the latest `all` run and MUST NOT
-  fetch from GitHub.
+- **FR-002**: Every command MUST save its sections' results. `summary` MUST read the latest
+  saved result of each configured section, show its age, and MUST NOT fetch from GitHub.
 - **FR-003**: The LLM input MUST contain only IDs, titles, states and one-line reasons,
   never logs.
 - **FR-004**: At the end of `all`, the system MUST print token usage and the number of
@@ -64,8 +76,7 @@ about 3k tokens or less.
 - **SC-001**: A typical `morning all` makes 5 LLM calls or fewer once the caches are
   warm.
 - **SC-002**: A typical day's `morning all` uses at least 80% fewer LLM tokens than the
-  original skill. [NEEDS CLARIFICATION: baseline token count of the original skill run,
-  needed to measure this]
+  original skill: at most about 348k tokens (input plus output), against the 1.74M baseline.
 
 ## Assumptions
 
