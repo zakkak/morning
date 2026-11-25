@@ -296,7 +296,7 @@ note (research R7, contracts/llm.md).
   - search with `-is:draft -author:@me` beats `repository.pullRequests` for open-PR scans;
   - path globs are git-style (`reviews.PathGlob`), not `ci.Globs`.
 - [ ] T043 Live quickstart (read-only), with the LLM run only if the maintainer provides the key. Record requests, wall time, the hidden and re-review counts, and the `--explain` call and cache numbers in `specs/003-review-candidates/research.md`, as "R9. Live run".
-- [ ] T044 Final `./mvnw verify`. Commit locally per task, ending each message with `Assisted-By: Claude Code claude-opus-5-5`.
+- [X] T044 Final `./mvnw verify`. Commit locally per task, ending each message with `Assisted-By: Claude Code claude-opus-5-5`.
 
 ---
 
