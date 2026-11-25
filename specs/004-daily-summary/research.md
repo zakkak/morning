@@ -111,3 +111,17 @@ document. Items keep their source's order within a category.
   yesterday's. That is 1 summary call, plus any new CI signature, plus `--explain` hints for
   changed PRs (off by default). `SummaryCommandTest` checks a warm second `all`: 0 calls, the
   summary cached too. `AllCommandTest` checks a cold run: the root causes plus 1.
+
+## R8. Live run (2026-11-25, read-only, the maintainer's token)
+
+| Run | Exit | Time | GitHub requests | Items |
+|---|---|---|---|---|
+| `morning --no-llm` (all three sections, then the summary) | 0 | 59 s | as in 001–003 | 10: 1 changes requested, 4 my CI failures, 5 reviews |
+| `morning summary --no-llm` | 0 | 1 s | 0 | the same 10, from the saved results |
+
+- Mandrel CI had no failed jobs in the window, so there are no new-ci-failures or needs-owner
+  items. The review section had exactly 5 candidates, so no "and N more" row.
+- `results/` holds one file per section (3), each with its `--format json` document.
+- The run moved Mandrel CI's saved window start (`state.json`), as any `morning ci` does.
+- Observation for tuning, not a defect: my-ci-failures reasons can be long, for example #456 with
+  10 failing matrix jobs. The 3-name cap plus `(+7)` keeps them to one line.

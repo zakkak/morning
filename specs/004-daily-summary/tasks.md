@@ -95,7 +95,7 @@ results, in `order`, with each source's age and no GitHub request.
     - `all` runs the sections, saves the results, then builds the summary when a summary section is configured;
     - `summary` without one → exit 2;
   - update `T/cli/PrsCommandTest.java`'s `allRunsMyPrsAndNotesUnimplementedSections`: the summary is now printed, and the case is renamed.
-- [ ] T014 [US1] `./mvnw verify` is green. **MVP checkpoint:** a live run of `morning --no-llm` with `examples/zakkak.yaml`, then `morning summary --no-llm` (no GitHub request). Record both in research as "R8. Live run".
+- [X] T014 [US1] `./mvnw verify` is green. **MVP checkpoint:** a live run of `morning --no-llm` with `examples/zakkak.yaml`, then `morning summary --no-llm` (no GitHub request). Record both in research as "R8. Live run".
 
 ---
 
