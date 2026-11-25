@@ -209,7 +209,7 @@ and request count.
   - `M/cli/ReviewsCommand.java` (`reviews`, like `CiCommand`), registered in `M/cli/MorningCommand.java` subcommands;
   - `M/cli/SectionRunner.java`: run `ReviewCandidatesSection` (remove it from `PLANNED`), render each report in config order, and handle a `GitHubException` per section as for the others;
   - update `AllCommand`'s Javadoc.
-- [ ] T028 [US1] `./mvnw verify` is green. **MVP checkpoint:** run the live quickstart (`reviews`, no `--explain`) and compare with research R8 (≤ 11 requests, #58418 hidden, #58198, #58420 and #58425 re-review). Record any difference in research before continuing.
+- [X] T028 [US1] `./mvnw verify` is green. **MVP checkpoint:** run the live quickstart (`reviews`, no `--explain`) and compare with research R8 (≤ 11 requests, #58418 hidden, #58198, #58420 and #58425 re-review). Record any difference in research before continuing.
 
 ---
 
@@ -225,8 +225,8 @@ note (research R7, contracts/llm.md).
 
 ### Tests (write first)
 
-- [ ] T029 [P] [US2] `F/anthropic/hint.json`: an Anthropic Messages response whose structured output is `{"note": "Check the new substitution in NettySubstitutions against the GraalVM 25 API."}`. Add `F/anthropic/README.md`. Add `bodyText` to `details.json` variants, as `F/details-with-body.json`: one body containing a fake `ghp_` token, which must be redacted.
-- [ ] T030 [P] [US2] `T/reviews/ReviewHintServiceTest.java`, with a fake `ReviewHintAnalyst` and a temp `CacheStore`:
+- [X] T029 [P] [US2] `F/anthropic/hint.json`: an Anthropic Messages response whose structured output is `{"note": "Check the new substitution in NettySubstitutions against the GraalVM 25 API."}`. Add `F/anthropic/README.md`. Add `bodyText` to `details.json` variants, as `F/details-with-body.json`: one body containing a fake `ghp_` token, which must be redacted.
+- [X] T030 [P] [US2] `T/reviews/ReviewHintServiceTest.java`, with a fake `ReviewHintAnalyst` and a temp `CacheStore`:
   - only the top `explain-top` get calls;
   - rows below get `hint == null`;
   - a cache hit → `CACHED`, no call, no budget used;
@@ -235,7 +235,7 @@ note (research R7, contracts/llm.md).
   - a note over 160 characters or on several lines → trimmed to one line of 160;
   - the input is redacted (no `ghp_…`), the body excerpt is ≤ 2 KB, and there are ≤ 30 paths;
   - the cache key changes with `headOid`, the body, the interests, the model and `PROMPT_VERSION`.
-- [ ] T031 [US2] In `ReviewsCommandTest`, with `quarkus.langchain4j.anthropic.base-url` set to WireMock (AGENTS.md lesson) and a temp cache dir:
+- [X] T031 [US2] In `ReviewsCommandTest`, with `quarkus.langchain4j.anthropic.base-url` set to WireMock (AGENTS.md lesson) and a temp cache dir:
   - `reviews --explain` with `reviews-weights.yaml` (`explain-top: 2`) → exactly 2 Anthropic requests, 2 notes in json `hint.text`, and `llm.calls == 2`. The details request sends `withBody: true`;
   - running it again → 0 Anthropic requests and `llm.cachedHits == 2`;
   - `reviews` without `--explain` → 0 Anthropic requests, `hint == null`, no key needed;
@@ -247,28 +247,28 @@ note (research R7, contracts/llm.md).
 
 ### Implementation
 
-- [ ] T032 [P] [US2] `--explain`:
+- [X] T032 [P] [US2] `--explain`:
   - `M/cli/MorningCommand.java`: an inherited boolean option, with description `reviews only: a one-line LLM note for each section's top explain-top PRs.`;
   - `M/cli/GlobalOptions.java`: a `boolean explain` component. Keep the 001 convenience constructor, which passes `false`.
-- [ ] T033 [P] [US2] `M/cli/LlmKeyCheck.java`: `needed` gets an `explain` argument, and is also true when `explain` and any `ReviewCandidatesSection` is selected. Update its callers and `T/cli/LlmKeyCheckTest.java` (a reviews section without explain → not needed; with explain → needed).
-- [ ] T034 [P] [US2] LLM types in `M/llm/`:
+- [X] T033 [P] [US2] `M/cli/LlmKeyCheck.java`: `needed` gets an `explain` argument, and is also true when `explain` and any `ReviewCandidatesSection` is selected. Update its callers and `T/cli/LlmKeyCheckTest.java` (a reviews section without explain → not needed; with explain → needed).
+- [X] T034 [P] [US2] LLM types in `M/llm/`:
   - `ReviewHint(note)` with `@Description` as in data-model.md;
   - `ReviewHintInput` and `Interests`;
   - `ReviewHinter` (`@SystemMessage(fromResource = "prompts/review-hint-system.txt")`);
   - `ReviewHintAnalyst`, with `PROMPT_VERSION = "review-hint/1"`, `hint(input)` and `model()`;
   - `LangChainReviewHintAnalyst` (`@ApplicationScoped`, `@ModelName("fast")`), built per call with `MessageWindowChatMemory.withMaxMessages(4)` and no tools. The user message is the `R/prompts/review-hint-user.txt` preamble plus the input JSON, as `LangChainRootCauseAnalyst` does it;
   - `R/application.properties`: `quarkus.langchain4j.anthropic.fast.chat-model.max-tokens=256`.
-- [ ] T035 [P] [US2] Prompts with the contracts/llm.md content:
+- [X] T035 [P] [US2] Prompts with the contracts/llm.md content:
   - `R/prompts/review-hint-system.txt`: untrusted title and body; one line; only files and areas from the input;
   - `R/prompts/review-hint-user.txt`: the preamble.
-- [ ] T036 [US2] `M/cache/CacheStore.java`: `Kind.REVIEW_HINT("llm/review-hint")`. `M/cache/Entries.java`: `HintEntry(inputHash, note, model, inputTokens, outputTokens, savedAt)`.
-- [ ] T037 [US2] `M/reviews/ReviewHintService.java`, per T030 and research R7:
+- [X] T036 [US2] `M/cache/CacheStore.java`: `Kind.REVIEW_HINT("llm/review-hint")`. `M/cache/Entries.java`: `HintEntry(inputHash, note, model, inputTokens, outputTokens, savedAt)`.
+- [X] T037 [US2] `M/reviews/ReviewHintService.java`, per T030 and research R7:
   - builds `ReviewHintInput`: `SecretPatterns.redact` on every string, the first 2 KB of `bodyText`, at most 30 `matchingPaths`;
   - SHA-256 cache key;
   - a shared run budget;
   - `LlmErrors.classify` on the first failure;
   - returns updated reports and the `LlmUsage` per section.
-- [ ] T038 [US2] `M/cli/SectionRunner.java`:
+- [X] T038 [US2] `M/cli/SectionRunner.java`:
   - pass `withBody = explain && llm` to the runner;
   - after the ci root causes, run `ReviewHintService` on the review reports with `budget − Σ ci reports' llm().calls()` (`CiStatusReport.llm()` is set per section by `RootCauseService`; cached hits don't count);
   - with `--explain` and no LLM, set every top-N hint to `NOT_ANALYSED`;
@@ -276,7 +276,7 @@ note (research R7, contracts/llm.md).
   - render after the hints.
 
   Render: the `LLM note` column only when `--explain`; `—` below `explain-top`; the LLM usage footer line in 002's format; json `hint.source = "llm"`.
-- [ ] T039 [US2] `./mvnw verify` is green.
+- [X] T039 [US2] `./mvnw verify` is green.
 
 ---
 

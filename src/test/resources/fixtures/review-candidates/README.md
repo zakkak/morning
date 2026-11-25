@@ -19,3 +19,6 @@ Hand-written in the shape of the live responses of 2026-11-24 (research R1, R8).
 Expected order: 109, 104, 101, 103, 102, 106, 110. Requests: 2 scan pages + 1 details = 3.
 
 `scan-empty.json` is a repository where nothing is open.
+
+`details-with-body.json` and `anthropic/` serve the `--explain` tests (US2); see
+`anthropic/README.md`.

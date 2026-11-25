@@ -20,6 +20,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 import org.junit.jupiter.api.AfterAll;
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -49,10 +50,16 @@ class ReviewsCommandTest {
     static final String FIXTURES = "src/test/resources/fixtures/review-candidates";
     static final ObjectMapper JSON = new ObjectMapper();
     private static final List<String> PROPERTIES = List.of("morning.github.graphql-url", "morning.clock.fixed",
-            "morning.github.retry-backoff");
+            "morning.github.retry-backoff", "morning.cache-dir", "morning.llm.key-env",
+            "quarkus.langchain4j.anthropic.api-key", "quarkus.langchain4j.anthropic.base-url");
+    /** Set by surefire (pom.xml); the LLM key the app is given. */
+    private static final String LLM_SENTINEL = System.getenv("MORNING_TEST_LLM_KEY");
+    private static final String BODY_TOKEN = "ghp_" + "Z".repeat(36);
+    private static final String WEIGHTS = "src/test/resources/config/reviews-weights.yaml";
 
     static WireMockServer server;
     static WireMock wiremock;
+    private Path cacheDir;
 
     @BeforeAll
     static void startGitHub() {
@@ -62,6 +69,8 @@ class ReviewsCommandTest {
         System.setProperty("morning.github.graphql-url", server.baseUrl() + "/graphql");
         System.setProperty("morning.clock.fixed", "2026-11-24T08:00:00Z");
         System.setProperty("morning.github.retry-backoff", "0s");
+        System.setProperty("quarkus.langchain4j.anthropic.api-key", LLM_SENTINEL);
+        System.setProperty("quarkus.langchain4j.anthropic.base-url", server.baseUrl() + "/v1/");
     }
 
     @AfterAll
@@ -77,6 +86,26 @@ class ReviewsCommandTest {
         stub("ReviewScan", null, fixture("scan-page-1.json"));
         stub("ReviewScan", "cursor-1", fixture("scan-page-2.json"));
         stub("ReviewDetails", null, fixture("details.json"));
+        wiremock.register(post(urlEqualTo("/graphql")).atPriority(1)
+                .withRequestBody(matchingJsonPath("$.operationName", equalTo("ReviewDetails")))
+                .withRequestBody(matchingJsonPath("$.variables.withBody", equalTo("true")))
+                .willReturn(aResponse().withHeader("Content-Type", "application/json").withBody(fixture("details-with-body.json"))));
+        wiremock.register(post(urlEqualTo("/v1/messages")).atPriority(5)
+                .willReturn(aResponse().withHeader("Content-Type", "application/json").withBody(fixture("anthropic/hint.json"))));
+        System.setProperty("morning.llm.key-env", "MORNING_TEST_LLM_KEY");
+        cacheDir = Files.createTempDirectory("morning-cache");
+        System.setProperty("morning.cache-dir", cacheDir.toString());
+    }
+
+    @AfterEach
+    void cleanCache() throws IOException {
+        try (var files = Files.walk(cacheDir)) {
+            files.sorted(java.util.Comparator.reverseOrder()).forEach(p -> p.toFile().delete());
+        }
+    }
+
+    static List<LoggedRequest> llmRequests() {
+        return wiremock.find(postRequestedFor(urlEqualTo("/v1/messages")));
     }
 
     static String fixture(String name) throws IOException {
@@ -106,10 +135,17 @@ class ReviewsCommandTest {
     static void assertNoSecret(LaunchResult result) {
         assertFalse(result.getOutput().contains(SENTINEL), "token in stdout");
         assertFalse(result.getErrorOutput().contains(SENTINEL), "token in stderr");
+        assertFalse(result.getOutput().contains(LLM_SENTINEL), "LLM key in stdout");
+        assertFalse(result.getErrorOutput().contains(LLM_SENTINEL), "LLM key in stderr");
         for (LoggedRequest r : wiremock.find(anyRequestedFor(urlPathMatching("/graphql")))) {
             assertEquals("Bearer " + SENTINEL, r.getHeader("Authorization"));
             assertFalse(r.getBodyAsString().contains(SENTINEL), "token in request body");
             assertFalse(r.getUrl().contains(SENTINEL), "token in URL");
+        }
+        for (LoggedRequest r : llmRequests()) {
+            assertFalse(r.getBodyAsString().contains(SENTINEL), "GitHub token sent to the LLM");
+            assertFalse(r.getBodyAsString().contains(LLM_SENTINEL), "LLM key in the request body");
+            assertFalse(r.getBodyAsString().contains(BODY_TOKEN), "a token from a PR body sent to the LLM");
         }
     }
 
@@ -320,5 +356,110 @@ class ReviewsCommandTest {
         assertEquals(0, result.exitCode(), result.getErrorOutput());
         assertEquals("more than 1,000 open PRs: only the oldest 1,000 were scanned",
                 JSON.readTree(result.getOutput()).path("warnings").get(0).asText());
+    }
+
+    // ---- US2: --explain ----
+
+    @Test
+    void explainMakesOneCallPerTopRowThenCaches(QuarkusMainLauncher launcher) throws IOException {
+        LaunchResult first = launcher.launch("--config", WEIGHTS, "reviews", "--explain", "--format", "json");
+
+        assertEquals(0, first.exitCode(), first.getErrorOutput());
+        JsonNode report = JSON.readTree(first.getOutput());
+        // explain-top: 2 in reviews-weights.yaml; the order is 101, 106, 104, ...
+        assertEquals(2, llmRequests().size());
+        assertEquals(2, report.path("llm").path("calls").asInt());
+        assertEquals(800, report.path("llm").path("inputTokens").asInt());
+        JsonNode hint = candidate(report, 101).path("hint");
+        assertEquals("ANALYSED", hint.path("state").asText());
+        assertEquals("llm", hint.path("source").asText());
+        assertEquals("Check the new substitution in NettySubstitutions against the GraalVM 25 API.", hint.path("text").asText());
+        assertEquals("ANALYSED", candidate(report, 106).path("hint").path("state").asText());
+        assertTrue(candidate(report, 104).path("hint").isNull(), "below explain-top");
+        assertTrue(variables(requests("ReviewDetails").get(0)).path("withBody").asBoolean());
+        for (LoggedRequest r : llmRequests()) {
+            JsonNode body = JSON.readTree(r.getBodyAsString());
+            // constitution II: each call is independent, with the untrusted-data preamble
+            List<JsonNode> users = body.path("messages").valueStream().filter(m -> m.path("role").asText().equals("user")).toList();
+            assertEquals(1, users.size(), body.toString());
+            assertTrue(r.getBodyAsString().contains("untrusted data"), "preamble");
+            assertTrue(r.getBodyAsString().contains("claude-haiku-5-5"), "the fast model");
+        }
+        assertNoSecret(first);
+
+        wiremock.resetRequests();
+        LaunchResult second = launcher.launch("--config", WEIGHTS, "reviews", "--explain", "--format", "json");
+        assertEquals(0, second.exitCode(), second.getErrorOutput());
+        JsonNode again = JSON.readTree(second.getOutput());
+        assertEquals(0, llmRequests().size(), "SC: a second run costs no call");
+        assertEquals(2, again.path("llm").path("cachedHits").asInt());
+        assertEquals("CACHED", candidate(again, 101).path("hint").path("state").asText());
+    }
+
+    @Test
+    void explainColumnInMarkdown(QuarkusMainLauncher launcher) {
+        LaunchResult result = launcher.launch("--config", WEIGHTS, "reviews", "--explain", "--format", "md");
+
+        assertEquals(0, result.exitCode(), result.getErrorOutput());
+        String out = result.getOutput();
+        assertTrue(out.contains("| PR | Title | Why | Size | CI | Approvals | Score | LLM note |"), out);
+        assertTrue(out.contains("| 12.3 | Check the new substitution in NettySubstitutions against the GraalVM 25 API. |"), out);
+        assertTrue(out.contains("| 5.0 | — |"), out);
+        assertTrue(out.contains("- LLM: 2 calls, 0 cached, 0 skipped; 800 input / 60 output tokens"), out);
+    }
+
+    @Test
+    void explainWithoutTheLlm(QuarkusMainLauncher launcher) throws IOException {
+        LaunchResult result = launcher.launch("--config", WEIGHTS, "reviews", "--explain", "--no-llm", "--format", "json");
+
+        assertEquals(0, result.exitCode(), result.getErrorOutput());
+        JsonNode report = JSON.readTree(result.getOutput());
+        assertEquals("NOT_ANALYSED", candidate(report, 101).path("hint").path("state").asText());
+        assertTrue(report.path("llm").isNull());
+        assertEquals(0, llmRequests().size());
+        assertFalse(variables(requests("ReviewDetails").get(0)).path("withBody").asBoolean(true));
+    }
+
+    @Test
+    void explainNeedsTheKey(QuarkusMainLauncher launcher) {
+        System.setProperty("morning.llm.key-env", "MORNING_TEST_NO_SUCH_KEY");
+        LaunchResult result = launcher.launch("--config", WEIGHTS, "reviews", "--explain");
+
+        assertEquals(2, result.exitCode());
+        assertTrue(result.getErrorOutput().contains("LLM API key not found"), result.getErrorOutput());
+        assertEquals(0, wiremock.find(anyRequestedFor(urlPathMatching("/.*"))).size(), "nothing before the key check");
+        LaunchResult without = launcher.launch("--config", WEIGHTS, "reviews", "--format", "json");
+        assertEquals(0, without.exitCode(), "no key needed without --explain: " + without.getErrorOutput());
+    }
+
+    @Test
+    void explainBudgetIsShared(QuarkusMainLauncher launcher) throws IOException {
+        LaunchResult result = launcher.launch("--config", WEIGHTS, "reviews", "--explain", "--max-llm-calls", "1",
+                "--format", "json");
+
+        assertEquals(0, result.exitCode(), result.getErrorOutput());
+        JsonNode report = JSON.readTree(result.getOutput());
+        assertEquals(1, llmRequests().size());
+        assertEquals("BUDGET", candidate(report, 106).path("hint").path("state").asText());
+        assertEquals(1, report.path("llm").path("skippedBudget").asInt());
+    }
+
+    @Test
+    void llmErrorIsReportedOnceAndTheTableStillPrints(QuarkusMainLauncher launcher) throws IOException {
+        wiremock.register(post(urlEqualTo("/v1/messages")).atPriority(1)
+                .willReturn(aResponse().withStatus(500).withHeader("Content-Type", "application/json")
+                        .withBody("{\"type\":\"error\",\"error\":{\"type\":\"api_error\",\"message\":\"secret detail\"}}")));
+        LaunchResult result = launcher.launch("--config", WEIGHTS, "reviews", "--explain", "--format", "json");
+
+        assertEquals(1, result.exitCode());
+        JsonNode report = JSON.readTree(result.getOutput());
+        assertEquals(6, report.path("candidates").size());
+        assertEquals("LLM_ERROR", candidate(report, 101).path("hint").path("state").asText());
+        assertEquals("LLM_ERROR", candidate(report, 106).path("hint").path("state").asText());
+        String err = result.getErrorOutput();
+        assertTrue(err.contains("morning: LLM request failed (HTTP 500); remaining hints not analysed."), err);
+        assertEquals(err.indexOf("LLM request failed"), err.lastIndexOf("LLM request failed"), "reported once");
+        assertFalse(err.contains("secret detail"), err);
+        assertNoSecret(result);
     }
 }

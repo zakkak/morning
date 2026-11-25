@@ -11,12 +11,15 @@ import org.junit.jupiter.api.Test;
 
 import net.zakkak.morning.config.CiStatusSection;
 import net.zakkak.morning.config.MyPrsSection;
+import net.zakkak.morning.config.ReviewCandidatesSection;
 import net.zakkak.morning.config.Section;
 
 class LlmKeyCheckTest {
 
     private static final List<Section> CI = List.of(new CiStatusSection(null, "a/b", null, null, null, null, null, null));
     private static final List<Section> PRS = List.of(new MyPrsSection(null, null, null));
+    private static final List<Section> REVIEWS = List.of(new ReviewCandidatesSection(null, "a/b", List.of("x"), null, null,
+            null, null, null, null));
 
     private static LlmKeyCheck check(boolean present, List<String> asked) {
         LlmKeyCheck c = new LlmKeyCheck();
@@ -43,7 +46,15 @@ class LlmKeyCheckTest {
         assertDoesNotThrow(() -> c.check(CI, false, false, 15), "llm.enabled: false");
         assertDoesNotThrow(() -> c.check(CI, false, true, 0), "--max-llm-calls=0");
         assertDoesNotThrow(() -> c.check(PRS, false, true, 15), "prs needs no LLM");
+        assertDoesNotThrow(() -> c.check(REVIEWS, false, true, 15, false), "reviews without --explain");
+        assertDoesNotThrow(() -> c.check(REVIEWS, true, true, 15, true), "reviews --explain --no-llm");
+        assertDoesNotThrow(() -> c.check(PRS, false, true, 15, true), "--explain is for reviews only");
         assertEquals(List.of(), asked);
+    }
+
+    @Test
+    void explainNeedsTheKey() {
+        assertThrows(MorningException.class, () -> check(false, new ArrayList<>()).check(REVIEWS, false, true, 15, true));
     }
 
     @Test

@@ -34,4 +34,9 @@ public final class Entries {
     public record VerdictEntry(String inputHash, String matchedIssue, String rootCause, String confidence, String model,
             long inputTokens, long outputTokens, Instant savedAt) {
     }
+
+    /** An LLM review hint, keyed by prompt version, model, PR, head commit, interests and body (003 research R7). */
+    public record HintEntry(String inputHash, String note, String model, long inputTokens, long outputTokens,
+            Instant savedAt) {
+    }
 }

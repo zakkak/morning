@@ -19,8 +19,6 @@ import net.zakkak.morning.cache.StateStore;
 import net.zakkak.morning.ci.CiStatusReport;
 import net.zakkak.morning.ci.CiStatusRunner;
 import net.zakkak.morning.ci.RootCauseService;
-import net.zakkak.morning.github.gateway.ReadOnlyGitHubGateway;
-import net.zakkak.morning.llm.RootCauseAnalyst;
 import net.zakkak.morning.config.CiStatusSection;
 import net.zakkak.morning.config.ConfigException;
 import net.zakkak.morning.config.ConfigLoader;
@@ -37,15 +35,22 @@ import net.zakkak.morning.github.GraphQLQueries;
 import net.zakkak.morning.github.TokenResolver;
 import net.zakkak.morning.github.actions.ActionsClientProducer;
 import net.zakkak.morning.github.actions.ActionsFetcher;
+import net.zakkak.morning.github.gateway.ReadOnlyGitHubGateway;
+import net.zakkak.morning.llm.LlmError;
+import net.zakkak.morning.llm.ReviewHintAnalyst;
+import net.zakkak.morning.llm.RootCauseAnalyst;
 import net.zakkak.morning.prs.MyPrsFetcher;
 import net.zakkak.morning.prs.MyPrsReport;
 import net.zakkak.morning.render.JsonRenderer;
 import net.zakkak.morning.render.MarkdownRenderer;
 import net.zakkak.morning.render.TerminalInfo;
 import net.zakkak.morning.render.TtyRenderer;
+import net.zakkak.morning.reviews.Candidate;
+import net.zakkak.morning.reviews.Hint;
 import net.zakkak.morning.reviews.ReviewCandidatesFetcher;
 import net.zakkak.morning.reviews.ReviewCandidatesReport;
 import net.zakkak.morning.reviews.ReviewCandidatesRunner;
+import net.zakkak.morning.reviews.ReviewHintService;
 
 /**
  * Loads the config, selects sections, resolves the token, then runs and renders each section.
@@ -75,6 +80,8 @@ public class SectionRunner {
     LlmKeyCheck llmKeyCheck;
     @Inject
     RootCauseAnalyst analyst;
+    @Inject
+    ReviewHintAnalyst hintAnalyst;
     @ConfigProperty(name = "morning.cache-dir")
     Optional<String> cacheDir;
 
@@ -121,6 +128,7 @@ public class SectionRunner {
         Optional<Instant> since = options.since() == null ? Optional.empty()
                 : Optional.of(SinceParser.parse(options.since(), clock));
         boolean anyCi = runnable.stream().anyMatch(CiStatusSection.class::isInstance);
+        boolean anyReviews = runnable.stream().anyMatch(ReviewCandidatesSection.class::isInstance);
 
         GitHubCredentials credentials;
         try {
@@ -130,14 +138,15 @@ public class SectionRunner {
         }
         boolean llm = !options.noLlm() && config.llm().enabled();
         int budget = options.maxLlmCalls() != null ? options.maxLlmCalls() : config.llm().maxCalls();
-        llmKeyCheck.check(runnable, options.noLlm(), config.llm().enabled(), budget);
+        llmKeyCheck.check(runnable, options.noLlm(), config.llm().enabled(), budget, options.explain());
+        boolean hints = options.explain() && anyReviews;
 
         OutputFormat format = options.format() != null ? options.format()
                 : TerminalInfo.stdoutIsTerminal() ? OutputFormat.tty : OutputFormat.md;
         int exit = ExitCodes.OK;
         CacheStore cache = null;
         StateStore state = null;
-        if (anyCi) {
+        if (anyCi || hints && llm) {
             java.nio.file.Path root = CacheStore.defaultRoot(cacheDir, System::getenv);
             cache = new CacheStore(root, options.refresh());
             state = new StateStore(root);
@@ -159,13 +168,14 @@ public class SectionRunner {
                         }
                         ci.put(c, new CiStatusRunner(actions, github, cache, state, clock).run(c, since));
                     } else if (section instanceof ReviewCandidatesSection r) {
-                        reviews.put(r, new ReviewCandidatesRunner(reviewsFetcher, github, clock).run(r, false));
+                        reviews.put(r, new ReviewCandidatesRunner(reviewsFetcher, github, clock).run(r, hints && llm));
                     }
                 } catch (GitHubException e) {
                     err.println("morning: section \"" + section.name() + "\": " + e.getMessage());
                     exit = ExitCodes.SECTION_FAILED;
                 }
             }
+            Optional<LlmError> llmError = Optional.empty();
             if (llm && !ci.isEmpty()) {
                 ActionsFetcher fetcher = actions;
                 RootCauseService.Outcome outcome = new RootCauseService(analyst, new ReadOnlyGitHubGateway(github, fetcher),
@@ -177,6 +187,27 @@ public class SectionRunner {
                 if (outcome.error().isPresent()) {
                     err.println("morning: " + outcome.error().get().message());
                     exit = ExitCodes.SECTION_FAILED;
+                }
+                llmError = outcome.error();
+            }
+            if (hints && !reviews.isEmpty()) {
+                List<ReviewCandidatesSection> sections = List.copyOf(reviews.keySet());
+                List<ReviewCandidatesReport> reports;
+                if (llm) {
+                    // root causes go first; hints get what is left of the run's budget (003 research R7)
+                    int left = Math.max(0, budget - ci.values().stream().mapToInt(c -> c.llm().calls()).sum());
+                    ReviewHintService.Outcome outcome = new ReviewHintService(hintAnalyst, cache, clock, left, llmError)
+                            .explain(sections, List.copyOf(reviews.values()));
+                    reports = outcome.reports();
+                    if (outcome.error().isPresent()) {
+                        err.println("morning: " + outcome.error().get().message("hints"));
+                        exit = ExitCodes.SECTION_FAILED;
+                    }
+                } else {
+                    reports = sections.stream().map(r -> notAnalysed(r, reviews.get(r))).toList();
+                }
+                for (int i = 0; i < sections.size(); i++) {
+                    reviews.put(sections.get(i), reports.get(i));
                 }
             }
             for (Map.Entry<CiStatusSection, CiStatusReport> e : ci.entrySet()) {
@@ -202,6 +233,16 @@ public class SectionRunner {
             case md -> MarkdownRenderer.render(report);
             case tty -> TtyRenderer.render(report, TerminalInfo.width(width), TerminalInfo.stdoutIsTerminal());
         };
+    }
+
+    /** {@code --explain} without the LLM: the top rows say "not analysed" (constitution V). */
+    private static ReviewCandidatesReport notAnalysed(ReviewCandidatesSection section, ReviewCandidatesReport report) {
+        List<Candidate> rows = new ArrayList<>();
+        for (int i = 0; i < report.candidates().size(); i++) {
+            Candidate c = report.candidates().get(i);
+            rows.add(i < section.explainTop() ? c.withHint(Hint.NOT_ANALYSED) : c);
+        }
+        return report.with(rows, null);
     }
 
     private static String render(ReviewCandidatesReport report, OutputFormat format, Integer width) {

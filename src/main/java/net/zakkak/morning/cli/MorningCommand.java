@@ -30,6 +30,7 @@ public class MorningCommand implements Callable<Integer> {
     private String since;
     private boolean refresh;
     private Integer maxLlmCalls;
+    private boolean explain;
 
     @Inject
     AllCommand all;
@@ -86,8 +87,14 @@ public class MorningCommand implements Callable<Integer> {
         this.maxLlmCalls = maxLlmCalls;
     }
 
+    @Option(names = "--explain", scope = ScopeType.INHERIT,
+            description = "reviews only: a one-line LLM note for each section's top explain-top PRs.")
+    void setExplain(boolean explain) {
+        this.explain = explain;
+    }
+
     public GlobalOptions options() {
-        return new GlobalOptions(config, List.copyOf(sections), format, width, noLlm, since, refresh, maxLlmCalls);
+        return new GlobalOptions(config, List.copyOf(sections), format, width, noLlm, since, refresh, maxLlmCalls, explain);
     }
 
     @Override

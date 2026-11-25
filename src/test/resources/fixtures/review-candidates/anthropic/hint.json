@@ -1,0 +1,18 @@
+{
+ "id": "msg_hint",
+ "type": "message",
+ "role": "assistant",
+ "model": "claude-haiku-5-5",
+ "content": [
+  {
+   "type": "text",
+   "text": "{\"note\": \"Check the new substitution in NettySubstitutions against the GraalVM 25 API.\"}"
+  }
+ ],
+ "stop_reason": "end_turn",
+ "stop_sequence": null,
+ "usage": {
+  "input_tokens": 400,
+  "output_tokens": 30
+ }
+}
