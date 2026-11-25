@@ -222,3 +222,33 @@ Ranking with the default weights: the two review requests and the re-reviews com
 | Second | 0 | 5 | 0 / 0 |
 
 The second run is fully cached, as R7 intends (Principle IV).
+
+## R10. The Why column, blocked PRs, and the `--explain` clause (2026-11-25)
+
+- **Why (approved 2026-11-25).** The maintainer's reference was an agent-written table with a
+  "Why it's quick" column ("CI green, review requested from you, no other reviews"; "You requested
+  changes; the author pushed a fix on 11-17. Re-review"). Facts that a rule can state are written
+  by code (`reviews.WhyFacts`), always: review requested, re-review with the push date, CI state,
+  other reviewers' approvals and change requests, merge conflicts, on hold, and "stalled since"
+  after 30 days without an update. CI and approvals leave their own columns; the relevance reasons
+  move to a Matches column, so tuning for SC-002 stays possible.
+- **Blocked (approved).** A PR is waiting on its author when my latest review or comment is newer
+  than its head commit's committer date. Live: #58198 (changes requested 11-09, a push 11-13, my
+  comment 11-13 20:17), #45176 (my comment 2026-02 after a 2024 commit, even though my review is
+  requested again; no exception, as approved), #58418 and #58425. #45812 is not blocked: its
+  commit came 9 minutes after my comment. Without a commit date, R5's rule (my review's commit)
+  applies.
+- **Data.** `review-details.graphql` always reads `updatedAt`, the head commit's `committedDate`,
+  `reviews(last: 20)` and `comments(last: 30)` (authors and times). 12 PRs: 1.8 s, 12 KB.
+  `$explain` adds the body, comment texts and the head commit's checks: 5.0 s and 149 KB for the
+  same 12 PRs, too close to the 10 s limit for 100. So the explain fields are fetched in a second
+  request for the top `explain-top` rows only (at most 20): one more request, only with
+  `--explain`.
+- **The clause.** Prompt `review-hint/3`: given the facts, title, 2 KB of body, the last 8 comments
+  (400 characters each), up to 20 failing check names, the matching paths and the interests, add
+  at most one clause (120 characters) the facts don't say, or nothing. It can be a verdict ("the
+  red Kubernetes job is likely unrelated"), so it carries a confidence (constitution 1.0.2) and is
+  shown as `LLM (medium): …` under the facts. The cache key covers the whole input, because
+  comments and checks change while the head commit stays.
+- **Not done:** "has a merge commit" and "another reviewer can cover X" from the reference table
+  need data or judgement beyond this input; the LLM may still offer the latter from the comments.

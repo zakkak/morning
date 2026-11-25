@@ -176,6 +176,7 @@ public final class JsonRenderer {
             m.put("mergeable", c.details().mergeable().name());
             m.put("reviewDecision", c.details().reviewDecision() == null ? null : c.details().reviewDecision().name());
             m.put("approvals", c.approvals());
+            m.put("why", c.why());
             m.put("score", c.score());
             m.put("terms", c.terms().stream().map(t -> {
                 Map<String, Object> tm = new LinkedHashMap<>();
@@ -190,12 +191,21 @@ public final class JsonRenderer {
                 h.put("state", c.hint().state().name());
                 h.put("source", "llm");
                 h.put("text", c.hint().text());
+                h.put("confidence", c.hint().confidence());
                 m.put("hint", h);
             }
             candidates.add(m);
         }
         root.put("candidates", candidates);
-        root.put("hiddenReviewed", report.hiddenReviewed());
+        root.put("hiddenReviewed", report.blocked().size());
+        root.put("blocked", report.blocked().stream().map(b -> {
+            Map<String, Object> bm = new LinkedHashMap<>();
+            bm.put("number", b.number());
+            bm.put("title", b.title());
+            bm.put("url", b.url());
+            bm.put("reason", b.reason());
+            return bm;
+        }).toList());
         root.put("llm", report.llm() == null ? null : llm(report.llm()));
         root.put("apiRequests", Map.of("graphql", report.graphqlRequests()));
         root.put("warnings", report.warnings());

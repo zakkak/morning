@@ -44,7 +44,7 @@ public final class MarkdownRenderer {
         } else {
             out.append(ReviewCandidatesView.table(report).renderMarkdown());
         }
-        List<String> footer = ReviewCandidatesView.footer(report);
+        List<String> footer = ReviewCandidatesView.footer(report, (text, url) -> "[" + text + "](" + url + ")");
         if (!footer.isEmpty()) {
             out.append('\n');
             footer.forEach(l -> out.append("- ").append(l).append('\n'));

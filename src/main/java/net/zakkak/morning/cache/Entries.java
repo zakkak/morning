@@ -35,8 +35,8 @@ public final class Entries {
             long inputTokens, long outputTokens, Instant savedAt) {
     }
 
-    /** An LLM review hint, keyed by prompt version, model, PR, head commit, interests and body (003 research R7). */
-    public record HintEntry(String inputHash, String note, String model, long inputTokens, long outputTokens,
-            Instant savedAt) {
+    /** An LLM review hint, keyed by prompt version, model, head commit and the whole input (003 research R7, R10). */
+    public record HintEntry(String inputHash, String note, String confidence, String model, long inputTokens,
+            long outputTokens, Instant savedAt) {
     }
 }

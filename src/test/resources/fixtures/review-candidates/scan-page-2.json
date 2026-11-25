@@ -4,7 +4,7 @@
       "login": "zakkak"
     },
     "search": {
-      "issueCount": 10,
+      "issueCount": 11,
       "pageInfo": {
         "hasNextPage": false,
         "endCursor": "cursor-2"
@@ -144,6 +144,36 @@
             "nodes": [
               {
                 "path": "core/runtime/src/main/java/io/quarkus/runtime/graal/E.java"
+              }
+            ]
+          },
+          "reviewRequests": {
+            "nodes": []
+          }
+        },
+        {
+          "id": "PR_111",
+          "number": 111,
+          "title": "Tidy native-image logging",
+          "url": "https://github.com/quarkusio/quarkus/pull/111",
+          "createdAt": "2026-11-12T08:00:00Z",
+          "author": {
+            "login": "contributor"
+          },
+          "additions": 3,
+          "deletions": 3,
+          "changedFiles": 1,
+          "labels": {
+            "nodes": [
+              {
+                "name": "area/native-image"
+              }
+            ]
+          },
+          "files": {
+            "nodes": [
+              {
+                "path": "core/runtime/src/main/java/G.java"
               }
             ]
           },

@@ -32,8 +32,14 @@ final class ReviewFixtures {
                 changedFiles, p.labels(), p.paths(), requested);
     }
 
+    /** Details with no dates and no activity: MyReviews falls back to comparing commits. */
     static PrDetails details(String id, RollupState rollup, Mergeable mergeable, ReviewDecision decision,
             List<OpinionatedReview> reviews) {
-        return new PrDetails(id, mergeable, decision, "head", rollup, reviews, null);
+        return new PrDetails(id, mergeable, decision, "head", rollup, reviews, null, null, List.of(), null, List.of());
+    }
+
+    static PrDetails details(List<OpinionatedReview> reviews, Instant headCommittedAt, List<Activity> activity) {
+        return new PrDetails("PR_1", Mergeable.MERGEABLE, ReviewDecision.REVIEW_REQUIRED, "head", RollupState.SUCCESS, reviews,
+                NOW, headCommittedAt, activity, null, List.of());
     }
 }

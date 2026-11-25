@@ -4,7 +4,7 @@
       "login": "zakkak"
     },
     "search": {
-      "issueCount": 10,
+      "issueCount": 11,
       "pageInfo": {
         "hasNextPage": true,
         "endCursor": "cursor-1"

@@ -23,6 +23,7 @@ import dev.langchain4j.model.output.TokenUsage;
 import dev.langchain4j.service.Result;
 import net.zakkak.morning.cache.CacheStore;
 import net.zakkak.morning.config.ReviewCandidatesSection;
+import net.zakkak.morning.llm.CiRootCauseVerdict;
 import net.zakkak.morning.llm.LlmError;
 import net.zakkak.morning.llm.ReviewHint;
 import net.zakkak.morning.llm.ReviewHintAnalyst;
@@ -51,7 +52,8 @@ class ReviewHintServiceTest {
             if (failure != null) {
                 throw failure;
             }
-            return Result.<ReviewHint> builder().content(new ReviewHint(note)).tokenUsage(new TokenUsage(100, 10)).build();
+            return Result.<ReviewHint> builder().content(new ReviewHint(note, CiRootCauseVerdict.Confidence.MEDIUM))
+                    .tokenUsage(new TokenUsage(100, 10)).build();
         }
 
         @Override
@@ -66,13 +68,19 @@ class ReviewHintServiceTest {
     }
 
     private static Candidate candidate(int n, String head, String body, List<String> paths) {
-        PrDetails d = new PrDetails("PR_" + n, Mergeable.MERGEABLE, ReviewDecision.REVIEW_REQUIRED, head, null, List.of(), body);
+        return candidate(n, head, body, paths, List.of(), List.of());
+    }
+
+    private static Candidate candidate(int n, String head, String body, List<String> paths, List<Activity> activity,
+            List<String> failing) {
+        PrDetails d = new PrDetails("PR_" + n, Mergeable.MERGEABLE, ReviewDecision.REVIEW_REQUIRED, head, null, List.of(), NOW,
+                NOW, activity, body, failing);
         return new Candidate(pr(n, "Title " + n, List.of(), paths), d, List.of(new Reason(Reason.Kind.PATH, "**/graal/**")),
-                paths, false, CiState.NONE, 0, 1.0, List.of(), null);
+                paths, false, CiState.NONE, 0, List.of("no CI", "no other reviews"), 1.0, List.of(), null);
     }
 
     private static ReviewCandidatesReport report(Candidate... cs) {
-        return new ReviewCandidatesReport("s", "quarkusio/quarkus", NOW, 10, List.of(cs), 0, null, 3, List.of());
+        return new ReviewCandidatesReport("s", "quarkusio/quarkus", "zakkak", NOW, 10, List.of(cs), List.of(), null, 3, List.of());
     }
 
     private ReviewHintService service(FakeAnalyst a, int budget, Optional<LlmError> prior) {
@@ -91,7 +99,7 @@ class ReviewHintServiceTest {
                         candidate(3, "h3", "b", List.of()))));
         assertEquals(2, a.inputs.size());
         List<Hint> h = hints(o);
-        assertEquals(new Hint(Hint.State.ANALYSED, "Check the substitution."), h.get(0));
+        assertEquals(new Hint(Hint.State.ANALYSED, "Check the substitution.", "MEDIUM"), h.get(0));
         assertEquals(Hint.State.ANALYSED, h.get(1).state());
         assertNull(h.get(2));
         assertEquals(2, o.reports().get(0).llm().calls());
@@ -106,7 +114,7 @@ class ReviewHintServiceTest {
         service(a, 15, Optional.empty()).explain(List.of(section(5)), List.of(r));
         ReviewHintService.Outcome second = service(a, 0, Optional.empty()).explain(List.of(section(5)), List.of(r));
         assertEquals(1, a.inputs.size());
-        assertEquals(new Hint(Hint.State.CACHED, "Check the substitution."), hints(second).get(0));
+        assertEquals(new Hint(Hint.State.CACHED, "Check the substitution.", "MEDIUM"), hints(second).get(0));
         assertEquals(1, second.reports().get(0).llm().cachedHits());
         assertEquals(0, second.reports().get(0).llm().calls());
     }
@@ -168,14 +176,34 @@ class ReviewHintServiceTest {
         assertFalse(in.bodyExcerpt().contains(TOKEN));
         assertEquals(ReviewHintService.BODY_CHARS, in.bodyExcerpt().length());
         assertEquals(30, in.matchingPaths().size());
-        assertEquals(List.of("**/graal/**"), in.reasons());
+        assertEquals(List.of("no CI", "no other reviews"), in.facts());
+        assertEquals("zakkak", in.reviewer());
         assertEquals(List.of("area/mandrel"), in.interests().labels());
+    }
+
+    @Test
+    void commentsAndChecksAreRedactedAndCapped() {
+        FakeAnalyst a = new FakeAnalyst();
+        List<Activity> activity = new ArrayList<>();
+        for (int i = 0; i < 12; i++) {
+            activity.add(new Activity("u" + i, Activity.Kind.COMMENT, NOW.minusSeconds(1000 - i), "comment " + i + " " + TOKEN
+                    + " " + "y".repeat(1000)));
+        }
+        activity.add(new Activity("r", Activity.Kind.REVIEW, NOW, null));
+        List<String> failing = IntStream.range(0, 25).mapToObj(i -> "check " + i).toList();
+        service(a, 15, Optional.empty()).explain(List.of(section(5)),
+                List.of(report(candidate(1, "h1", "b", List.of(), activity, failing))));
+        ReviewHintInput in = a.inputs.get(0);
+        assertEquals(8, in.comments().size());
+        assertEquals("u4", in.comments().get(0).author(), "the last 8, oldest first");
+        assertTrue(in.comments().stream().allMatch(c -> c.text().length() <= 400 && !c.text().contains(TOKEN)));
+        assertEquals(20, in.failingChecks().size());
     }
 
     @Test
     void noteIsOneShortLine() {
         assertEquals("first", ReviewHintService.oneLine("\n  first  \nsecond"));
-        assertEquals(160, ReviewHintService.oneLine("y".repeat(300)).length());
+        assertEquals(120, ReviewHintService.oneLine("y".repeat(300)).length());
         assertEquals("", ReviewHintService.oneLine(null));
     }
 }

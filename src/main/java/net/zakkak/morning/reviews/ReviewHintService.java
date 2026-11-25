@@ -16,6 +16,7 @@ import net.zakkak.morning.cache.CacheStore.Kind;
 import net.zakkak.morning.cache.Entries.HintEntry;
 import net.zakkak.morning.config.ReviewCandidatesSection;
 import net.zakkak.morning.config.SecretPatterns;
+import net.zakkak.morning.llm.HintComment;
 import net.zakkak.morning.llm.Interests;
 import net.zakkak.morning.llm.LlmError;
 import net.zakkak.morning.llm.LlmErrors;
@@ -33,7 +34,10 @@ public final class ReviewHintService {
 
     static final int BODY_CHARS = 2048;
     static final int MAX_PATHS = 30;
-    static final int MAX_NOTE = 160;
+    static final int MAX_NOTE = 120;
+    static final int MAX_FAILING = 20;
+    static final int MAX_COMMENTS = 8;
+    static final int COMMENT_CHARS = 400;
 
     public record Outcome(List<ReviewCandidatesReport> reports, Optional<LlmError> error) {
     }
@@ -78,11 +82,11 @@ public final class ReviewHintService {
                     candidates.add(c);
                     continue;
                 }
-                ReviewHintInput input = input(section, report, c);
+                ReviewHintInput input = input(section, report, c, report.viewer());
                 String key = cacheKey(input, c.details().headOid());
                 Optional<HintEntry> hit = cache.get(Kind.REVIEW_HINT, key, HintEntry.class);
                 if (hit.isPresent()) {
-                    candidates.add(c.withHint(new Hint(Hint.State.CACHED, hit.get().note())));
+                    candidates.add(c.withHint(new Hint(Hint.State.CACHED, hit.get().note(), hit.get().confidence())));
                     cached++;
                     continue;
                 }
@@ -105,9 +109,11 @@ public final class ReviewHintService {
                     long to = usage == null || usage.outputTokenCount() == null ? 0 : usage.outputTokenCount();
                     in += ti;
                     outTokens += to;
-                    String note = oneLine(result.content() == null ? null : result.content().note());
-                    cache.put(Kind.REVIEW_HINT, key, new HintEntry(key, note, analyst.model(), ti, to, clock.instant()));
-                    candidates.add(c.withHint(new Hint(Hint.State.ANALYSED, note)));
+                    ReviewHint h = result.content();
+                    String note = oneLine(h == null ? null : h.note());
+                    String confidence = h == null || h.confidence() == null ? "LOW" : h.confidence().name();
+                    cache.put(Kind.REVIEW_HINT, key, new HintEntry(key, note, confidence, analyst.model(), ti, to, clock.instant()));
+                    candidates.add(c.withHint(new Hint(Hint.State.ANALYSED, note, confidence)));
                 } catch (RuntimeException e) {
                     error = LlmErrors.classify(e);
                     newError = error;
@@ -120,18 +126,27 @@ public final class ReviewHintService {
         return new Outcome(out, Optional.ofNullable(newError));
     }
 
-    static ReviewHintInput input(ReviewCandidatesSection section, ReviewCandidatesReport report, Candidate c) {
-        String body = c.details().bodyText() == null ? "" : SecretPatterns.redact(c.details().bodyText());
-        if (body.length() > BODY_CHARS) {
-            body = body.substring(0, BODY_CHARS);
-        }
+    static ReviewHintInput input(ReviewCandidatesSection section, ReviewCandidatesReport report, Candidate c, String viewer) {
+        PrDetails d = c.details();
         List<String> paths = c.matchingPaths().stream().limit(MAX_PATHS).map(SecretPatterns::redact).toList();
-        return new ReviewHintInput(report.repo(), c.pr().number(), SecretPatterns.redact(c.pr().title()), body,
-                c.reasons().stream().map(Reason::label).map(SecretPatterns::redact).toList(), paths,
-                new Interests(section.labels(), section.paths(), section.titleKeywords()));
+        List<String> failing = d.failingChecks().stream().limit(MAX_FAILING).map(SecretPatterns::redact).toList();
+        List<Activity> comments = d.activity().stream()
+                .filter(a -> a.kind() == Activity.Kind.COMMENT && a.text() != null && !a.text().isBlank()).toList();
+        List<HintComment> recent = comments.subList(Math.max(0, comments.size() - MAX_COMMENTS), comments.size()).stream()
+                .map(a -> new HintComment(a.author(), a.at() == null ? null : a.at().toString().substring(0, 10),
+                        cut(SecretPatterns.redact(a.text()), COMMENT_CHARS)))
+                .toList();
+        return new ReviewHintInput(report.repo(), c.pr().number(), SecretPatterns.redact(c.pr().title()), viewer,
+                c.why(), cut(d.bodyText() == null ? "" : SecretPatterns.redact(d.bodyText()), BODY_CHARS), paths, failing,
+                recent, new Interests(section.labels(), section.paths(), section.titleKeywords()));
     }
 
-    /** The first non-blank line, at most 160 characters. */
+    /** Redact first, then cut: cutting first could leave half a token that the patterns no longer match. */
+    private static String cut(String s, int max) {
+        return s.length() <= max ? s : s.substring(0, max);
+    }
+
+    /** The first non-blank line, at most 120 characters. */
     static String oneLine(String note) {
         if (note == null) {
             return "";
@@ -141,9 +156,9 @@ public final class ReviewHintService {
     }
 
     private String cacheKey(ReviewHintInput input, String headOid) {
-        String text = String.join("\n", ReviewHintAnalyst.PROMPT_VERSION, analyst.model(),
-                input.repo() + "#" + input.number(), String.valueOf(headOid),
-                String.valueOf(input.interests()), input.bodyExcerpt());
+        // the whole input: facts, comments and failing checks change while the head commit stays
+        String text = String.join("\n", ReviewHintAnalyst.PROMPT_VERSION, analyst.model(), String.valueOf(headOid),
+                String.valueOf(input));
         try {
             return HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(text.getBytes(StandardCharsets.UTF_8)));
         } catch (NoSuchAlgorithmException e) {

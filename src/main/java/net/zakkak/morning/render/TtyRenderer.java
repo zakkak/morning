@@ -38,7 +38,8 @@ public final class TtyRenderer {
         } else {
             out.append(ReviewCandidatesView.table(report).renderBox(width, links));
         }
-        ReviewCandidatesView.footer(report).forEach(l -> out.append(l).append('\n'));
+        ReviewCandidatesView.footer(report, (text, url) -> links ? Table.OSC8_START + url + Table.OSC8_END + text
+                + Table.OSC8_START + Table.OSC8_END : text).forEach(l -> out.append(l).append('\n'));
         return out.toString();
     }
 }

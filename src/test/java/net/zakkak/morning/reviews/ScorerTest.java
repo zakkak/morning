@@ -35,7 +35,7 @@ class ScorerTest {
 
     private static Candidate score(Scorer s, ScannedPr p, List<Reason> reasons, PrDetails d, boolean tooBig) {
         Match m = new Match(p, reasons, List.of(), tooBig);
-        return s.candidate(m, d, MyReviews.apply(m, d, ME));
+        return s.candidate(m, d, MyReviews.apply(m, d, ME), List.of());
     }
 
     private Candidate score(ScannedPr p, PrDetails d) {

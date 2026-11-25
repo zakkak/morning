@@ -22,13 +22,15 @@ Schema `morning.review-candidates/1`: one document per section, streamed like
       "mergeable": "UNKNOWN",
       "reviewDecision": "CHANGES_REQUESTED",
       "approvals": 0,
+      "why": [ "you requested changes; the author pushed on 11-17", "CI green", "no other reviews" ],
       "score": 7.0,
       "terms": [ { "weight": "re-review", "value": 4.0 }, { "weight": "ci-green", "value": 2.0 },
                  { "weight": "small", "value": 1.0 } ],
-      "hint": { "state": "ANALYSED", "source": "llm", "text": "…" }
+      "hint": { "state": "ANALYSED", "source": "llm", "text": "…", "confidence": "MEDIUM" }
     }
   ],
   "hiddenReviewed": 1,
+  "blocked": [ { "number": 58198, "title": "…", "url": "…", "reason": "you requested changes" } ],
   "llm": { "calls": 5, "cachedHits": 0, "skippedBudget": 0, "inputTokens": 4100, "outputTokens": 210,
            "error": null },
   "apiRequests": { "graphql": 9 },
@@ -38,3 +40,5 @@ Schema `morning.review-candidates/1`: one document per section, streamed like
 
 - `hint` is `null` without `--explain`, and for rows below `explain-top`.
 - `llm` is `null` without `--explain`.
+- `why` is written by code (research R10); `hint.text` is the LLM's clause, empty when it had nothing to add.
+- `hiddenReviewed` is the length of `blocked` (kept for compatibility).

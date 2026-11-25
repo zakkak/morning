@@ -300,6 +300,8 @@ note (research R7, contracts/llm.md).
 
 - [X] T045 Follow-up from the live `--explain` run (2026-11-25): the notes gave review advice. The maintainer asked for what the PR does and why it is a priority. Prompt `review-hint/2` asks for one sentence on what the PR changes and why. `ReviewCandidatesView` renders the Summary column as `LLM: <note>` plus a computed `Priority:` line from the score terms (spec Clarifications 2026-11-25, contracts/cli.md, contracts/llm.md).
 
+- [X] T046 Second follow-up (2026-11-25, research R10): Why column written by code (`reviews.WhyFacts`), Matches column for the relevance reasons, the blocked rule (my latest review or comment newer than the head commit) with a "Blocked on their authors" footer line, and the `--explain` clause (prompt `review-hint/3`) with its confidence, from comments, failing checks and the body fetched in one more request for the top rows only. Replaces T045's Summary column.
+
 ---
 
 ## Dependencies and execution order

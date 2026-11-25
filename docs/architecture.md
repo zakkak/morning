@@ -55,7 +55,7 @@ Common options:
   --refresh             ignore cache
   --max-llm-calls=N     hard budget per run (default 15)
   --since=<time>        (ci) override the run window: ISO time, date, or 24h/3d
-  --explain             (reviews) one-line LLM summary per top PR, with its computed priority
+  --explain             (reviews) one short LLM clause, with confidence, under each top PR's Why facts
 ```
 
 ## GitHub access (ADR-0004)
@@ -70,7 +70,7 @@ Common options:
 | Linked issue status | GraphQL | `issue-status.graphql`: 50 fixed alias slots, `issueOrPullRequest`: `state`, `stateReason`, `assignees`, `closedByPullRequestsReferences(includeClosedPrs: true)`, cross-references (best effort) |
 | LLM tools: issue, search, file | GraphQL | `tool-issue.graphql`, `tool-search-issues.graphql`, `tool-file.graphql`; values as variables |
 | Review candidates: scan (per configured repo) | GraphQL | `review-scan.graphql`: `search` (`repo:… is:pr is:open -is:draft -author:@me`, oldest first), 50 per page: labels, `files(first: 100){path}`, size, created time, user review requests, `viewer.login`. Richer pages time out on GitHub (HTTP 502 after about 10 s; 003 research R1). |
-| Review candidates: details (matching PRs only) | GraphQL | `review-details.graphql`: `nodes(ids:)`, at most 100 per request: `mergeable`, `reviewDecision`, `headRefOid`, `latestOpinionatedReviews`, head rollup state; `bodyText` only for `--explain` (`@include(if: $withBody)`) |
+| Review candidates: details (matching PRs only) | GraphQL | `review-details.graphql`: `nodes(ids:)`, at most 100 per request: `mergeable`, `reviewDecision`, `updatedAt`, `headRefOid`, `latestOpinionatedReviews`, the last reviews and comments (authors, times), the head commit's date and rollup state. With `--explain`, a second request for the top rows adds `bodyText`, comment texts and check contexts (`@include(if: $explain)`; 003 research R10). |
 | Workflow runs (filtered), jobs, job logs | hub4j | `GHRepository.queryWorkflowRuns()` (`created`, or `branch` + `status`), `GHWorkflowRun.listJobs()`, `GHWorkflowJob.downloadLogs()`; workflow paths through `getWorkflow(id)`, only for the `workflows` filter. A wrapping connector counts requests and retries 502/503/504 twice. |
 | PR file diff | hub4j | `GHPullRequest.listFiles()` → `getPatch()` |
 
@@ -82,7 +82,7 @@ Common options:
   |---|---|---|---|
   | CI root cause, for unmatched signatures only | `deep` | job and workflow names, log excerpt (about 8k tokens or less), candidate known issues (number, title, state, two-line summary) | `{ matchedIssue, isNew, rootCause (3 sentences at most), confidence }` |
   | PR failure relatedness, for checks the rules leave unclassified | `fast` | changed file list with line counts, failure excerpt | `{ related: yes\|no\|unsure, reason }` |
-  | Review hint (`--explain`), top `explain-top` rows per section; no tools | `fast` | title, body excerpt (2 KB), matching paths (30), reasons, the section's interests | `{ note }`: what the PR does, one sentence of 160 characters or less, labelled as LLM output, no confidence (constitution 1.0.2); the priority shown next to it comes from the score terms, not the LLM |
+  | Review hint (`--explain`), top `explain-top` rows per section; no tools | `fast` | the Why facts, title, body excerpt (2 KB), last 8 comments, failing checks (20), matching paths (30), the section's interests | `{ note, confidence }`: one clause of 120 characters or less that the facts don't say, shown as `LLM (<confidence>): …` under the facts |
   | Summary | `deep` | compact JSON of all results (about 3k tokens) | ordered `{ item, why, link }` |
 
 - **Tools** (`CiTools` → `ReadOnlyGitHubGateway`, built per analysis; contracts in `specs/002-ci-status/contracts/llm.md`):
@@ -185,8 +185,11 @@ Per `review-candidates` section (`reviews.ReviewCandidatesRunner`; specs/003-rev
    title keywords as case-insensitive substrings; a review request to me (users only, not teams).
    A PR with more than 100 changed files gets no path matching and is flagged "too big".
 3. **Details** for the matching PRs only, at most 100 per request.
-4. **My reviews** (R5): my latest approval or change request on the head commit hides the PR (it
-   is the author's turn); one on an older commit adds "re-review".
+4. **My reviews** (R5, R10): when my latest review or comment is newer than the head commit, the
+   PR waits on its author and goes to the "Blocked on their authors" footer line; my latest
+   approval or change request on an older commit adds "re-review".
+4a. **Why** (R10): facts written by code: review requested, re-review with the push date, CI,
+   other reviews, conflicts, on hold, stalled (30 days).
 5. **Score and sort** (R6): `Σ weight × feature`, shown with one decimal; then the older PR, then
    the lower number.
 
@@ -201,7 +204,8 @@ Per `review-candidates` section (`reviews.ReviewCandidatesRunner`; specs/003-rev
    | `age` | 1 | min(days open, 30) / 30 |
    | `on-hold` | −3 | any `on-hold-labels` label |
 
-6. **Hints** (`--explain`, R7), after the CI root causes, with what is left of the run's budget.
+6. **Hints** (`--explain`, R7, R10): one more details request for the top rows, then one clause
+   per row, after the CI root causes, with what is left of the run's budget.
 
 ## Cache (`~/.cache/morning/`)
 

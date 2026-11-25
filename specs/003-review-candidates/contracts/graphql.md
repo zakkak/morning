@@ -31,17 +31,10 @@ query ReviewScan($q: String!, $after: String) {
 
 ## `review-details.graphql` (`Query.REVIEW_DETAILS`, operation `ReviewDetails`)
 
-```graphql
-# Details for the matching PRs only, at most 100 IDs per request (research R1).
-# $withBody is always sent (AGENTS.md: omitted non-null variables are rejected).
-query ReviewDetails($ids: [ID!]!, $withBody: Boolean!) {
-  nodes(ids: $ids) {
-    ... on PullRequest {
-      id mergeable reviewDecision headRefOid
-      bodyText @include(if: $withBody)
-      latestOpinionatedReviews(first: 30) { nodes { author { login } state commit { oid } } }
-      commits(last: 1) { nodes { commit { statusCheckRollup { state } } } }
-    }
-  }
-}
-```
+The checked-in document (`src/main/resources/graphql/review-details.graphql`) is the contract.
+It is called once with `$explain: false` for every matching PR (at most 100 IDs per request), and,
+with `--explain` and the LLM in use, once more with `$explain: true` for the top `explain-top`
+rows (research R10). Always: `mergeable`, `reviewDecision`, `updatedAt`, `headRefOid`,
+`latestOpinionatedReviews`, `reviews(last: 20)` and `comments(last: 30)` (authors and times), the
+head commit's `committedDate` and rollup state. With `$explain`: `bodyText`, comment texts, and the
+head commit's check contexts.

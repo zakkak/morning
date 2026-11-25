@@ -107,3 +107,17 @@ ScannedPr* ──InterestMatcher──► Match* ──details──► PrDetail
                          │
                      Scorer ──► Candidate* (sorted) ──ReviewHintService (top explain-top)──► report
 ```
+
+## Changes of 2026-11-25 (research R10)
+
+- `PrDetails` gains `updatedAt`, `headCommittedAt`, `activity` (`Activity(author, kind REVIEW|COMMENT,
+  at, text)`) and `failingChecks`; `bodyText`, comment texts and `failingChecks` are filled only by
+  the `$explain` request.
+- `MyReviews.Verdict(blocked, reasons, approvals, mine)`: `blocked` is the reason a PR waits on
+  its author, or null.
+- `Blocked(number, title, url, reason)`; `ReviewCandidatesReport` gains `viewer` and `blocked`
+  (replacing `hiddenReviewed`, which JSON still reports as `blocked.size()`).
+- `Candidate` gains `why` (the facts of `reviews.WhyFacts`).
+- `Hint(state, text, confidence)`; `ReviewHint(note, confidence)`; `ReviewHintInput` gains
+  `reviewer`, `facts`, `failingChecks` and `comments` (`HintComment(author, date, text)`) and drops
+  `reasons`; `HintEntry` gains `confidence`.

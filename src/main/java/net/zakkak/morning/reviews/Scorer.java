@@ -36,7 +36,7 @@ public final class Scorer {
         this.clock = clock;
     }
 
-    public Candidate candidate(Match m, PrDetails d, MyReviews.Verdict v) {
+    public Candidate candidate(Match m, PrDetails d, MyReviews.Verdict v, List<String> why) {
         ScannedPr pr = m.pr();
         CiState ci = CiState.of(d.rollup());
         List<ScoreTerm> terms = new ArrayList<>();
@@ -58,7 +58,7 @@ public final class Scorer {
             }
         }
         double score = round(terms.stream().mapToDouble(ScoreTerm::value).sum(), 10);
-        return new Candidate(pr, d, v.reasons(), m.matchingPaths(), m.tooBig(), ci, v.approvals(), score, terms, null);
+        return new Candidate(pr, d, v.reasons(), m.matchingPaths(), m.tooBig(), ci, v.approvals(), why, score, terms, null);
     }
 
     private static double has(MyReviews.Verdict v, Reason.Kind kind) {

@@ -88,8 +88,8 @@ class ReviewsCommandTest {
         stub("ReviewDetails", null, fixture("details.json"));
         wiremock.register(post(urlEqualTo("/graphql")).atPriority(1)
                 .withRequestBody(matchingJsonPath("$.operationName", equalTo("ReviewDetails")))
-                .withRequestBody(matchingJsonPath("$.variables.withBody", equalTo("true")))
-                .willReturn(aResponse().withHeader("Content-Type", "application/json").withBody(fixture("details-with-body.json"))));
+                .withRequestBody(matchingJsonPath("$.variables.explain", equalTo("true")))
+                .willReturn(aResponse().withHeader("Content-Type", "application/json").withBody(fixture("details-explain.json"))));
         wiremock.register(post(urlEqualTo("/v1/messages")).atPriority(5)
                 .willReturn(aResponse().withHeader("Content-Type", "application/json").withBody(fixture("anthropic/hint.json"))));
         System.setProperty("morning.llm.key-env", "MORNING_TEST_LLM_KEY");
@@ -158,6 +158,10 @@ class ReviewsCommandTest {
                 .orElseThrow(() -> new AssertionError("#" + number + " not listed"));
     }
 
+    private static List<String> why(JsonNode c) {
+        return c.path("why").valueStream().map(JsonNode::asText).toList();
+    }
+
     private static List<String> reasons(JsonNode c) {
         return c.path("reasons").valueStream()
                 .map(r -> r.path("kind").asText() + (r.path("detail").isNull() ? "" : " " + r.path("detail").asText()))
@@ -172,7 +176,7 @@ class ReviewsCommandTest {
         JsonNode report = JSON.readTree(result.getOutput());
         assertEquals("morning.review-candidates/1", report.path("schema").asText());
         assertEquals("Quarkus native-image reviews", report.path("section").asText());
-        assertEquals(10, report.path("scanned").asInt());
+        assertEquals(11, report.path("scanned").asInt());
 
         // Scenario 4 (ranked higher), 7 (green before failing) and the README's scores.
         assertEquals(List.of(109, 104, 101, 103, 102, 106, 110), numbers(report));
@@ -193,7 +197,18 @@ class ReviewsCommandTest {
         assertEquals(List.of("LABEL area/mandrel"), reasons(candidate(report, 110)));
 
         // Scenario 5: #108 is hidden; #105 and #107 are not relevant.
-        assertEquals(1, report.path("hiddenReviewed").asInt());
+        assertEquals(2, report.path("hiddenReviewed").asInt());
+        assertEquals(List.of("108 you approved", "111 you commented"), report.path("blocked").valueStream()
+                .map(b -> b.path("number").asInt() + " " + b.path("reason").asText()).toList());
+
+        // The Why facts (research R10), written by code.
+        assertEquals(List.of("you requested changes; the author pushed on 11-17", "CI green", "no other reviews"),
+                why(candidate(report, 109)));
+        assertEquals(List.of("review requested from you", "no CI", "no other reviews"), why(candidate(report, 104)));
+        assertEquals(List.of("CI running", "approved by galderz"), why(candidate(report, 103)));
+        assertEquals(List.of("CI failing", "no other reviews", "merge conflicts", "stalled since 06-01"),
+                why(candidate(report, 110)));
+        assertEquals(List.of("CI green", "no other reviews", "on hold (triage/on-ice)"), why(candidate(report, 106)));
 
         JsonNode c103 = candidate(report, 103);
         assertEquals("PENDING", c103.path("ci").asText());
@@ -211,8 +226,8 @@ class ReviewsCommandTest {
                 variables(scans.get(0)).path("q").asText());
         List<LoggedRequest> details = requests("ReviewDetails");
         assertEquals(1, details.size());
-        assertFalse(variables(details.get(0)).path("withBody").asBoolean(true));
-        assertEquals(List.of("PR_101", "PR_102", "PR_103", "PR_104", "PR_106", "PR_108", "PR_109", "PR_110"),
+        assertFalse(variables(details.get(0)).path("explain").asBoolean(true));
+        assertEquals(List.of("PR_101", "PR_102", "PR_103", "PR_104", "PR_106", "PR_108", "PR_109", "PR_110", "PR_111"),
                 variables(details.get(0)).path("ids").valueStream().map(JsonNode::asText).toList());
 
         // No LLM without --explain, and no key needed.
@@ -239,14 +254,17 @@ class ReviewsCommandTest {
 
         assertEquals(0, result.exitCode(), result.getErrorOutput());
         String out = result.getOutput();
-        assertTrue(out.contains("## Quarkus native-image reviews: quarkusio/quarkus, 7 of 10 open PRs"), out);
-        assertTrue(out.contains("| PR | Title | Why | Size | CI | Approvals | Score |"), out);
+        assertTrue(out.contains("## Quarkus native-image reviews: quarkusio/quarkus, 7 of 11 open PRs"), out);
+        assertTrue(out.contains("| PR | Title | Size | Why | Matches | Score |"), out);
         assertTrue(out.contains("[#109](https://github.com/quarkusio/quarkus/pull/109)"), out);
-        assertTrue(out.contains("re-review<br>**/nativeimage/**"), out);
-        assertTrue(out.contains("| +40 −210, 6 files | green | changes requested | 6.5 |"), out);
-        assertTrue(out.contains("| too big (303 files) | failing | — | 1.0 |"), out);
-        assertTrue(out.contains("| keyword: mandrel | +1 −1, 1 file | pending | 1 approval | 3.0 |"), out);
-        assertTrue(out.contains("- Hidden: 1 PR whose latest commit you already reviewed"), out);
+        assertTrue(out.contains("| +40 −210, 6 files | You requested changes; the author pushed on 11-17, CI green, no other reviews"
+                + " | **/nativeimage/** | 6.5 |"), out);
+        assertTrue(out.contains("| too big (303 files) | CI failing, no other reviews, merge conflicts, stalled since 06-01"
+                + " | label: area/mandrel | 1.0 |"), out);
+        assertTrue(out.contains("| +1 −1, 1 file | CI running, approved by galderz | keyword: mandrel | 3.0 |"), out);
+        assertTrue(out.contains("| Review requested from you, no CI, no other reviews | — | 5.0 |"), out);
+        assertTrue(out.contains("- Blocked on their authors: [#108](https://github.com/quarkusio/quarkus/pull/108) (you approved), "
+                + "[#111](https://github.com/quarkusio/quarkus/pull/111) (you commented)"), out);
         assertFalse(out.contains("LLM"), out);
     }
 
@@ -373,10 +391,21 @@ class ReviewsCommandTest {
         JsonNode hint = candidate(report, 101).path("hint");
         assertEquals("ANALYSED", hint.path("state").asText());
         assertEquals("llm", hint.path("source").asText());
-        assertEquals("Registers the AWT resources that native images need at run time, so AWT works without manual configuration.", hint.path("text").asText());
+        assertEquals("a comment asks you to check the AWT part", hint.path("text").asText());
+        assertEquals("MEDIUM", hint.path("confidence").asText());
         assertEquals("ANALYSED", candidate(report, 106).path("hint").path("state").asText());
         assertTrue(candidate(report, 104).path("hint").isNull(), "below explain-top");
-        assertTrue(variables(requests("ReviewDetails").get(0)).path("withBody").asBoolean());
+        // research R10: one more details request, for the top explain-top rows only
+        List<LoggedRequest> details = requests("ReviewDetails");
+        assertEquals(2, details.size());
+        assertFalse(variables(details.get(0)).path("explain").asBoolean(true));
+        assertTrue(variables(details.get(1)).path("explain").asBoolean());
+        assertEquals(List.of("PR_101", "PR_106"),
+                variables(details.get(1)).path("ids").valueStream().map(JsonNode::asText).toList());
+        assertEquals(4, report.path("apiRequests").path("graphql").asInt());
+        String llmBody = llmRequests().get(0).getBodyAsString() + llmRequests().get(1).getBodyAsString();
+        assertTrue(llmBody.contains("could you check the AWT part"), "comments reach the LLM");
+        assertTrue(llmBody.contains("CI green") && llmBody.contains("no other reviews"), "the facts reach the LLM");
         for (LoggedRequest r : llmRequests()) {
             JsonNode body = JSON.readTree(r.getBodyAsString());
             // constitution II: each call is independent, with the untrusted-data preamble
@@ -402,11 +431,10 @@ class ReviewsCommandTest {
 
         assertEquals(0, result.exitCode(), result.getErrorOutput());
         String out = result.getOutput();
-        assertTrue(out.contains("| PR | Title | Why | Size | CI | Approvals | Score | Summary |"), out);
-        // the LLM writes what the PR does; the priority comes from the score terms, highest first
-        assertTrue(out.contains("| 12.3 | LLM: Registers the AWT resources that native images need at run time, so AWT works without manual configuration.<br>Priority: CI green, small, mergeable, open 10 days |"), out);
-        assertTrue(out.contains("<br>Priority: CI green, small, mergeable, open 4 days, on hold |"), out);
-        assertTrue(out.contains("| 5.0 | — |"), out);
+        assertTrue(out.contains("| PR | Title | Size | Why | Matches | Score |"), out);
+        // code writes the facts; the LLM's clause follows on its own line, with its confidence
+        assertTrue(out.contains("| CI green, no other reviews<br>LLM (medium): a comment asks you to check the AWT part | label: area/native-image | 12.3 |"), out);
+        assertTrue(out.contains("| Review requested from you, no CI, no other reviews | — | 5.0 |"), out);
         assertTrue(out.contains("- LLM: 2 calls, 0 cached, 0 skipped; 800 input / 60 output tokens"), out);
     }
 
@@ -419,9 +447,10 @@ class ReviewsCommandTest {
         assertEquals("NOT_ANALYSED", candidate(report, 101).path("hint").path("state").asText());
         assertTrue(report.path("llm").isNull());
         String md = launcher.launch("--config", WEIGHTS, "reviews", "--explain", "--no-llm", "--format", "md").getOutput();
-        assertTrue(md.contains("| not analysed<br>Priority: CI green, small, mergeable, open 10 days |"), md);
+        assertTrue(md.contains("| CI green, no other reviews<br>LLM: not analysed | label: area/native-image | 12.3 |"), md);
         assertEquals(0, llmRequests().size());
-        assertFalse(variables(requests("ReviewDetails").get(0)).path("withBody").asBoolean(true));
+        assertEquals(2, requests("ReviewDetails").size(), "one per run, never with explain");
+        assertFalse(variables(requests("ReviewDetails").get(0)).path("explain").asBoolean(true));
     }
 
     @Test

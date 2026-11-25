@@ -5,6 +5,7 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 import com.fasterxml.jackson.databind.JsonNode;
 
@@ -24,6 +25,8 @@ public class ReviewCandidatesFetcher {
     public static final int SEARCH_LIMIT = 1000;
     /** {@code nodes(ids:)} takes at most 100 IDs. */
     public static final int DETAILS_CHUNK = 100;
+    /** CheckRun conclusions and StatusContext states that count as failing. */
+    private static final Set<String> FAILING = Set.of("FAILURE", "TIMED_OUT", "STARTUP_FAILURE", "ERROR");
 
     /** The search string: built from the validated repo only, no other user text (Principle III). */
     static String searchQuery(ReviewCandidatesSection section) {
@@ -57,11 +60,12 @@ public class ReviewCandidatesFetcher {
         return new Scan(viewer, total, prs);
     }
 
-    public List<PrDetails> details(List<String> ids, boolean withBody, GraphQLQueries github) {
+    /** @param explain also fetch the body, comment texts and failing checks (research R10) */
+    public List<PrDetails> details(List<String> ids, boolean explain, GraphQLQueries github) {
         List<PrDetails> out = new ArrayList<>();
         for (int i = 0; i < ids.size(); i += DETAILS_CHUNK) {
             List<String> chunk = ids.subList(i, Math.min(ids.size(), i + DETAILS_CHUNK));
-            JsonNode data = github.execute(Query.REVIEW_DETAILS, Map.of("ids", chunk, "withBody", withBody));
+            JsonNode data = github.execute(Query.REVIEW_DETAILS, Map.of("ids", chunk, "explain", explain));
             for (JsonNode n : data.path("nodes")) {
                 if (n.hasNonNull("id")) {
                     out.add(details(n));
@@ -96,10 +100,33 @@ public class ReviewCandidatesFetcher {
                 reviews.add(new OpinionatedReview(text(r.path("author"), "login"), state, text(r.path("commit"), "oid")));
             }
         }
-        JsonNode rollup = n.path("commits").path("nodes").path(0).path("commit").path("statusCheckRollup");
+        JsonNode commit = n.path("commits").path("nodes").path(0).path("commit");
+        JsonNode rollup = commit.path("statusCheckRollup");
+        List<Activity> activity = new ArrayList<>();
+        for (JsonNode r : n.path("reviews").path("nodes")) {
+            activity.add(new Activity(text(r.path("author"), "login"), Activity.Kind.REVIEW, instant(r, "submittedAt"), null));
+        }
+        for (JsonNode c : n.path("comments").path("nodes")) {
+            activity.add(new Activity(text(c.path("author"), "login"), Activity.Kind.COMMENT, instant(c, "createdAt"),
+                    text(c, "bodyText")));
+        }
+        List<String> failing = new ArrayList<>();
+        for (JsonNode c : rollup.path("contexts").path("nodes")) {
+            String name = "CheckRun".equals(text(c, "__typename")) ? text(c, "name") : text(c, "context");
+            String outcome = "CheckRun".equals(text(c, "__typename")) ? text(c, "conclusion") : text(c, "state");
+            if (name != null && FAILING.contains(String.valueOf(outcome))) {
+                failing.add(name);
+            }
+        }
         return new PrDetails(text(n, "id"), enumOr(Mergeable.class, text(n, "mergeable"), Mergeable.UNKNOWN),
                 enumOr(ReviewDecision.class, text(n, "reviewDecision"), null), text(n, "headRefOid"),
-                enumOr(RollupState.class, text(rollup, "state"), null), reviews, text(n, "bodyText"));
+                enumOr(RollupState.class, text(rollup, "state"), null), reviews, instant(n, "updatedAt"),
+                instant(commit, "committedDate"), activity, text(n, "bodyText"), failing);
+    }
+
+    private static Instant instant(JsonNode n, String field) {
+        String t = text(n, field);
+        return t == null ? null : Instant.parse(t);
     }
 
     private static String text(JsonNode n, String field) {

@@ -39,6 +39,14 @@ section in `examples/zakkak.yaml`.
   a short description of what the PR does, and why it is a priority. The LLM writes only the
   description. The priority comes from the PR's score terms, rendered by code, so it is never
   invented (Principle I).
+- Q: Can the Why column read like a reason the review would be quick ("CI green, review requested
+  from you, no other reviews")? → A: yes. Code writes these facts, always, with no LLM. With
+  `--explain`, the LLM adds one short clause the facts can't give (for example "the red Kubernetes
+  job is likely unrelated"), from recent comments, failing checks and the body, with its confidence.
+  This replaces the summary and Priority line above. The relevance reasons move to a Matches column.
+- Q: How are PRs that wait on their authors handled? → A: a PR is waiting on its author when my
+  latest review or comment is newer than its head commit. Such PRs are listed in one footer line,
+  "Blocked on their authors: #N (you requested changes), …".
 
 ## User Scenarios & Testing *(mandatory)*
 
@@ -64,8 +72,9 @@ ones. Check the filtering and the order.
    is listed, with "keyword: <word>" as the reason.
 4. **Given** a PR where my review is requested, **Then** it is listed and ranked higher,
    even if no interest matches.
-5. **Given** a PR whose latest review by me approves it or requests changes, with no newer
-   commits, **Then** it is not listed.
+5. **Given** a PR where my latest review or comment is newer than its head commit, **Then** it is
+   not in the table, but in the "Blocked on their authors" line, with the reason ("you requested
+   changes", "you approved" or "you commented").
 6. **Given** a PR whose latest approving or changes-requesting review by me is older than its
    head commit, **Then** it is listed with "re-review" as a reason, and ranked higher.
 7. **Given** two relevant PRs that differ only in CI state, **Then** the green one ranks
@@ -74,11 +83,13 @@ ones. Check the filtering and the order.
 
 ---
 
-### User Story 2 - A one-line summary per PR (Priority: P3)
+### User Story 2 - A judgement clause per PR (Priority: P3)
 
-With `--explain`, each of the top N PRs (the section's `explain-top`, default 5) gets a
-one-sentence LLM summary of what the PR does, followed by its priority: the reasons from its
-score terms (for example "review requested, CI green, small").
+With `--explain`, each of the top N PRs (the section's `explain-top`, default 5) gets one short
+LLM clause under its Why facts, with its confidence: something the facts can't say that changes
+how quickly I can act. For example, a failing check that looks unrelated to the change, an open
+question in the comments, or another reviewer better placed for part of it. A rule can't do this:
+it needs reading comments, check names and the description (Principle I).
 
 **Why this priority**: Nice to have. Costs tokens. Off by default.
 
@@ -108,8 +119,9 @@ N notes. Without the flag, no calls are made.
   review requested from me (++), re-review after newer commits (++), CI green (+), at least one approval and waiting for more
   (+), small size (+), mergeable (+), age (slight +), and a penalty for configurable "on
   hold" labels (−). Every weight can be overridden per section.
-- **FR-004**: Output MUST be grouped by section. Each row MUST show the PR, title, why it
-  is relevant, size, CI state, approvals and score.
+- **FR-004**: Output MUST be grouped by section. Each row MUST show the PR, title, size, why
+  my review could be quick (facts: review request or re-review, CI state, other reviews,
+  conflicts, on hold, stalled), the matching interests, and the score.
 
 ## Success Criteria *(mandatory)*
 

@@ -6,7 +6,7 @@
  "content": [
   {
    "type": "text",
-   "text": "{\"note\": \"Registers the AWT resources that native images need at run time, so AWT works without manual configuration.\"}"
+   "text": "{\"note\": \"a comment asks you to check the AWT part\", \"confidence\": \"MEDIUM\"}"
   }
  ],
  "stop_reason": "end_turn",

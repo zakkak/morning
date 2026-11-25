@@ -24,8 +24,11 @@ public final class ReviewCandidatesRunner {
         this.clock = clock;
     }
 
-    /** @param withBody fetch PR bodies, for {@code --explain} with the LLM in use (research R7) */
-    public ReviewCandidatesReport run(ReviewCandidatesSection section, boolean withBody) {
+    /**
+     * @param explain fetch what the {@code --explain} call reads (body, comments, failing checks) for
+     *        the top {@code explain-top} rows, in one more request (research R10)
+     */
+    public ReviewCandidatesReport run(ReviewCandidatesSection section, boolean explain) {
         int before = github.requests();
         Scan scan = fetcher.scan(section, github);
         List<String> warnings = new ArrayList<>();
@@ -35,12 +38,11 @@ public final class ReviewCandidatesRunner {
         InterestMatcher matcher = new InterestMatcher(section);
         List<Match> matches = scan.prs().stream().map(pr -> matcher.match(pr, scan.viewer()))
                 .flatMap(Optional::stream).toList();
-        Map<String, PrDetails> details = matches.isEmpty() ? Map.of()
-                : fetcher.details(matches.stream().map(m -> m.pr().id()).toList(), withBody, github).stream()
-                        .collect(Collectors.toMap(PrDetails::id, Function.identity(), (a, b) -> a));
+        Map<String, PrDetails> details = byId(matches.isEmpty() ? List.of()
+                : fetcher.details(matches.stream().map(m -> m.pr().id()).toList(), false, github));
         Scorer scorer = new Scorer(Weights.of(section.weights()), section.onHoldLabels(), clock);
         List<Candidate> candidates = new ArrayList<>();
-        int hidden = 0;
+        List<Blocked> blocked = new ArrayList<>();
         for (Match m : matches) {
             PrDetails d = details.get(m.pr().id());
             if (d == null) {
@@ -49,13 +51,30 @@ public final class ReviewCandidatesRunner {
             }
             MyReviews.Verdict v = MyReviews.apply(m, d, scan.viewer());
             if (v.hidden()) {
-                hidden++;
+                blocked.add(new Blocked(m.pr().number(), m.pr().title(), m.pr().url(), v.blocked()));
                 continue;
             }
-            candidates.add(scorer.candidate(m, d, v));
+            List<String> why = WhyFacts.of(m, d, v, scan.viewer(), section.onHoldLabels(), clock.instant());
+            candidates.add(scorer.candidate(m, d, v, why));
         }
         candidates.sort(Scorer.ORDER);
-        return new ReviewCandidatesReport(section.name(), section.repo(), clock.instant(), scan.prs().size(), candidates,
-                hidden, null, github.requests() - before, warnings);
+        if (explain && !candidates.isEmpty()) {
+            int top = Math.min(section.explainTop(), candidates.size());
+            Map<String, PrDetails> full = byId(fetcher.details(
+                    candidates.subList(0, top).stream().map(c -> c.pr().id()).toList(), true, github));
+            for (int i = 0; i < top; i++) {
+                Candidate c = candidates.get(i);
+                PrDetails d = full.get(c.pr().id());
+                if (d != null) {
+                    candidates.set(i, c.withDetails(d));
+                }
+            }
+        }
+        return new ReviewCandidatesReport(section.name(), section.repo(), scan.viewer(), clock.instant(), scan.prs().size(), candidates,
+                blocked, null, github.requests() - before, warnings);
+    }
+
+    private static Map<String, PrDetails> byId(List<PrDetails> details) {
+        return details.stream().collect(Collectors.toMap(PrDetails::id, Function.identity(), (a, b) -> a));
     }
 }
