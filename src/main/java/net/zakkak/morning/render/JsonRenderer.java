@@ -28,6 +28,10 @@ import net.zakkak.morning.prs.PullRequestStatus;
 import net.zakkak.morning.reviews.Candidate;
 import net.zakkak.morning.reviews.Reason;
 import net.zakkak.morning.reviews.ReviewCandidatesReport;
+import net.zakkak.morning.summary.Item;
+import net.zakkak.morning.summary.Ranked;
+import net.zakkak.morning.summary.Source;
+import net.zakkak.morning.summary.SummaryReport;
 
 /** {@code --format json}: schema {@code morning.my-prs/1} (contracts/output-json.md). */
 public final class JsonRenderer {
@@ -35,6 +39,7 @@ public final class JsonRenderer {
     public static final String SCHEMA = "morning.my-prs/1";
     public static final String CI_SCHEMA = "morning.ci-status/1";
     public static final String REVIEWS_SCHEMA = "morning.review-candidates/1";
+    public static final String SUMMARY_SCHEMA = "morning.summary/1";
     private static final ObjectMapper JSON = new ObjectMapper().enable(SerializationFeature.INDENT_OUTPUT);
 
     private JsonRenderer() {
@@ -208,6 +213,60 @@ public final class JsonRenderer {
         }).toList());
         root.put("llm", report.llm() == null ? null : llm(report.llm()));
         root.put("apiRequests", Map.of("graphql", report.graphqlRequests()));
+        root.put("warnings", report.warnings());
+        return write(root);
+    }
+
+    /** Schema {@code morning.summary/1} (specs/004-daily-summary/contracts/output-json.md). */
+    public static String render(SummaryReport report) {
+        Map<String, Object> root = new LinkedHashMap<>();
+        root.put("schema", SUMMARY_SCHEMA);
+        root.put("section", report.section());
+        root.put("generatedAt", report.generatedAt().toString());
+        List<Object> sources = new ArrayList<>();
+        for (Source s : report.sources()) {
+            Map<String, Object> m = new LinkedHashMap<>();
+            m.put("section", s.section());
+            m.put("type", s.type());
+            m.put("savedAt", s.savedAt() == null ? null : s.savedAt().toString());
+            m.put("lastError", s.lastError() == null ? null
+                    : Map.of("at", s.lastError().at().toString(), "message", s.lastError().message()));
+            sources.add(m);
+        }
+        root.put("sources", sources);
+        List<Object> items = new ArrayList<>();
+        for (Item i : report.items()) {
+            Map<String, Object> m = new LinkedHashMap<>();
+            m.put("id", i.id());
+            m.put("category", i.category().name());
+            m.put("section", i.section());
+            m.put("ref", i.ref());
+            m.put("url", i.url());
+            m.put("title", i.title());
+            m.put("state", i.state());
+            m.put("reason", i.reason());
+            items.add(m);
+        }
+        root.put("items", items);
+        root.put("moreReviews", report.moreReviews());
+        List<Object> ranked = new ArrayList<>();
+        for (Ranked r : report.ranked()) {
+            Map<String, Object> m = new LinkedHashMap<>();
+            m.put("id", r.item().id());
+            m.put("why", r.why());
+            m.put("source", "llm");
+            ranked.add(m);
+        }
+        root.put("ranked", ranked);
+        root.put("unranked", report.unranked().stream().map(Item::id).toList());
+        root.put("llmState", report.llmState());
+        root.put("llm", report.llm() == null ? null : llm(report.llm()));
+        Map<String, Object> total = new LinkedHashMap<>();
+        total.put("calls", report.runTotal().calls());
+        total.put("cachedHits", report.runTotal().cachedHits());
+        total.put("inputTokens", report.runTotal().inputTokens());
+        total.put("outputTokens", report.runTotal().outputTokens());
+        root.put("runTotal", total);
         root.put("warnings", report.warnings());
         return write(root);
     }

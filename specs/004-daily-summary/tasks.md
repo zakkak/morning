@@ -48,14 +48,14 @@ results, in `order`, with each source's age and no GitHub request.
 
 ### Tests (write first)
 
-- [ ] T006 [P] [US1] Fixtures in `F/`, each a `SavedResult` file (written by the test into the temp cache under its hashed name):
+- [X] T006 [P] [US1] Fixtures in `F/`, each a `SavedResult` file (written by the test into the temp cache under its hashed name):
   - `my-prs.json`: a `morning.my-prs/1` document with one `CHANGES_REQUESTED` PR, one `CI_FAILURE` PR (failing `lint`, `unit`; one unrelated `e2e`), one `OTHER`;
   - `ci-status.json`: a `morning.ci-status/1` document with one `NEW` failure, one `SEEN_BEFORE_DIFFERENT`, one `SEEN_BEFORE`, and known issues: one `NEEDS_OWNER` tracked by two failures (deduplicated), one `FIX_IN_PROGRESS`;
   - `reviews.json`: a `morning.review-candidates/1` document with 7 candidates and 1 blocked;
   - `README.md`: the expected items and order.
 
   Base them on the current renderers' output: generate each once from the existing e2e fixtures, then trim.
-- [ ] T007 [P] [US1] `T/summary/SummaryBuilderTest.java`, on those fixtures (research R3):
+- [X] T007 [P] [US1] `T/summary/SummaryBuilderTest.java`, on those fixtures (research R3):
   - the default order: changes-requested, my-ci-failures, new-ci-failures, needs-owner, reviews;
   - ids `i1…` follow that order;
   - my-ci-failures has reason `failing: lint, unit` (unrelated checks left out, at most 3 names);
@@ -64,7 +64,7 @@ results, in `order`, with each source's age and no GitHub request.
   - reviews holds the top 5 by score, plus `and 2 more in <section>`, and no blocked PRs;
   - `order: [reviews, needs-owner]` → reviews, needs-owner, then the other three in default order (scenario 3);
   - sources: ages, `(N days old)` past 24 h, `lastError`, `no results yet`.
-- [ ] T008 [US1] `T/cli/SummaryCommandTest.java` (`@QuarkusMainTest`, WireMock for GitHub and Anthropic, temp cache seeded with T006's files, `--no-llm` unless stated):
+- [X] T008 [US1] `T/cli/SummaryCommandTest.java` (`@QuarkusMainTest`, WireMock for GitHub and Anthropic, temp cache seeded with T006's files, `--no-llm` unless stated):
   - scenario 1: `summary --no-llm` prints the rule list (md: `| # | Category | Item | Reason |`) in the default order, and WireMock records **zero** requests;
   - scenario 3: `summary-order.yaml`;
   - scenario 2: `all --no-llm` with `summary-e2e.yaml` (my-prs from the 001 fixtures, ci-status failing with 403): the my-prs table renders, the summary's From line shows `Mandrel CI failed at … ; showing …` from the seeded result, and the exit code is 1;
@@ -73,13 +73,13 @@ results, in `order`, with each source's age and no GitHub request.
   - no GitHub token (analysis U1): surefire always sets `GITHUB_TOKEN`, so this is a plain unit test, `T/cli/SummaryWithoutTokenTest.java`. It builds a `SectionRunner` (fields set directly, as `LlmKeyCheckTest` does) whose `tokenResolver` always throws `CredentialsException`, and checks that `summary --no-llm` exits 0 and prints the list. `TokenResolver` is not changed;
   - `--format json` → the last document has `schema: morning.summary/1` (contracts/output-json.md);
   - the GitHub token sentinel never appears in the output.
-- [ ] T009 [P] [US1] Configs in `src/test/resources/config/`: `summary-e2e.yaml` (my-prs, ci-status `graalvm/mandrel` named `Mandrel CI`, review-candidates `quarkusio/quarkus`, summary) and `summary-order.yaml` (the same, with `order: [reviews, needs-owner]`).
+- [X] T009 [P] [US1] Configs in `src/test/resources/config/`: `summary-e2e.yaml` (my-prs, ci-status `graalvm/mandrel` named `Mandrel CI`, review-candidates `quarkusio/quarkus`, summary) and `summary-order.yaml` (the same, with `order: [reviews, needs-owner]`).
 
 ### Implementation
 
-- [ ] T010 [P] [US1] Records in `M/summary/`: `Item`, `Source`, `Ranked`, `RunTotal`, `SummaryReport`, as in data-model.md.
-- [ ] T011 [US1] `M/summary/SummaryBuilder.java`: `SummaryReport build(SummarySection, List<Section> configured, ResultStore, Clock)`. It turns the JSON trees into items per R3 (`REVIEWS_PER_SECTION = 5`), orders them by `order` plus the omitted categories in default order, assigns ids, and builds the sources. It is pure: no GitHub, no LLM.
-- [ ] T012 [P] [US1] `M/render/SummaryView.java`:
+- [X] T010 [P] [US1] Records in `M/summary/`: `Item`, `Source`, `Ranked`, `RunTotal`, `SummaryReport`, as in data-model.md.
+- [X] T011 [US1] `M/summary/SummaryBuilder.java`: `SummaryReport build(SummarySection, List<Section> configured, ResultStore, Clock)`. It turns the JSON trees into items per R3 (`REVIEWS_PER_SECTION = 5`), orders them by `order` plus the omitted categories in default order, assigns ids, and builds the sources. It is pure: no GitHub, no LLM.
+- [X] T012 [P] [US1] `M/render/SummaryView.java`:
   - the From line;
   - the rule table `#`, `Category`, `Item` (linked: `ref title`), `Reason`;
   - the `and N more in` rows;
@@ -87,7 +87,7 @@ results, in `order`, with each source's age and no GitHub request.
   - the footer (warnings, LLM line, total line; filled in by US2 and T021).
 
   Add `Tty`/`Markdown`/`Json` renderer overloads, with `JsonRenderer.SUMMARY_SCHEMA = "morning.summary/1"`.
-- [ ] T013 [US1] CLI:
+- [X] T013 [US1] CLI:
   - `M/cli/SummaryCommand.java` (`summary`), registered in `MorningCommand`;
   - `SectionRunner`:
     - remove `summary` from `PLANNED`, which leaves it empty (delete the mechanism if nothing else uses it);

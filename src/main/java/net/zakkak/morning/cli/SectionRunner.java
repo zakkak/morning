@@ -3,6 +3,7 @@ package net.zakkak.morning.cli;
 import java.io.IOException;
 import java.io.PrintStream;
 import java.io.UncheckedIOException;
+import java.nio.file.Path;
 import java.time.Clock;
 import java.time.Instant;
 import java.util.ArrayList;
@@ -42,6 +43,7 @@ import net.zakkak.morning.github.actions.ActionsClientProducer;
 import net.zakkak.morning.github.actions.ActionsFetcher;
 import net.zakkak.morning.github.gateway.ReadOnlyGitHubGateway;
 import net.zakkak.morning.llm.LlmError;
+import net.zakkak.morning.llm.LlmUsage;
 import net.zakkak.morning.llm.ReviewHintAnalyst;
 import net.zakkak.morning.llm.RootCauseAnalyst;
 import net.zakkak.morning.prs.MyPrsFetcher;
@@ -56,6 +58,8 @@ import net.zakkak.morning.reviews.ReviewCandidatesFetcher;
 import net.zakkak.morning.reviews.ReviewCandidatesReport;
 import net.zakkak.morning.reviews.ReviewCandidatesRunner;
 import net.zakkak.morning.reviews.ReviewHintService;
+import net.zakkak.morning.summary.SummaryBuilder;
+import net.zakkak.morning.summary.SummaryReport;
 
 /**
  * Loads the config, selects sections, resolves the token, then runs and renders each section.
@@ -64,10 +68,7 @@ import net.zakkak.morning.reviews.ReviewHintService;
 @ApplicationScoped
 public class SectionRunner {
 
-    /** Section types not implemented yet, and the feature that will implement them. */
     private static final ObjectMapper RESULT_JSON = new ObjectMapper();
-
-    private static final Map<String, String> PLANNED = Map.of(SummarySection.TYPE, "004");
 
     @Inject
     ConfigLoader configLoader;
@@ -120,45 +121,57 @@ public class SectionRunner {
         }
 
         List<Section> selected = select(config.sections(), options.sections(), onlyType);
-        List<Section> runnable = new ArrayList<>();
-        for (Section s : selected) {
-            if (s instanceof MyPrsSection || s instanceof CiStatusSection || s instanceof ReviewCandidatesSection) {
-                runnable.add(s);
-            } else {
-                err.println("morning: section \"" + s.name() + "\": " + s.type()
-                        + " is not supported yet (planned in feature " + PLANNED.get(s.type()) + ")");
-            }
+        // The summary reads the others' saved results, so it always comes last (004 research R4).
+        SummarySection summary = selected.stream().filter(SummarySection.class::isInstance).map(SummarySection.class::cast)
+                .findFirst().orElse(null);
+        List<Section> runnable = selected.stream().filter(s -> !(s instanceof SummarySection)).toList();
+        boolean llm = !options.noLlm() && config.llm().enabled();
+        int budget = options.maxLlmCalls() != null ? options.maxLlmCalls() : config.llm().maxCalls();
+        llmKeyCheck.check(runnable, options.noLlm(), config.llm().enabled(), budget, options.explain());
+
+        OutputFormat format = options.format() != null ? options.format()
+                : TerminalInfo.stdoutIsTerminal() ? OutputFormat.tty : OutputFormat.md;
+        // Every command saves its sections' results for the summary (004 research R2), so the cache root
+        // is always in use.
+        Path root = CacheStore.defaultRoot(cacheDir, System::getenv);
+        CacheStore cache = new CacheStore(root, options.refresh());
+        ResultStore results = new ResultStore(root);
+        cache.prune(clock);
+        results.prune(clock);
+
+        RunOutcome outcome = runnable.isEmpty() ? RunOutcome.NONE
+                : runSections(options, runnable, format, llm, budget, root, cache, results);
+        int exit = outcome.exit();
+        if (summary != null) {
+            SummaryReport report = SummaryBuilder.build(summary, config.sections(), results, clock);
+            out.print(render(report, format, options.width()));
+            out.flush();
         }
-        if (runnable.isEmpty()) {
-            return ExitCodes.OK;
-        }
+        return exit;
+    }
+
+    /** What running the sections left for the summary: the exit code, LLM use, and the first LLM error. */
+    record RunOutcome(int exit, List<LlmUsage> llm, Optional<LlmError> error) {
+        static final RunOutcome NONE = new RunOutcome(ExitCodes.OK, List.of(), Optional.empty());
+    }
+
+    /** Runs the non-summary sections; the only part that needs the GitHub token. */
+    private RunOutcome runSections(GlobalOptions options, List<Section> runnable, OutputFormat format, boolean llm,
+            int budget, Path root, CacheStore cache, ResultStore results) {
         Optional<Instant> since = options.since() == null ? Optional.empty()
                 : Optional.of(SinceParser.parse(options.since(), clock));
-        boolean anyCi = runnable.stream().anyMatch(CiStatusSection.class::isInstance);
         boolean anyReviews = runnable.stream().anyMatch(ReviewCandidatesSection.class::isInstance);
-
+        boolean hints = options.explain() && anyReviews;
         GitHubCredentials credentials;
         try {
             credentials = tokenResolver.resolve();
         } catch (CredentialsException e) {
             throw new MorningException(ExitCodes.USAGE, e.getMessage());
         }
-        boolean llm = !options.noLlm() && config.llm().enabled();
-        int budget = options.maxLlmCalls() != null ? options.maxLlmCalls() : config.llm().maxCalls();
-        llmKeyCheck.check(runnable, options.noLlm(), config.llm().enabled(), budget, options.explain());
-        boolean hints = options.explain() && anyReviews;
-
-        OutputFormat format = options.format() != null ? options.format()
-                : TerminalInfo.stdoutIsTerminal() ? OutputFormat.tty : OutputFormat.md;
-        int exit = ExitCodes.OK;
-        // Every command saves its sections' results for the summary (004 research R2), so the cache root
-        // is always in use.
-        java.nio.file.Path root = CacheStore.defaultRoot(cacheDir, System::getenv);
-        CacheStore cache = new CacheStore(root, options.refresh());
         StateStore state = new StateStore(root);
-        ResultStore results = new ResultStore(root);
-        cache.prune(clock);
-        results.prune(clock);
+        int exit = ExitCodes.OK;
+        Optional<LlmError> llmError = Optional.empty();
+        List<LlmUsage> usage = new ArrayList<>();
         try (GraphQLQueries github = clients.open(credentials)) {
             ActionsFetcher actions = null;
             Map<CiStatusSection, CiStatusReport> ci = new LinkedHashMap<>();
@@ -184,7 +197,6 @@ public class SectionRunner {
                     exit = ExitCodes.SECTION_FAILED;
                 }
             }
-            Optional<LlmError> llmError = Optional.empty();
             if (llm && !ci.isEmpty()) {
                 ActionsFetcher fetcher = actions;
                 RootCauseService.Outcome outcome = new RootCauseService(analyst, new ReadOnlyGitHubGateway(github, fetcher),
@@ -234,8 +246,10 @@ public class SectionRunner {
                 out.flush();
                 save(results, e.getKey(), JsonRenderer.render(e.getValue()));
             }
+            ci.values().stream().map(CiStatusReport::llm).filter(u -> u != null).forEach(usage::add);
+            reviews.values().stream().map(ReviewCandidatesReport::llm).filter(u -> u != null).forEach(usage::add);
         }
-        return exit;
+        return new RunOutcome(exit, usage, llmError);
     }
 
     /** The section's {@code --format json} document, whatever {@code --format} is (004 research R2). */
@@ -264,6 +278,14 @@ public class SectionRunner {
             rows.add(i < section.explainTop() ? c.withHint(Hint.NOT_ANALYSED) : c);
         }
         return report.with(rows, null);
+    }
+
+    private static String render(SummaryReport report, OutputFormat format, Integer width) {
+        return switch (format) {
+            case json -> JsonRenderer.render(report);
+            case md -> MarkdownRenderer.render(report);
+            case tty -> TtyRenderer.render(report, TerminalInfo.width(width), TerminalInfo.stdoutIsTerminal());
+        };
     }
 
     private static String render(ReviewCandidatesReport report, OutputFormat format, Integer width) {

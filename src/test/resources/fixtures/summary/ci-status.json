@@ -1,0 +1,155 @@
+{
+  "schema": "morning.ci-status/1",
+  "section": "Mandrel CI",
+  "repo": "graalvm/mandrel",
+  "generatedAt": "2026-11-25T08:03:00Z",
+  "window": {
+    "from": "2026-11-24T08:00:00Z",
+    "to": "2026-11-25T08:03:00Z"
+  },
+  "groups": [
+    {
+      "workflow": "Nightly",
+      "workflowPath": ".github/workflows/nightly.yml",
+      "branch": "default",
+      "event": "schedule",
+      "run": {
+        "id": 1,
+        "number": 1412,
+        "url": "https://github.com/graalvm/mandrel/actions/runs/1",
+        "attempt": 1
+      },
+      "failures": [
+        {
+          "jobs": [
+            {
+              "id": 11,
+              "name": "Q IT Main",
+              "url": "https://github.com/graalvm/mandrel/actions/runs/1/job/11"
+            }
+          ],
+          "novelty": "SEEN_BEFORE_DIFFERENT",
+          "signature": "s",
+          "tracked": [
+            {
+              "issue": {
+                "ref": "graalvm/mandrel#898",
+                "url": "https://github.com/graalvm/mandrel/issues/898"
+              },
+              "knownIssues": [
+                {
+                  "ref": "oracle/graal#12345",
+                  "url": "https://github.com/oracle/graal/issues/12345",
+                  "title": "Watchdog fires in the heap dump test",
+                  "kind": "ISSUE",
+                  "status": "NEEDS_OWNER",
+                  "linkedPrs": []
+                }
+              ]
+            }
+          ],
+          "rootCause": {
+            "state": "NOT_ANALYSED",
+            "source": null,
+            "matchedIssue": null,
+            "text": null,
+            "confidence": null
+          }
+        },
+        {
+          "jobs": [
+            {
+              "id": 12,
+              "name": "Q IT Native",
+              "url": "https://github.com/graalvm/mandrel/actions/runs/1/job/12"
+            },
+            {
+              "id": 13,
+              "name": "Q IT Native 2",
+              "url": "https://github.com/graalvm/mandrel/actions/runs/1/job/13"
+            }
+          ],
+          "novelty": "NEW",
+          "signature": "s",
+          "tracked": [
+            {
+              "issue": {
+                "ref": "graalvm/mandrel#898",
+                "url": "https://github.com/graalvm/mandrel/issues/898"
+              },
+              "knownIssues": [
+                {
+                  "ref": "oracle/graal#12345",
+                  "url": "https://github.com/oracle/graal/issues/12345",
+                  "title": "Watchdog fires in the heap dump test",
+                  "kind": "ISSUE",
+                  "status": "NEEDS_OWNER",
+                  "linkedPrs": []
+                }
+              ]
+            }
+          ],
+          "rootCause": {
+            "state": "NOT_ANALYSED",
+            "source": null,
+            "matchedIssue": null,
+            "text": null,
+            "confidence": null
+          }
+        },
+        {
+          "jobs": [
+            {
+              "id": 14,
+              "name": "Mandrel build",
+              "url": "https://github.com/graalvm/mandrel/actions/runs/1/job/14"
+            }
+          ],
+          "novelty": "SEEN_BEFORE",
+          "signature": "s",
+          "tracked": [
+            {
+              "issue": {
+                "ref": "graalvm/mandrel#898",
+                "url": "https://github.com/graalvm/mandrel/issues/898"
+              },
+              "knownIssues": [
+                {
+                  "ref": "quarkusio/quarkus#58136",
+                  "url": "https://github.com/quarkusio/quarkus/issues/58136",
+                  "title": "Runtime init of Netty",
+                  "kind": "ISSUE",
+                  "status": "FIX_IN_PROGRESS",
+                  "linkedPrs": []
+                }
+              ]
+            }
+          ],
+          "rootCause": {
+            "state": "NOT_ANALYSED",
+            "source": null,
+            "matchedIssue": null,
+            "text": null,
+            "confidence": null
+          }
+        }
+      ],
+      "cancelledJobs": 0
+    }
+  ],
+  "green": [],
+  "cancelled": [],
+  "llm": {
+    "calls": 0,
+    "cachedHits": 0,
+    "skippedBudget": 0,
+    "inputTokens": 0,
+    "outputTokens": 0,
+    "error": null
+  },
+  "apiRequests": {
+    "rest": 5,
+    "graphql": 2
+  },
+  "warnings": []
+}

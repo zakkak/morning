@@ -1,0 +1,79 @@
+{
+  "schema": "morning.my-prs/1",
+  "section": "My PRs",
+  "generatedAt": "2026-11-25T08:02:00Z",
+  "prs": [
+    {
+      "repo": "quarkusio/quarkus",
+      "number": 58610,
+      "title": "Fix the native build of the AWT extension",
+      "url": "https://github.com/quarkusio/quarkus/pull/58610",
+      "draft": false,
+      "group": "CHANGES_REQUESTED",
+      "reviewDecision": "CHANGES_REQUESTED",
+      "mergeable": "MERGEABLE",
+      "ci": "SUCCESS",
+      "failures": [],
+      "cancelled": [],
+      "actions": [
+        "ADDRESS_REVIEW"
+      ],
+      "updatedAt": "2026-11-23T10:00:00Z"
+    },
+    {
+      "repo": "oracle/graal",
+      "number": 14954,
+      "title": "Make the image heap layout deterministic",
+      "url": "https://github.com/oracle/graal/pull/14954",
+      "draft": false,
+      "group": "CI_FAILURE",
+      "reviewDecision": "REVIEW_REQUIRED",
+      "mergeable": "MERGEABLE",
+      "ci": "FAILURE",
+      "failures": [
+        {
+          "check": "lint",
+          "url": "u",
+          "class": "NOT_ANALYSED",
+          "evidence": null
+        },
+        {
+          "check": "unit",
+          "url": "u",
+          "class": "LIKELY_FLAKY",
+          "evidence": "x"
+        },
+        {
+          "check": "e2e",
+          "url": "u",
+          "class": "UNRELATED_FAILS_ON_BASE",
+          "evidence": "x"
+        }
+      ],
+      "cancelled": [],
+      "actions": [
+        "FIX_CI"
+      ],
+      "updatedAt": "2026-11-24T10:00:00Z"
+    },
+    {
+      "repo": "graalvm/mandrel",
+      "number": 901,
+      "title": "Bump the bootstrap JDK",
+      "url": "https://github.com/graalvm/mandrel/pull/901",
+      "draft": false,
+      "group": "OTHER",
+      "reviewDecision": "REVIEW_REQUIRED",
+      "mergeable": "MERGEABLE",
+      "ci": "SUCCESS",
+      "failures": [],
+      "cancelled": [],
+      "actions": [
+        "AWAITING_REVIEW"
+      ],
+      "updatedAt": "2026-11-24T10:00:00Z"
+    }
+  ],
+  "apiRequests": 2,
+  "warnings": []
+}

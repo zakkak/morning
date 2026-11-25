@@ -5,6 +5,7 @@ import java.util.List;
 import net.zakkak.morning.ci.CiStatusReport;
 import net.zakkak.morning.prs.MyPrsReport;
 import net.zakkak.morning.reviews.ReviewCandidatesReport;
+import net.zakkak.morning.summary.SummaryReport;
 
 /** {@code --format md}. */
 public final class MarkdownRenderer {
@@ -49,6 +50,19 @@ public final class MarkdownRenderer {
             out.append('\n');
             footer.forEach(l -> out.append("- ").append(l).append('\n'));
         }
+        return out.toString();
+    }
+
+    public static String render(SummaryReport report) {
+        StringBuilder out = new StringBuilder("## ").append(SummaryView.heading(report)).append("\n\n");
+        if (SummaryView.empty(report)) {
+            out.append(SummaryView.nothing()).append('\n');
+        } else {
+            out.append(SummaryView.table(report).renderMarkdown());
+        }
+        List<String> footer = SummaryView.footer(report, (text, url) -> url == null ? text : "[" + text + "](" + url + ")");
+        out.append('\n');
+        footer.forEach(l -> out.append("- ").append(l).append('\n'));
         return out.toString();
     }
 }

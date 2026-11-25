@@ -1,0 +1,13 @@
+# SummaryCommandTest: the reference routine's shape, with the 001 my-prs fixtures.
+morning:
+  sections:
+    - type: my-prs
+      name: My PRs
+    - type: ci-status
+      name: Mandrel CI
+      repo: graalvm/mandrel
+    - type: review-candidates
+      name: Quarkus native-image reviews
+      repo: quarkusio/quarkus
+      labels: [area/native-image]
+    - type: summary

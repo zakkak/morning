@@ -1,0 +1,241 @@
+{
+  "schema": "morning.review-candidates/1",
+  "section": "Quarkus native-image reviews",
+  "repo": "quarkusio/quarkus",
+  "generatedAt": "2026-11-25T07:40:00Z",
+  "scanned": 340,
+  "candidates": [
+    {
+      "number": 58515,
+      "title": "Review candidate 58515",
+      "url": "https://github.com/quarkusio/quarkus/pull/58515",
+      "author": "a",
+      "createdAt": "2026-11-01T00:00:00Z",
+      "reasons": [
+        {
+          "kind": "PATH",
+          "detail": "**/graal/**"
+        }
+      ],
+      "matchingPaths": [],
+      "size": {
+        "additions": 1,
+        "deletions": 1,
+        "files": 1,
+        "tooBig": false
+      },
+      "ci": "GREEN",
+      "mergeable": "MERGEABLE",
+      "reviewDecision": "REVIEW_REQUIRED",
+      "approvals": 0,
+      "why": [
+        "review requested from you",
+        "CI green",
+        "no other reviews"
+      ],
+      "score": 8.3,
+      "terms": [],
+      "hint": null
+    },
+    {
+      "number": 58426,
+      "title": "Review candidate 58426",
+      "url": "https://github.com/quarkusio/quarkus/pull/58426",
+      "author": "a",
+      "createdAt": "2026-11-01T00:00:00Z",
+      "reasons": [
+        {
+          "kind": "PATH",
+          "detail": "**/graal/**"
+        }
+      ],
+      "matchingPaths": [],
+      "size": {
+        "additions": 1,
+        "deletions": 1,
+        "files": 1,
+        "tooBig": false
+      },
+      "ci": "GREEN",
+      "mergeable": "MERGEABLE",
+      "reviewDecision": "REVIEW_REQUIRED",
+      "approvals": 0,
+      "why": [
+        "CI green",
+        "no other reviews"
+      ],
+      "score": 4.3,
+      "terms": [],
+      "hint": null
+    },
+    {
+      "number": 56399,
+      "title": "Review candidate 56399",
+      "url": "https://github.com/quarkusio/quarkus/pull/56399",
+      "author": "a",
+      "createdAt": "2026-11-01T00:00:00Z",
+      "reasons": [
+        {
+          "kind": "PATH",
+          "detail": "**/graal/**"
+        }
+      ],
+      "matchingPaths": [],
+      "size": {
+        "additions": 1,
+        "deletions": 1,
+        "files": 1,
+        "tooBig": false
+      },
+      "ci": "GREEN",
+      "mergeable": "MERGEABLE",
+      "reviewDecision": "REVIEW_REQUIRED",
+      "approvals": 0,
+      "why": [
+        "CI green",
+        "no other reviews"
+      ],
+      "score": 4.0,
+      "terms": [],
+      "hint": null
+    },
+    {
+      "number": 58752,
+      "title": "Review candidate 58752",
+      "url": "https://github.com/quarkusio/quarkus/pull/58752",
+      "author": "a",
+      "createdAt": "2026-11-01T00:00:00Z",
+      "reasons": [
+        {
+          "kind": "PATH",
+          "detail": "**/graal/**"
+        }
+      ],
+      "matchingPaths": [],
+      "size": {
+        "additions": 1,
+        "deletions": 1,
+        "files": 1,
+        "tooBig": false
+      },
+      "ci": "GREEN",
+      "mergeable": "MERGEABLE",
+      "reviewDecision": "REVIEW_REQUIRED",
+      "approvals": 0,
+      "why": [
+        "CI green",
+        "no other reviews"
+      ],
+      "score": 4.0,
+      "terms": [],
+      "hint": null
+    },
+    {
+      "number": 58131,
+      "title": "Review candidate 58131",
+      "url": "https://github.com/quarkusio/quarkus/pull/58131",
+      "author": "a",
+      "createdAt": "2026-11-01T00:00:00Z",
+      "reasons": [
+        {
+          "kind": "PATH",
+          "detail": "**/graal/**"
+        }
+      ],
+      "matchingPaths": [],
+      "size": {
+        "additions": 1,
+        "deletions": 1,
+        "files": 1,
+        "tooBig": false
+      },
+      "ci": "GREEN",
+      "mergeable": "MERGEABLE",
+      "reviewDecision": "REVIEW_REQUIRED",
+      "approvals": 0,
+      "why": [
+        "CI green",
+        "no other reviews"
+      ],
+      "score": 3.7,
+      "terms": [],
+      "hint": null
+    },
+    {
+      "number": 45812,
+      "title": "Review candidate 45812",
+      "url": "https://github.com/quarkusio/quarkus/pull/45812",
+      "author": "a",
+      "createdAt": "2026-11-01T00:00:00Z",
+      "reasons": [
+        {
+          "kind": "PATH",
+          "detail": "**/graal/**"
+        }
+      ],
+      "matchingPaths": [],
+      "size": {
+        "additions": 1,
+        "deletions": 1,
+        "files": 1,
+        "tooBig": false
+      },
+      "ci": "GREEN",
+      "mergeable": "MERGEABLE",
+      "reviewDecision": "REVIEW_REQUIRED",
+      "approvals": 0,
+      "why": [
+        "CI green",
+        "no other reviews"
+      ],
+      "score": 3.0,
+      "terms": [],
+      "hint": null
+    },
+    {
+      "number": 58678,
+      "title": "Review candidate 58678",
+      "url": "https://github.com/quarkusio/quarkus/pull/58678",
+      "author": "a",
+      "createdAt": "2026-11-01T00:00:00Z",
+      "reasons": [
+        {
+          "kind": "PATH",
+          "detail": "**/graal/**"
+        }
+      ],
+      "matchingPaths": [],
+      "size": {
+        "additions": 1,
+        "deletions": 1,
+        "files": 1,
+        "tooBig": false
+      },
+      "ci": "GREEN",
+      "mergeable": "MERGEABLE",
+      "reviewDecision": "REVIEW_REQUIRED",
+      "approvals": 0,
+      "why": [
+        "CI green",
+        "no other reviews"
+      ],
+      "score": 2.1,
+      "terms": [],
+      "hint": null
+    }
+  ],
+  "hiddenReviewed": 1,
+  "blocked": [
+    {
+      "number": 58198,
+      "title": "Blocked one",
+      "url": "https://github.com/quarkusio/quarkus/pull/58198",
+      "reason": "you requested changes"
+    }
+  ],
+  "llm": null,
+  "apiRequests": {
+    "graphql": 8
+  },
+  "warnings": []
+}

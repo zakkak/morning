@@ -258,14 +258,17 @@ class PrsCommandTest {
     }
 
     @Test
-    void allRunsMyPrsAndNotesUnimplementedSections(QuarkusMainLauncher launcher) {
+    void allRunsMyPrsThenTheSummary(QuarkusMainLauncher launcher) {
         LaunchResult result = launcher.launch("--config", CONFIG, "--format", "md");
 
         assertEquals(0, result.exitCode(), result.getErrorOutput());
-        assertTrue(result.getErrorOutput().contains(
-                "morning: section \"Summary\": summary is not supported yet (planned in feature 004)"),
-                result.getErrorOutput());
-        assertTrue(result.getOutput().contains("## Mine (9 open)"), result.getOutput());
+        assertFalse(result.getErrorOutput().contains("not supported yet"), result.getErrorOutput());
+        String out = result.getOutput();
+        assertTrue(out.contains("## Mine (9 open)"), out);
+        // 004: the summary comes last, from the result this run just saved
+        assertTrue(out.contains("## Summary: from Mine "), out);
+        assertTrue(out.indexOf("## Mine") < out.indexOf("## Summary"), out);
+        assertTrue(out.contains("| 1 | changes requested |"), out);
     }
 
     @Test
