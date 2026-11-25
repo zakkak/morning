@@ -12,8 +12,9 @@ You describe the routine in a YAML file
 used only where judgement is needed. It never sees credentials and cannot write
 anywhere.
 
-**Status:** `morning prs` (your open PRs) works; CI status, review candidates and the
-summary are specified but not implemented yet. See [ROADMAP.md](ROADMAP.md).
+**Status:** all four sections work: `morning prs`, `ci`, `reviews` and `summary`, or
+`morning all` for the whole routine. In progress: an LLM verdict on whether a failing check
+on your PR is caused by your change. See [ROADMAP.md](ROADMAP.md).
 
 ```bash
 ./mvnw package -DskipTests
