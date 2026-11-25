@@ -64,11 +64,17 @@ class PrsCommandTest {
     @AfterAll
     static void stopGitHub() {
         System.clearProperty(URL_PROPERTY);
+        System.clearProperty("morning.cache-dir");
         server.stop();
     }
 
+    /** Every command saves results now (004): never into the real ~/.cache/morning. */
+    private Path cacheDir;
+
     @BeforeEach
     void stubs() throws IOException {
+        cacheDir = Files.createTempDirectory("morning-cache");
+        System.setProperty("morning.cache-dir", cacheDir.toString());
         wiremock.resetMappings();
         wiremock.resetRequests();
         stub("MyPrs", "search.json");
@@ -273,5 +279,26 @@ class PrsCommandTest {
         assertTrue(result.getErrorOutput().contains("morning: section \"Mine\": GitHub request MyPrs failed"),
                 result.getErrorOutput());
         assertNoSecret(result);
+    }
+
+    @Test
+    void resultsGoToTheConfiguredCacheOnly(QuarkusMainLauncher launcher) throws IOException {
+        Path home = Files.createTempDirectory("morning-home");
+        String userHome = System.getProperty("user.home");
+        System.setProperty("user.home", home.toString());
+        try {
+            LaunchResult result = launcher.launch("--config", CONFIG, "prs", "--format", "md");
+            assertEquals(0, result.exitCode(), result.getErrorOutput());
+        } finally {
+            System.setProperty("user.home", userHome);
+        }
+        try (var files = Files.walk(home)) {
+            assertEquals(List.of(home), files.toList(), "nothing written under the home directory");
+        }
+        try (var files = Files.list(cacheDir.resolve("results"))) {
+            List<Path> saved = files.toList();
+            assertEquals(1, saved.size());
+            assertEquals("morning.my-prs/1", JSON.readTree(saved.get(0).toFile()).path("document").path("schema").asText());
+        }
     }
 }

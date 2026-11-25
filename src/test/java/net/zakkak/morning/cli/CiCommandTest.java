@@ -149,6 +149,18 @@ class CiCommandTest {
     void us3OneCallPerUnmatchedSignatureThenCached(QuarkusMainLauncher launcher) throws IOException {
         LaunchResult first = launcher.launch("--config", CONFIG, "ci", "--format", "json");
         assertEquals(1, first.exitCode(), "only the Missing section fails: " + first.getErrorOutput());
+        // 004 research R2: one saved result per section; the failed one has lastError and no document
+        java.util.Map<String, JsonNode> saved = new java.util.TreeMap<>();
+        try (var files = Files.list(cacheDir.resolve("results"))) {
+            for (var f : files.toList()) {
+                JsonNode r = JSON.readTree(f.toFile());
+                saved.put(r.path("section").asText(), r);
+            }
+        }
+        assertEquals(List.of("Mandrel 25.0", "Mandrel CI", "Missing"), List.copyOf(saved.keySet()));
+        assertEquals("morning.ci-status/1", saved.get("Mandrel CI").path("document").path("schema").asText());
+        assertTrue(saved.get("Missing").path("document").isNull());
+        assertTrue(saved.get("Missing").path("lastError").path("message").isTextual());
         JsonNode mandrel = documents(first.getOutput(), 0);
         // three signatures (watchdog, BarResourceTest, RuntimesSmokeTest); the watchdog one needs a tool round trip
         assertEquals(3, mandrel.path("llm").path("calls").asInt());

@@ -1,0 +1,21 @@
+package net.zakkak.morning.cache;
+
+import java.time.Instant;
+
+import com.fasterxml.jackson.databind.JsonNode;
+
+/**
+ * The latest result of one section (004 research R2): its {@code --format json} document, and the
+ * last failure since then.
+ *
+ * @param savedAt when {@code document} was saved; null if the section never succeeded
+ * @param document null if the section never succeeded
+ * @param lastError null if the latest run succeeded
+ */
+public record SavedResult(String section, String type, Instant savedAt, JsonNode document, LastError lastError) {
+
+    public SavedResult {
+        // Jackson reads a JSON null back as a NullNode
+        document = document == null || document.isNull() || document.isMissingNode() ? null : document;
+    }
+}

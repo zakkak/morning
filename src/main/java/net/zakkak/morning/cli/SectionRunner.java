@@ -1,6 +1,8 @@
 package net.zakkak.morning.cli;
 
+import java.io.IOException;
 import java.io.PrintStream;
+import java.io.UncheckedIOException;
 import java.time.Clock;
 import java.time.Instant;
 import java.util.ArrayList;
@@ -12,9 +14,12 @@ import java.util.stream.Collectors;
 
 import org.eclipse.microprofile.config.inject.ConfigProperty;
 
+import com.fasterxml.jackson.databind.ObjectMapper;
+
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
 import net.zakkak.morning.cache.CacheStore;
+import net.zakkak.morning.cache.ResultStore;
 import net.zakkak.morning.cache.StateStore;
 import net.zakkak.morning.ci.CiStatusReport;
 import net.zakkak.morning.ci.CiStatusRunner;
@@ -60,6 +65,8 @@ import net.zakkak.morning.reviews.ReviewHintService;
 public class SectionRunner {
 
     /** Section types not implemented yet, and the feature that will implement them. */
+    private static final ObjectMapper RESULT_JSON = new ObjectMapper();
+
     private static final Map<String, String> PLANNED = Map.of(SummarySection.TYPE, "004");
 
     @Inject
@@ -144,14 +151,14 @@ public class SectionRunner {
         OutputFormat format = options.format() != null ? options.format()
                 : TerminalInfo.stdoutIsTerminal() ? OutputFormat.tty : OutputFormat.md;
         int exit = ExitCodes.OK;
-        CacheStore cache = null;
-        StateStore state = null;
-        if (anyCi || hints && llm) {
-            java.nio.file.Path root = CacheStore.defaultRoot(cacheDir, System::getenv);
-            cache = new CacheStore(root, options.refresh());
-            state = new StateStore(root);
-            cache.prune(clock);
-        }
+        // Every command saves its sections' results for the summary (004 research R2), so the cache root
+        // is always in use.
+        java.nio.file.Path root = CacheStore.defaultRoot(cacheDir, System::getenv);
+        CacheStore cache = new CacheStore(root, options.refresh());
+        StateStore state = new StateStore(root);
+        ResultStore results = new ResultStore(root);
+        cache.prune(clock);
+        results.prune(clock);
         try (GraphQLQueries github = clients.open(credentials)) {
             ActionsFetcher actions = null;
             Map<CiStatusSection, CiStatusReport> ci = new LinkedHashMap<>();
@@ -162,6 +169,7 @@ public class SectionRunner {
                         MyPrsReport report = myPrs.fetch(p, github);
                         out.print(render(report, format, options.width()));
                         out.flush();
+                        save(results, p, JsonRenderer.render(report));
                     } else if (section instanceof CiStatusSection c) {
                         if (actions == null) {
                             actions = actionsClients.open(credentials);
@@ -172,6 +180,7 @@ public class SectionRunner {
                     }
                 } catch (GitHubException e) {
                     err.println("morning: section \"" + section.name() + "\": " + e.getMessage());
+                    results.fail(section.name(), section.type(), e.getMessage(), clock.instant());
                     exit = ExitCodes.SECTION_FAILED;
                 }
             }
@@ -218,14 +227,26 @@ public class SectionRunner {
                 if (since.isEmpty() && !e.getValue().hasLlmErrorRows()) {
                     state.markSuccess(e.getKey().name(), e.getValue().generatedAt());
                 }
+                save(results, e.getKey(), JsonRenderer.render(e.getValue()));
             }
-            for (ReviewCandidatesReport report : reviews.values()) {
-                out.print(render(report, format, options.width()));
+            for (Map.Entry<ReviewCandidatesSection, ReviewCandidatesReport> e : reviews.entrySet()) {
+                out.print(render(e.getValue(), format, options.width()));
                 out.flush();
+                save(results, e.getKey(), JsonRenderer.render(e.getValue()));
             }
         }
         return exit;
     }
+
+    /** The section's {@code --format json} document, whatever {@code --format} is (004 research R2). */
+    private void save(ResultStore results, Section section, String json) {
+        try {
+            results.save(section.name(), section.type(), RESULT_JSON.readTree(json), clock.instant());
+        } catch (IOException e) {
+            throw new UncheckedIOException(e);
+        }
+    }
+
 
     private static String render(CiStatusReport report, OutputFormat format, Integer width) {
         return switch (format) {

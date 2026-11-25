@@ -281,7 +281,7 @@ class ReviewsCommandTest {
     }
 
     @Test
-    void unreadableRepositoryFailsTheSection(QuarkusMainLauncher launcher) {
+    void unreadableRepositoryFailsTheSection(QuarkusMainLauncher launcher) throws IOException {
         wiremock.register(post(urlEqualTo("/graphql")).atPriority(1)
                 .willReturn(aResponse().withStatus(403).withHeader("Content-Type", "application/json")
                         .withBody("{\"message\":\"Resource not accessible by personal access token\"}")));
@@ -291,6 +291,32 @@ class ReviewsCommandTest {
         assertTrue(result.getErrorOutput().contains(
                 "morning: section \"Quarkus native-image reviews\": GitHub request ReviewScan failed"), result.getErrorOutput());
         assertNoSecret(result);
+        // 004 research R2: the failure is saved for the summary
+        JsonNode saved = savedResults().get(0);
+        assertTrue(saved.path("document").isNull());
+        assertTrue(saved.path("lastError").path("message").asText().contains("GitHub request ReviewScan failed"));
+    }
+
+    @Test
+    void resultIsSavedForTheSummary(QuarkusMainLauncher launcher) throws IOException {
+        LaunchResult result = launcher.launch("--config", CONFIG, "reviews", "--format", "md");
+
+        assertEquals(0, result.exitCode(), result.getErrorOutput());
+        List<JsonNode> saved = savedResults();
+        assertEquals(1, saved.size());
+        assertEquals("Quarkus native-image reviews", saved.get(0).path("section").asText());
+        assertEquals("morning.review-candidates/1", saved.get(0).path("document").path("schema").asText(),
+                "the json document, whatever --format is");
+    }
+
+    private List<JsonNode> savedResults() throws IOException {
+        try (var files = Files.list(cacheDir.resolve("results"))) {
+            List<JsonNode> out = new ArrayList<>();
+            for (Path f : files.toList()) {
+                out.add(JSON.readTree(f.toFile()));
+            }
+            return out;
+        }
     }
 
     @Test

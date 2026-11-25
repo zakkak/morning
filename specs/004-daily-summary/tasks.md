@@ -21,12 +21,12 @@ Paths: `M` = `src/main/java/net/zakkak/morning`, `T` = `src/test/java/net/zakkak
 
 ## Phase 1: Setup
 
-- [ ] T001 `R/application.properties`: `quarkus.langchain4j.anthropic.deep.chat-model.max-tokens=4096`, with a comment pointing to research R5 and 003 R12. `CiCommandTest` stays green.
+- [X] T001 `R/application.properties`: `quarkus.langchain4j.anthropic.deep.chat-model.max-tokens=4096`, with a comment pointing to research R5 and 003 R12. `CiCommandTest` stays green.
 
 ## Phase 2: Foundational (saving, blocks US1 and US2)
 
-- [ ] T002 [P] `M/summary/SavedResult.java` and `M/summary/LastError.java`, as in data-model.md: `SavedResult(section, type, savedAt, JsonNode document, LastError lastError)`, `LastError(at, message)`.
-- [ ] T003 [P] `T/summary/ResultStoreTest.java`, with a temp dir:
+- [X] T002 [P] `M/cache/SavedResult.java` and `M/cache/LastError.java` (in `cache`, next to `StateStore`: they use its package-private `write` and `JSON`), as in data-model.md: `SavedResult(section, type, savedAt, JsonNode document, LastError lastError)`, `LastError(at, message)`.
+- [X] T003 [P] `T/cache/ResultStoreTest.java`, with a temp dir:
   - `save(section, type, json, at)` then `load(section)` returns it, with `lastError == null`;
   - `fail(section, type, message, at)` keeps the last document and sets `lastError`;
   - `fail` with no previous result → `document == null`;
@@ -34,8 +34,8 @@ Paths: `M` = `src/main/java/net/zakkak/morning`, `T` = `src/test/java/net/zakkak
   - a corrupt file → `Optional.empty()`;
   - files older than 30 days are deleted by `prune(clock)`;
   - nothing depends on `--refresh` (the store has no refresh flag).
-- [ ] T004 `M/summary/ResultStore.java`: `$cache/results/{key}.json`, with atomic writes through `CacheStore.write` and reads through `CacheStore.JSON`. `ResultStore.prune(clock)` deletes results older than 30 days; `SectionRunner` calls it next to `cache.prune`.
-- [ ] T005 `M/cli/SectionRunner.java`: always create the cache root and a `ResultStore`, not only for ci and hints. After each section's report is final (after root causes and hints), save `JsonRenderer.render(report)` parsed to a `JsonNode`, whatever `--format` is. On a section's `GitHubException`, call `fail(...)` with the printed message. Add a test to `T/cli/CiCommandTest.java` and `T/cli/ReviewsCommandTest.java`: after a run, `results/` holds one file per section, with the section's schema. In `ReviewsCommandTest`'s 403 case, `lastError` is set. **Test isolation (analysis G1):** `T/cli/PrsCommandTest.java`, and any other launch test without one, sets `morning.cache-dir` to a temp directory per test, so no test writes the real `~/.cache/morning`. Add a check: with `XDG_CACHE_HOME` and `user.home` pointed at a temp dir, a `PrsCommandTest` run leaves them empty.
+- [X] T004 `M/cache/ResultStore.java`: `$cache/results/{key}.json`, with atomic writes through `CacheStore.write` and reads through `CacheStore.JSON`. `ResultStore.prune(clock)` deletes results older than 30 days; `SectionRunner` calls it next to `cache.prune`.
+- [X] T005 `M/cli/SectionRunner.java`: always create the cache root and a `ResultStore`, not only for ci and hints. After each section's report is final (after root causes and hints), save `JsonRenderer.render(report)` parsed to a `JsonNode`, whatever `--format` is. On a section's `GitHubException`, call `fail(...)` with the printed message. Add a test to `T/cli/CiCommandTest.java` and `T/cli/ReviewsCommandTest.java`: after a run, `results/` holds one file per section, with the section's schema. In `ReviewsCommandTest`'s 403 case, `lastError` is set. **Test isolation (analysis G1):** `T/cli/PrsCommandTest.java`, and any other launch test without one, sets `morning.cache-dir` to a temp directory per test, so no test writes the real `~/.cache/morning`. Add a check: with `XDG_CACHE_HOME` and `user.home` pointed at a temp dir, a `PrsCommandTest` run leaves them empty.
 
 ---
 
