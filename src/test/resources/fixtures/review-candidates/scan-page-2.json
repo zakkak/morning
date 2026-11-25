@@ -1,0 +1,157 @@
+{
+  "data": {
+    "viewer": {
+      "login": "zakkak"
+    },
+    "search": {
+      "issueCount": 10,
+      "pageInfo": {
+        "hasNextPage": false,
+        "endCursor": "cursor-2"
+      },
+      "nodes": [
+        {
+          "id": "PR_106",
+          "number": 106,
+          "title": "Native: on-ice experiment",
+          "url": "https://github.com/quarkusio/quarkus/pull/106",
+          "createdAt": "2026-11-20T08:00:00Z",
+          "author": {
+            "login": "contributor"
+          },
+          "additions": 5,
+          "deletions": 5,
+          "changedFiles": 1,
+          "labels": {
+            "nodes": [
+              {
+                "name": "area/native-image"
+              },
+              {
+                "name": "triage/on-ice"
+              }
+            ]
+          },
+          "files": {
+            "nodes": [
+              {
+                "path": "core/runtime/src/main/java/B.java"
+              }
+            ]
+          },
+          "reviewRequests": {
+            "nodes": []
+          }
+        },
+        {
+          "id": "PR_107",
+          "number": 107,
+          "title": "Big refactoring",
+          "url": "https://github.com/quarkusio/quarkus/pull/107",
+          "createdAt": "2026-11-02T08:00:00Z",
+          "author": {
+            "login": "contributor"
+          },
+          "additions": 9000,
+          "deletions": 9000,
+          "changedFiles": 300,
+          "labels": {
+            "nodes": []
+          },
+          "files": {
+            "nodes": [
+              {
+                "path": "core/runtime/src/main/java/io/quarkus/runtime/graal/C.java"
+              }
+            ]
+          },
+          "reviewRequests": {
+            "nodes": []
+          }
+        },
+        {
+          "id": "PR_108",
+          "number": 108,
+          "title": "Fix a Vert.x substitution",
+          "url": "https://github.com/quarkusio/quarkus/pull/108",
+          "createdAt": "2026-11-05T08:00:00Z",
+          "author": {
+            "login": "contributor"
+          },
+          "additions": 3,
+          "deletions": 3,
+          "changedFiles": 1,
+          "labels": {
+            "nodes": []
+          },
+          "files": {
+            "nodes": [
+              {
+                "path": "extensions/vertx/runtime/src/main/java/VertxSubstitutions.java"
+              }
+            ]
+          },
+          "reviewRequests": {
+            "nodes": []
+          }
+        },
+        {
+          "id": "PR_109",
+          "number": 109,
+          "title": "Rework the nativeimage build items",
+          "url": "https://github.com/quarkusio/quarkus/pull/109",
+          "createdAt": "2026-11-10T08:00:00Z",
+          "author": {
+            "login": "contributor"
+          },
+          "additions": 40,
+          "deletions": 210,
+          "changedFiles": 6,
+          "labels": {
+            "nodes": []
+          },
+          "files": {
+            "nodes": [
+              {
+                "path": "core/deployment/src/main/java/io/quarkus/deployment/builditem/nativeimage/D.java"
+              }
+            ]
+          },
+          "reviewRequests": {
+            "nodes": []
+          }
+        },
+        {
+          "id": "PR_110",
+          "number": 110,
+          "title": "Big cleanup",
+          "url": "https://github.com/quarkusio/quarkus/pull/110",
+          "createdAt": "2025-06-01T08:00:00Z",
+          "author": {
+            "login": "contributor"
+          },
+          "additions": 8000,
+          "deletions": 7000,
+          "changedFiles": 303,
+          "labels": {
+            "nodes": [
+              {
+                "name": "area/mandrel"
+              }
+            ]
+          },
+          "files": {
+            "nodes": [
+              {
+                "path": "core/runtime/src/main/java/io/quarkus/runtime/graal/E.java"
+              }
+            ]
+          },
+          "reviewRequests": {
+            "nodes": []
+          }
+        }
+      ]
+    }
+  }
+}

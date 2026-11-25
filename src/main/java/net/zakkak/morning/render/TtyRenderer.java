@@ -2,6 +2,7 @@ package net.zakkak.morning.render;
 
 import net.zakkak.morning.ci.CiStatusReport;
 import net.zakkak.morning.prs.MyPrsReport;
+import net.zakkak.morning.reviews.ReviewCandidatesReport;
 
 /** Terminal output: a wrapped box table, with OSC-8 hyperlinks when stdout is a terminal. */
 public final class TtyRenderer {
@@ -27,6 +28,17 @@ public final class TtyRenderer {
             out.append(CiStatusView.table(report).renderBox(width, links));
         }
         CiStatusView.footer(report).forEach(l -> out.append(l).append('\n'));
+        return out.toString();
+    }
+
+    public static String render(ReviewCandidatesReport report, int width, boolean links) {
+        StringBuilder out = new StringBuilder(ReviewCandidatesView.heading(report)).append('\n');
+        if (ReviewCandidatesView.empty(report)) {
+            out.append(ReviewCandidatesView.noCandidates()).append('\n');
+        } else {
+            out.append(ReviewCandidatesView.table(report).renderBox(width, links));
+        }
+        ReviewCandidatesView.footer(report).forEach(l -> out.append(l).append('\n'));
         return out.toString();
     }
 }

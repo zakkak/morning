@@ -246,7 +246,7 @@ class PrsCommandTest {
         LaunchResult result = launcher.launch("--config", CONFIG, "prs", "--section", "Nope");
 
         assertEquals(2, result.exitCode());
-        assertTrue(result.getErrorOutput().contains("no section named \"Nope\"; configured: \"Mine\", \"Reviews\""),
+        assertTrue(result.getErrorOutput().contains("no section named \"Nope\"; configured: \"Mine\", \"Summary\""),
                 result.getErrorOutput());
         assertEquals(0, requests());
     }
@@ -257,7 +257,7 @@ class PrsCommandTest {
 
         assertEquals(0, result.exitCode(), result.getErrorOutput());
         assertTrue(result.getErrorOutput().contains(
-                "morning: section \"Reviews\": review-candidates is not supported yet (planned in feature 003)"),
+                "morning: section \"Summary\": summary is not supported yet (planned in feature 004)"),
                 result.getErrorOutput());
         assertTrue(result.getOutput().contains("## Mine (9 open)"), result.getOutput());
     }

@@ -1,0 +1,203 @@
+{
+  "data": {
+    "nodes": [
+      {
+        "id": "PR_101",
+        "mergeable": "MERGEABLE",
+        "reviewDecision": "REVIEW_REQUIRED",
+        "headRefOid": "h101",
+        "latestOpinionatedReviews": {
+          "nodes": []
+        },
+        "commits": {
+          "nodes": [
+            {
+              "commit": {
+                "statusCheckRollup": {
+                  "state": "SUCCESS"
+                }
+              }
+            }
+          ]
+        }
+      },
+      {
+        "id": "PR_102",
+        "mergeable": "MERGEABLE",
+        "reviewDecision": "REVIEW_REQUIRED",
+        "headRefOid": "h102",
+        "latestOpinionatedReviews": {
+          "nodes": []
+        },
+        "commits": {
+          "nodes": [
+            {
+              "commit": {
+                "statusCheckRollup": {
+                  "state": "FAILURE"
+                }
+              }
+            }
+          ]
+        }
+      },
+      {
+        "id": "PR_103",
+        "mergeable": "UNKNOWN",
+        "reviewDecision": "REVIEW_REQUIRED",
+        "headRefOid": "h103",
+        "latestOpinionatedReviews": {
+          "nodes": [
+            {
+              "author": {
+                "login": "galderz"
+              },
+              "state": "APPROVED",
+              "commit": {
+                "oid": "h103"
+              }
+            }
+          ]
+        },
+        "commits": {
+          "nodes": [
+            {
+              "commit": {
+                "statusCheckRollup": {
+                  "state": "PENDING"
+                }
+              }
+            }
+          ]
+        }
+      },
+      {
+        "id": "PR_104",
+        "mergeable": "MERGEABLE",
+        "reviewDecision": "REVIEW_REQUIRED",
+        "headRefOid": "h104",
+        "latestOpinionatedReviews": {
+          "nodes": []
+        },
+        "commits": {
+          "nodes": [
+            {
+              "commit": {
+                "statusCheckRollup": null
+              }
+            }
+          ]
+        }
+      },
+      {
+        "id": "PR_106",
+        "mergeable": "MERGEABLE",
+        "reviewDecision": "REVIEW_REQUIRED",
+        "headRefOid": "h106",
+        "latestOpinionatedReviews": {
+          "nodes": []
+        },
+        "commits": {
+          "nodes": [
+            {
+              "commit": {
+                "statusCheckRollup": {
+                  "state": "SUCCESS"
+                }
+              }
+            }
+          ]
+        }
+      },
+      {
+        "id": "PR_108",
+        "mergeable": "MERGEABLE",
+        "reviewDecision": "APPROVED",
+        "headRefOid": "h108",
+        "latestOpinionatedReviews": {
+          "nodes": [
+            {
+              "author": {
+                "login": "zakkak"
+              },
+              "state": "APPROVED",
+              "commit": {
+                "oid": "h108"
+              }
+            }
+          ]
+        },
+        "commits": {
+          "nodes": [
+            {
+              "commit": {
+                "statusCheckRollup": {
+                  "state": "SUCCESS"
+                }
+              }
+            }
+          ]
+        }
+      },
+      {
+        "id": "PR_109",
+        "mergeable": "UNKNOWN",
+        "reviewDecision": "CHANGES_REQUESTED",
+        "headRefOid": "h109",
+        "latestOpinionatedReviews": {
+          "nodes": [
+            {
+              "author": {
+                "login": "zakkak"
+              },
+              "state": "CHANGES_REQUESTED",
+              "commit": {
+                "oid": "old109"
+              }
+            },
+            {
+              "author": {
+                "login": "galderz"
+              },
+              "state": "COMMENTED",
+              "commit": {
+                "oid": "h109"
+              }
+            }
+          ]
+        },
+        "commits": {
+          "nodes": [
+            {
+              "commit": {
+                "statusCheckRollup": {
+                  "state": "SUCCESS"
+                }
+              }
+            }
+          ]
+        }
+      },
+      {
+        "id": "PR_110",
+        "mergeable": "CONFLICTING",
+        "reviewDecision": "REVIEW_REQUIRED",
+        "headRefOid": "h110",
+        "latestOpinionatedReviews": {
+          "nodes": []
+        },
+        "commits": {
+          "nodes": [
+            {
+              "commit": {
+                "statusCheckRollup": {
+                  "state": "FAILURE"
+                }
+              }
+            }
+          ]
+        }
+      }
+    ]
+  }
+}

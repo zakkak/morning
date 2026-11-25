@@ -6,6 +6,7 @@ import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
+import java.util.Optional;
 import java.util.stream.Collectors;
 
 import net.zakkak.morning.ci.CiStatusReport;
@@ -93,14 +94,19 @@ final class CiStatusView {
             out.add("Cancelled: " + r.cancelled().stream().map(CiStatusView::cancelled).collect(Collectors.joining(", ")));
         }
         r.warnings().forEach(w -> out.add("note: " + w));
-        LlmUsage u = r.llm();
-        if (u.calls() > 0 || u.cachedHits() > 0 || u.skippedBudget() > 0 || u.error() != null) {
-            NumberFormat n = NumberFormat.getIntegerInstance(Locale.ROOT);
-            n.setGroupingUsed(true);
-            out.add("LLM: " + u.calls() + " calls, " + u.cachedHits() + " cached, " + u.skippedBudget() + " skipped; "
-                    + n.format(u.inputTokens()) + " input / " + n.format(u.outputTokens()) + " output tokens");
-        }
+        llmLine(r.llm()).ifPresent(out::add);
         return out;
+    }
+
+    /** The LLM usage footer line, when anything happened (constitution IV); shared with the reviews view. */
+    static Optional<String> llmLine(LlmUsage u) {
+        if (u == null || u.calls() == 0 && u.cachedHits() == 0 && u.skippedBudget() == 0 && u.error() == null) {
+            return Optional.empty();
+        }
+        NumberFormat n = NumberFormat.getIntegerInstance(Locale.ROOT);
+        n.setGroupingUsed(true);
+        return Optional.of("LLM: " + u.calls() + " calls, " + u.cachedHits() + " cached, " + u.skippedBudget() + " skipped; "
+                + n.format(u.inputTokens()) + " input / " + n.format(u.outputTokens()) + " output tokens");
     }
 
     private static String cancelled(GroupSummary g) {

@@ -19,7 +19,9 @@ public enum Query {
     ISSUE_STATUS("issue-status", "IssueStatus"),
     TOOL_ISSUE("tool-issue", "ToolIssue"),
     TOOL_SEARCH_ISSUES("tool-search-issues", "ToolSearchIssues"),
-    TOOL_FILE("tool-file", "ToolFile");
+    TOOL_FILE("tool-file", "ToolFile"),
+    REVIEW_SCAN("review-scan", "ReviewScan"),
+    REVIEW_DETAILS("review-details", "ReviewDetails");
 
     private static final Pattern COMMENT = Pattern.compile("#[^\\n]*");
     private static final Pattern FORBIDDEN = Pattern.compile("\\b(mutation|subscription)\\b");

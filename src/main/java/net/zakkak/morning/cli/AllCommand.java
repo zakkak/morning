@@ -6,7 +6,7 @@ import jakarta.inject.Inject;
 import picocli.CommandLine.Command;
 import picocli.CommandLine.ParentCommand;
 
-/** Every configured section, in config order; my-prs and ci-status sections run (001, 002). */
+/** Every configured section, in config order; my-prs, ci-status and review-candidates sections run (001-003). */
 @Command(name = "all", description = "Run every configured section, in config order.")
 public class AllCommand implements Callable<Integer> {
 

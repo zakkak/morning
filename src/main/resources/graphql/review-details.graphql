@@ -1,0 +1,15 @@
+# Details for the matching PRs only, at most 100 IDs per request (specs/003-review-candidates,
+# research R1, R5). $withBody is always sent: GitHub rejects omitted non-null variables.
+query ReviewDetails($ids: [ID!]!, $withBody: Boolean!) {
+  nodes(ids: $ids) {
+    ... on PullRequest {
+      id
+      mergeable
+      reviewDecision
+      headRefOid
+      bodyText @include(if: $withBody)
+      latestOpinionatedReviews(first: 30) { nodes { author { login } state commit { oid } } }
+      commits(last: 1) { nodes { commit { statusCheckRollup { state } } } }
+    }
+  }
+}

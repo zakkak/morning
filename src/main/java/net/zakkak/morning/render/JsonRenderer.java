@@ -25,12 +25,16 @@ import net.zakkak.morning.prs.MyPrsReport;
 import net.zakkak.morning.prs.Outcome;
 import net.zakkak.morning.prs.PullRequestNode;
 import net.zakkak.morning.prs.PullRequestStatus;
+import net.zakkak.morning.reviews.Candidate;
+import net.zakkak.morning.reviews.Reason;
+import net.zakkak.morning.reviews.ReviewCandidatesReport;
 
 /** {@code --format json}: schema {@code morning.my-prs/1} (contracts/output-json.md). */
 public final class JsonRenderer {
 
     public static final String SCHEMA = "morning.my-prs/1";
     public static final String CI_SCHEMA = "morning.ci-status/1";
+    public static final String REVIEWS_SCHEMA = "morning.review-candidates/1";
     private static final ObjectMapper JSON = new ObjectMapper().enable(SerializationFeature.INDENT_OUTPUT);
 
     private JsonRenderer() {
@@ -120,7 +124,13 @@ public final class JsonRenderer {
         root.put("groups", groups);
         root.put("green", report.green().stream().map(g -> summary(g, false)).toList());
         root.put("cancelled", report.cancelled().stream().map(g -> summary(g, true)).toList());
-        LlmUsage u = report.llm();
+        root.put("llm", llm(report.llm()));
+        root.put("apiRequests", Map.of("rest", report.restRequests(), "graphql", report.graphqlRequests()));
+        root.put("warnings", report.warnings());
+        return write(root);
+    }
+
+    private static Map<String, Object> llm(LlmUsage u) {
         Map<String, Object> llm = new LinkedHashMap<>();
         llm.put("calls", u.calls());
         llm.put("cachedHits", u.cachedHits());
@@ -128,8 +138,66 @@ public final class JsonRenderer {
         llm.put("inputTokens", u.inputTokens());
         llm.put("outputTokens", u.outputTokens());
         llm.put("error", u.error() == null ? null : Map.of("kind", u.error().kind().name(), "detail", u.error().detail()));
-        root.put("llm", llm);
-        root.put("apiRequests", Map.of("rest", report.restRequests(), "graphql", report.graphqlRequests()));
+        return llm;
+    }
+
+    /** Schema {@code morning.review-candidates/1} (specs/003-review-candidates/contracts/output-json.md). */
+    public static String render(ReviewCandidatesReport report) {
+        Map<String, Object> root = new LinkedHashMap<>();
+        root.put("schema", REVIEWS_SCHEMA);
+        root.put("section", report.section());
+        root.put("repo", report.repo());
+        root.put("generatedAt", report.generatedAt().toString());
+        root.put("scanned", report.scanned());
+        List<Object> candidates = new ArrayList<>();
+        for (Candidate c : report.candidates()) {
+            Map<String, Object> m = new LinkedHashMap<>();
+            m.put("number", c.pr().number());
+            m.put("title", c.pr().title());
+            m.put("url", c.pr().url());
+            m.put("author", c.pr().author());
+            m.put("createdAt", c.pr().createdAt().toString());
+            List<Object> reasons = new ArrayList<>();
+            for (Reason r : c.reasons()) {
+                Map<String, Object> rm = new LinkedHashMap<>();
+                rm.put("kind", r.kind().name());
+                rm.put("detail", r.detail());
+                reasons.add(rm);
+            }
+            m.put("reasons", reasons);
+            m.put("matchingPaths", c.matchingPaths());
+            Map<String, Object> size = new LinkedHashMap<>();
+            size.put("additions", c.pr().additions());
+            size.put("deletions", c.pr().deletions());
+            size.put("files", c.pr().changedFiles());
+            size.put("tooBig", c.tooBig());
+            m.put("size", size);
+            m.put("ci", c.ci().name());
+            m.put("mergeable", c.details().mergeable().name());
+            m.put("reviewDecision", c.details().reviewDecision() == null ? null : c.details().reviewDecision().name());
+            m.put("approvals", c.approvals());
+            m.put("score", c.score());
+            m.put("terms", c.terms().stream().map(t -> {
+                Map<String, Object> tm = new LinkedHashMap<>();
+                tm.put("weight", t.weight());
+                tm.put("value", t.value());
+                return tm;
+            }).toList());
+            if (c.hint() == null) {
+                m.put("hint", null);
+            } else {
+                Map<String, Object> h = new LinkedHashMap<>();
+                h.put("state", c.hint().state().name());
+                h.put("source", "llm");
+                h.put("text", c.hint().text());
+                m.put("hint", h);
+            }
+            candidates.add(m);
+        }
+        root.put("candidates", candidates);
+        root.put("hiddenReviewed", report.hiddenReviewed());
+        root.put("llm", report.llm() == null ? null : llm(report.llm()));
+        root.put("apiRequests", Map.of("graphql", report.graphqlRequests()));
         root.put("warnings", report.warnings());
         return write(root);
     }

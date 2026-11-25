@@ -43,6 +43,9 @@ import net.zakkak.morning.render.JsonRenderer;
 import net.zakkak.morning.render.MarkdownRenderer;
 import net.zakkak.morning.render.TerminalInfo;
 import net.zakkak.morning.render.TtyRenderer;
+import net.zakkak.morning.reviews.ReviewCandidatesFetcher;
+import net.zakkak.morning.reviews.ReviewCandidatesReport;
+import net.zakkak.morning.reviews.ReviewCandidatesRunner;
 
 /**
  * Loads the config, selects sections, resolves the token, then runs and renders each section.
@@ -52,9 +55,7 @@ import net.zakkak.morning.render.TtyRenderer;
 public class SectionRunner {
 
     /** Section types not implemented yet, and the feature that will implement them. */
-    private static final Map<String, String> PLANNED = Map.of(
-            ReviewCandidatesSection.TYPE, "003",
-            SummarySection.TYPE, "004");
+    private static final Map<String, String> PLANNED = Map.of(SummarySection.TYPE, "004");
 
     @Inject
     ConfigLoader configLoader;
@@ -64,6 +65,8 @@ public class SectionRunner {
     GraphQLClientProducer clients;
     @Inject
     MyPrsFetcher myPrs;
+    @Inject
+    ReviewCandidatesFetcher reviewsFetcher;
     @Inject
     ActionsClientProducer actionsClients;
     @Inject
@@ -105,7 +108,7 @@ public class SectionRunner {
         List<Section> selected = select(config.sections(), options.sections(), onlyType);
         List<Section> runnable = new ArrayList<>();
         for (Section s : selected) {
-            if (s instanceof MyPrsSection || s instanceof CiStatusSection) {
+            if (s instanceof MyPrsSection || s instanceof CiStatusSection || s instanceof ReviewCandidatesSection) {
                 runnable.add(s);
             } else {
                 err.println("morning: section \"" + s.name() + "\": " + s.type()
@@ -143,6 +146,7 @@ public class SectionRunner {
         try (GraphQLQueries github = clients.open(credentials)) {
             ActionsFetcher actions = null;
             Map<CiStatusSection, CiStatusReport> ci = new LinkedHashMap<>();
+            Map<ReviewCandidatesSection, ReviewCandidatesReport> reviews = new LinkedHashMap<>();
             for (Section section : runnable) {
                 try {
                     if (section instanceof MyPrsSection p) {
@@ -154,6 +158,8 @@ public class SectionRunner {
                             actions = actionsClients.open(credentials);
                         }
                         ci.put(c, new CiStatusRunner(actions, github, cache, state, clock).run(c, since));
+                    } else if (section instanceof ReviewCandidatesSection r) {
+                        reviews.put(r, new ReviewCandidatesRunner(reviewsFetcher, github, clock).run(r, false));
                     }
                 } catch (GitHubException e) {
                     err.println("morning: section \"" + section.name() + "\": " + e.getMessage());
@@ -182,11 +188,23 @@ public class SectionRunner {
                     state.markSuccess(e.getKey().name(), e.getValue().generatedAt());
                 }
             }
+            for (ReviewCandidatesReport report : reviews.values()) {
+                out.print(render(report, format, options.width()));
+                out.flush();
+            }
         }
         return exit;
     }
 
     private static String render(CiStatusReport report, OutputFormat format, Integer width) {
+        return switch (format) {
+            case json -> JsonRenderer.render(report);
+            case md -> MarkdownRenderer.render(report);
+            case tty -> TtyRenderer.render(report, TerminalInfo.width(width), TerminalInfo.stdoutIsTerminal());
+        };
+    }
+
+    private static String render(ReviewCandidatesReport report, OutputFormat format, Integer width) {
         return switch (format) {
             case json -> JsonRenderer.render(report);
             case md -> MarkdownRenderer.render(report);

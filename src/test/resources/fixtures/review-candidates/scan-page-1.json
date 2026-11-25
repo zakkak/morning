@@ -1,0 +1,173 @@
+{
+  "data": {
+    "viewer": {
+      "login": "zakkak"
+    },
+    "search": {
+      "issueCount": 10,
+      "pageInfo": {
+        "hasNextPage": true,
+        "endCursor": "cursor-1"
+      },
+      "nodes": [
+        {
+          "id": "PR_101",
+          "number": 101,
+          "title": "Register AWT resources for native",
+          "url": "https://github.com/quarkusio/quarkus/pull/101",
+          "createdAt": "2026-11-14T08:00:00Z",
+          "author": {
+            "login": "contributor"
+          },
+          "additions": 10,
+          "deletions": 2,
+          "changedFiles": 1,
+          "labels": {
+            "nodes": [
+              {
+                "name": "area/native-image"
+              }
+            ]
+          },
+          "files": {
+            "nodes": [
+              {
+                "path": "extensions/awt/runtime/src/main/java/io/quarkus/awt/runtime/AwtFeature.java"
+              }
+            ]
+          },
+          "reviewRequests": {
+            "nodes": []
+          }
+        },
+        {
+          "id": "PR_102",
+          "number": 102,
+          "title": "Drop an obsolete Netty substitution",
+          "url": "https://github.com/quarkusio/quarkus/pull/102",
+          "createdAt": "2026-11-14T08:00:00Z",
+          "author": {
+            "login": "contributor"
+          },
+          "additions": 10,
+          "deletions": 2,
+          "changedFiles": 1,
+          "labels": {
+            "nodes": []
+          },
+          "files": {
+            "nodes": [
+              {
+                "path": "extensions/netty/runtime/src/main/java/io/quarkus/netty/runtime/graal/NettyTargets.java"
+              }
+            ]
+          },
+          "reviewRequests": {
+            "nodes": []
+          }
+        },
+        {
+          "id": "PR_103",
+          "number": 103,
+          "title": "Bump Mandrel to 25.0.1",
+          "url": "https://github.com/quarkusio/quarkus/pull/103",
+          "createdAt": "2026-10-01T08:00:00Z",
+          "author": {
+            "login": "contributor"
+          },
+          "additions": 1,
+          "deletions": 1,
+          "changedFiles": 1,
+          "labels": {
+            "nodes": []
+          },
+          "files": {
+            "nodes": [
+              {
+                "path": "bom/application/pom.xml"
+              }
+            ]
+          },
+          "reviewRequests": {
+            "nodes": []
+          }
+        },
+        {
+          "id": "PR_104",
+          "number": 104,
+          "title": "Speed up config mapping",
+          "url": "https://github.com/quarkusio/quarkus/pull/104",
+          "createdAt": "2026-11-23T08:00:00Z",
+          "author": {
+            "login": "contributor"
+          },
+          "additions": 300,
+          "deletions": 50,
+          "changedFiles": 4,
+          "labels": {
+            "nodes": []
+          },
+          "files": {
+            "nodes": [
+              {
+                "path": "core/runtime/src/main/java/io/quarkus/runtime/A.java"
+              }
+            ]
+          },
+          "reviewRequests": {
+            "nodes": [
+              {
+                "requestedReviewer": {
+                  "__typename": "User",
+                  "login": "zakkak"
+                }
+              },
+              {
+                "requestedReviewer": {
+                  "__typename": "Team"
+                }
+              }
+            ]
+          }
+        },
+        {
+          "id": "PR_105",
+          "number": 105,
+          "title": "Docs: fix a typo",
+          "url": "https://github.com/quarkusio/quarkus/pull/105",
+          "createdAt": "2026-11-01T08:00:00Z",
+          "author": {
+            "login": "contributor"
+          },
+          "additions": 1,
+          "deletions": 1,
+          "changedFiles": 1,
+          "labels": {
+            "nodes": [
+              {
+                "name": "area/docs"
+              }
+            ]
+          },
+          "files": {
+            "nodes": [
+              {
+                "path": "docs/src/main/asciidoc/config.adoc"
+              }
+            ]
+          },
+          "reviewRequests": {
+            "nodes": [
+              {
+                "requestedReviewer": {
+                  "__typename": "User",
+                  "login": "someone-else"
+                }
+              }
+            ]
+          }
+        }
+      ]
+    }
+  }
+}

@@ -2,6 +2,5 @@ morning:
   sections:
     - type: my-prs
       name: Mine
-    - type: review-candidates
-      name: Reviews
-      repo: example-org/alpha
+    - type: summary
+      name: Summary

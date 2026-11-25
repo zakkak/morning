@@ -4,6 +4,7 @@ import java.util.List;
 
 import net.zakkak.morning.ci.CiStatusReport;
 import net.zakkak.morning.prs.MyPrsReport;
+import net.zakkak.morning.reviews.ReviewCandidatesReport;
 
 /** {@code --format md}. */
 public final class MarkdownRenderer {
@@ -29,6 +30,21 @@ public final class MarkdownRenderer {
             out.append(CiStatusView.table(report).renderMarkdown());
         }
         List<String> footer = CiStatusView.footer(report);
+        if (!footer.isEmpty()) {
+            out.append('\n');
+            footer.forEach(l -> out.append("- ").append(l).append('\n'));
+        }
+        return out.toString();
+    }
+
+    public static String render(ReviewCandidatesReport report) {
+        StringBuilder out = new StringBuilder("## ").append(ReviewCandidatesView.heading(report)).append("\n\n");
+        if (ReviewCandidatesView.empty(report)) {
+            out.append(ReviewCandidatesView.noCandidates()).append('\n');
+        } else {
+            out.append(ReviewCandidatesView.table(report).renderMarkdown());
+        }
+        List<String> footer = ReviewCandidatesView.footer(report);
         if (!footer.isEmpty()) {
             out.append('\n');
             footer.forEach(l -> out.append("- ").append(l).append('\n'));

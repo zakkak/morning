@@ -1,0 +1,27 @@
+# One page of open, non-draft PRs not authored by the viewer (specs/003-review-candidates,
+# research R1). Light on purpose: richer pages hit GitHub's ~10 s limit (HTTP 502); details for
+# the matching PRs come from review-details.graphql.
+# Variables: $q is built by ReviewCandidatesFetcher from the validated repo only.
+query ReviewScan($q: String!, $after: String) {
+  viewer { login }
+  search(query: $q, type: ISSUE, first: 50, after: $after) {
+    issueCount
+    pageInfo { hasNextPage endCursor }
+    nodes {
+      ... on PullRequest {
+        id
+        number
+        title
+        url
+        createdAt
+        author { login }
+        additions
+        deletions
+        changedFiles
+        labels(first: 30) { nodes { name } }
+        files(first: 100) { nodes { path } }
+        reviewRequests(first: 20) { nodes { requestedReviewer { __typename ... on User { login } } } }
+      }
+    }
+  }
+}

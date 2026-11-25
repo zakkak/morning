@@ -142,7 +142,7 @@ and request count.
   - two PRs that differ only in CI → green first (scenario 7);
   - ties → older `createdAt` first, then lower number;
   - CI state mapping: `SUCCESS` → `GREEN`, `FAILURE`/`ERROR` → `FAILING`, `PENDING`/`EXPECTED` → `PENDING`, null → `NONE`.
-- [ ] T016 [P] [US1] Fixtures in `F/`, following contracts/graphql.md response shapes:
+- [X] T016 [P] [US1] Fixtures in `F/`, following contracts/graphql.md response shapes:
   - `scan-page-1.json`: `viewer.login = zakkak`, `issueCount: 9`, `hasNextPage: true`, with:
     - #101, label `area/native-image`;
     - #102, a path under `**/graal/**`;
@@ -156,7 +156,7 @@ and request count.
     - #109, a path match, changes requested by me on an older commit → re-review;
   - `details.json`: `nodes` for 101, 102, 103, 104, 106, 108 and 109, with varied `mergeable`, `reviewDecision`, rollup and reviews. Make #101 and #102 differ only in CI (#101 green). No `bodyText`;
   - `README.md`: what each PR exercises, and the expected order.
-- [ ] T017 [US1] `T/cli/ReviewsCommandTest.java`, a `@QuarkusMainTest` following `PrsCommandTest`: WireMock started in the test, its URL passed as a system property, and GraphQL stubs matched on `operationName` (`ReviewScan` by the `after` variable, `ReviewDetails`). It runs `--config reviews-e2e.yaml reviews --format json` and asserts:
+- [X] T017 [US1] `T/cli/ReviewsCommandTest.java`, a `@QuarkusMainTest` following `PrsCommandTest`: WireMock started in the test, its URL passed as a system property, and GraphQL stubs matched on `operationName` (`ReviewScan` by the `after` variable, `ReviewDetails`). It runs `--config reviews-e2e.yaml reviews --format json` and asserts:
   - scenarios 1–6 by number, reason kind and detail;
   - #104 (review requested, no interest match) is listed, with `REVIEW_REQUESTED` as its only reason;
   - #105 and #107 absent, #108 absent with `hiddenReviewed == 1`, #109 has `RE_REVIEW`;
@@ -171,15 +171,15 @@ and request count.
   - `reviews-weights.yaml` changes the scores (scenario 8);
   - `--format md` prints the contracts/cli.md header, `too big`, the Hidden footer, and `No PRs match the section's interests.` when nothing matches;
   - a 403 on `ReviewScan` gives `morning: section "…": …` and exit 1.
-- [ ] T018 [US1] In `ReviewsCommandTest`, paging and limits:
+- [X] T018 [US1] In `ReviewsCommandTest`, paging and limits:
   - 7 generated scan pages of 50 (`issueCount: 320`, built in test code with one path match per page) → `scanned == 320`, `apiRequests.graphql == 8`, which is SC-001's shape;
   - 110 matches → two `ReviewDetails` requests (100 + 10);
   - `issueCount: 1200` → the warning `more than 1,000 open PRs: only the oldest 1,000 were scanned`.
 
 ### Implementation
 
-- [ ] T019 [P] [US1] `R/graphql/review-scan.graphql` and `R/graphql/review-details.graphql`, copied from contracts/graphql.md. Add `REVIEW_SCAN("review-scan", "ReviewScan")` and `REVIEW_DETAILS("review-details", "ReviewDetails")` to `M/github/Query.java`. `GraphQLDocumentsTest` validates both against the vendored schema. If a field isn't in `schema.docs.graphql`, stop and report; don't edit the schema by hand.
-- [ ] T020 [US1] `M/reviews/ReviewCandidatesFetcher.java` (`@ApplicationScoped`):
+- [X] T019 [P] [US1] `R/graphql/review-scan.graphql` and `R/graphql/review-details.graphql`, copied from contracts/graphql.md. Add `REVIEW_SCAN("review-scan", "ReviewScan")` and `REVIEW_DETAILS("review-details", "ReviewDetails")` to `M/github/Query.java`. `GraphQLDocumentsTest` validates both against the vendored schema. If a field isn't in `schema.docs.graphql`, stop and report; don't edit the schema by hand.
+- [X] T020 [US1] `M/reviews/ReviewCandidatesFetcher.java` (`@ApplicationScoped`):
   - `Scan scan(ReviewCandidatesSection, GraphQLQueries)`:
     - builds `q` from `repo` only;
     - pages with `after` while `hasNextPage` and fewer than 1,000 PRs have been read;
@@ -193,8 +193,8 @@ and request count.
 - [X] T021 [P] [US1] `M/reviews/InterestMatcher.java`: `Optional<Match> match(ScannedPr, ReviewCandidatesSection, String viewer)`, per research R4 and T013. The `PathGlob`s are compiled once per section.
 - [X] T022 [P] [US1] `M/reviews/MyReviews.java`: `static Verdict apply(Match, PrDetails, String viewer)` returning a record `Verdict(boolean hidden, List<Reason> reasons, int approvals)` (reasons with `RE_REVIEW` inserted when due), per research R5 and T014. The record is in data-model.md.
 - [X] T023 [P] [US1] `M/reviews/Scorer.java`: `score(...)` gives `double score` and the non-zero `List<ScoreTerm>` in `Weights.KEYS` order. `Comparator<Candidate> ORDER` sorts by score descending, then `createdAt` ascending, then number ascending. `CiState of(RollupState)`. Constant `SMALL_LINES = 200`, and age capped at 30 days, using the injected `Clock`.
-- [ ] T024 [US1] `M/reviews/ReviewCandidatesRunner.java`: scan, then match, then details for the matches (`withBody` from the caller), then my reviews, then score and sort. Builds `ReviewCandidatesReport`, with `graphqlRequests` as the delta of `GraphQLQueries.requests()` across the section, the warnings, and `llm = null`.
-- [ ] T025 [P] [US1] `M/render/ReviewCandidatesView.java`, the table from contracts/cli.md:
+- [X] T024 [US1] `M/reviews/ReviewCandidatesRunner.java`: scan, then match, then details for the matches (`withBody` from the caller), then my reviews, then score and sort. Builds `ReviewCandidatesReport`, with `graphqlRequests` as the delta of `GraphQLQueries.requests()` across the section, the warnings, and `llm = null`.
+- [X] T025 [P] [US1] `M/render/ReviewCandidatesView.java`, the table from contracts/cli.md:
   - headers `PR`, `Title`, `Why`, `Size`, `CI`, `Approvals`, `Score`;
   - `Why`: one reason per line, rendered as `review requested`, `re-review`, `label: <x>`, the glob, `keyword: <x>`;
   - `Size`: `+a −d, n file(s)` or `too big (n files)`;
@@ -202,10 +202,10 @@ and request count.
   - `Score`: one decimal;
   - heading `<section>: <repo>, <listed> of <scanned> open PRs`;
   - footer `Hidden: <n> PR(s) whose latest commit you already reviewed`, then the warnings.
-- [ ] T026 [US1] Renderer overloads for `ReviewCandidatesReport`:
+- [X] T026 [US1] Renderer overloads for `ReviewCandidatesReport`:
   - `M/render/TtyRenderer.java` and `M/render/MarkdownRenderer.java`, with the empty case `No PRs match the section's interests.`;
   - `M/render/JsonRenderer.java`, with `REVIEWS_SCHEMA = "morning.review-candidates/1"` and fields exactly as in contracts/output-json.md (`hint: null`, `llm: null` in US1).
-- [ ] T027 [US1] CLI wiring:
+- [X] T027 [US1] CLI wiring:
   - `M/cli/ReviewsCommand.java` (`reviews`, like `CiCommand`), registered in `M/cli/MorningCommand.java` subcommands;
   - `M/cli/SectionRunner.java`: run `ReviewCandidatesSection` (remove it from `PLANNED`), render each report in config order, and handle a `GitHubException` per section as for the others;
   - update `AllCommand`'s Javadoc.

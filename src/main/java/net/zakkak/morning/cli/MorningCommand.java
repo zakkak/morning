@@ -19,7 +19,7 @@ import picocli.CommandLine.ScopeType;
 @TopCommand
 @Command(name = "morning", mixinStandardHelpOptions = true, versionProvider = VersionProvider.class,
         description = "A deterministic daily developer routine on GitHub.",
-        subcommands = { AllCommand.class, PrsCommand.class, CiCommand.class })
+        subcommands = { AllCommand.class, PrsCommand.class, CiCommand.class, ReviewsCommand.class })
 public class MorningCommand implements Callable<Integer> {
 
     private Path config;

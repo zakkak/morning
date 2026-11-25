@@ -1,0 +1,15 @@
+{
+  "data": {
+    "viewer": {
+      "login": "zakkak"
+    },
+    "search": {
+      "issueCount": 0,
+      "pageInfo": {
+        "hasNextPage": false,
+        "endCursor": null
+      },
+      "nodes": []
+    }
+  }
+}
