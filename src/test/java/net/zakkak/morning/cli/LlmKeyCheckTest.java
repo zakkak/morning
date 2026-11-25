@@ -12,6 +12,7 @@ import org.junit.jupiter.api.Test;
 import net.zakkak.morning.config.CiStatusSection;
 import net.zakkak.morning.config.MyPrsSection;
 import net.zakkak.morning.config.ReviewCandidatesSection;
+import net.zakkak.morning.config.SummarySection;
 import net.zakkak.morning.config.Section;
 
 class LlmKeyCheckTest {
@@ -50,6 +51,13 @@ class LlmKeyCheckTest {
         assertDoesNotThrow(() -> c.check(REVIEWS, true, true, 15, true), "reviews --explain --no-llm");
         assertDoesNotThrow(() -> c.check(PRS, false, true, 15, true), "--explain is for reviews only");
         assertEquals(List.of(), asked);
+    }
+
+    @Test
+    void aSummaryNeedsTheKey() {
+        List<Section> summary = List.of(new SummarySection(null, null));
+        assertThrows(MorningException.class, () -> check(false, new ArrayList<>()).check(summary, false, true, 15));
+        assertDoesNotThrow(() -> check(false, new ArrayList<>()).check(summary, true, true, 15), "--no-llm");
     }
 
     @Test

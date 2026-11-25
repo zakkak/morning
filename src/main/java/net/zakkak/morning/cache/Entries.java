@@ -39,4 +39,13 @@ public final class Entries {
     public record HintEntry(String inputHash, String note, String confidence, String model, long inputTokens,
             long outputTokens, Instant savedAt) {
     }
+
+    /** One ranked item of a cached summary. */
+    public record RankedEntry(String id, String why) {
+    }
+
+    /** An LLM summary, keyed by prompt version, model and the whole input (004 research R5). */
+    public record SummaryEntry(String inputHash, List<RankedEntry> items, String model, long inputTokens, long outputTokens,
+            Instant savedAt) {
+    }
 }

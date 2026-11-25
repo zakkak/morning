@@ -108,8 +108,8 @@ input of about 3k tokens or less. A warm rerun makes none.
 
 ### Tests (write first)
 
-- [ ] T015 [P] [US2] `F/anthropic/summary.json`: a Messages response whose text is `{"items": [{"id": "i3", "why": "…"}, {"id": "i1", "why": "…"}, {"id": "i99", "why": "unknown"}]}`, plus `README.md`.
-- [ ] T016 [P] [US2] `T/summary/SummaryServiceTest.java`, with a fake `SummaryAnalyst` and a temp `CacheStore`:
+- [X] T015 [P] [US2] `F/anthropic/summary.json`: a Messages response whose text is `{"items": [{"id": "i3", "why": "…"}, {"id": "i1", "why": "…"}, {"id": "i99", "why": "unknown"}]}`, plus `README.md`.
+- [X] T016 [P] [US2] `T/summary/SummaryServiceTest.java`, with a fake `SummaryAnalyst` and a temp `CacheStore`:
   - the input has ids, category, ref, title, state and reason only, with titles redacted;
   - its JSON is at most 12 KB for 30 items (about 3k tokens);
   - the ranked items come in LLM order; `i99` is dropped with a warning; duplicates are dropped; left-out ids go to `unranked` in rule order;
@@ -119,7 +119,7 @@ input of about 3k tokens or less. A warm rerun makes none.
   - a prior LLM error → `LLM_ERROR`, with no call;
   - the call throws `HttpException(500)` → `LLM_ERROR` and an `LlmError`;
   - `OutputParsingException` → `UNREADABLE`, a warning, and no `LlmError`.
-- [ ] T017 [US2] In `SummaryCommandTest`, with an LLM key and the stub:
+- [X] T017 [US2] In `SummaryCommandTest`, with an LLM key and the stub:
   - `summary` → exactly 1 Anthropic request, to `claude-sonnet-5-5` with `max_tokens` 4096;
   - the body has no excerpt text and no PR body text from the fixtures;
   - md shows `| # | Item | Why (LLM) |` with i3 first, then i1, and `Not ranked by the LLM:` listing the rest;
@@ -131,15 +131,15 @@ input of about 3k tokens or less. A warm rerun makes none.
 
 ### Implementation
 
-- [ ] T018 [P] [US2] `M/llm/`:
+- [X] T018 [P] [US2] `M/llm/`:
   - `SummaryInput`, `SummaryInputItem`, `SummaryVerdict`, `SummaryVerdictItem` (strings only);
   - `Summariser` (`@SystemMessage(fromResource = "prompts/summary-system.txt")`);
   - `SummaryAnalyst`, with `PROMPT_VERSION = "summary/1"`;
   - `LangChainSummaryAnalyst` (`@ModelName("deep")`, a fresh `MessageWindowChatMemory.withMaxMessages(4)`, no tools, the preamble from `R/prompts/summary-user.txt`).
 
   Write the prompts with the contracts/llm.md content.
-- [ ] T019 [US2] `M/cache/CacheStore.java` `Kind.SUMMARY("llm/summary")`, `M/cache/Entries.java` `SummaryEntry`. Then `M/summary/SummaryService.java`, per T016 and research R5: build the input, compute the cache key, use the remaining budget, apply the `LlmErrors.classify` / `OutputParsingException` handling, and map the verdict to `Ranked` and `unranked`.
-- [ ] T020 [US2] Wiring:
+- [X] T019 [US2] `M/cache/CacheStore.java` `Kind.SUMMARY("llm/summary")`, `M/cache/Entries.java` `SummaryEntry`. Then `M/summary/SummaryService.java`, per T016 and research R5: build the input, compute the cache key, use the remaining budget, apply the `LlmErrors.classify` / `OutputParsingException` handling, and map the verdict to `Ranked` and `unranked`.
+- [X] T020 [US2] Wiring:
   - `SectionRunner` runs `SummaryService` last, with `budget − calls used so far` and the prior `LlmError`, when the LLM is on;
   - `LlmKeyCheck.needed` is also true when a summary will run with the LLM on (`all` or `summary`, with a summary section);
   - `SummaryView` renders the ranked table and the `Not ranked by the LLM:` line when `ranked` is not empty, else the rule table. In the ranked view, the reviews beyond the top 5 show once in the footer as `More reviews: N in <section>` (analysis U3);
@@ -149,7 +149,7 @@ input of about 3k tokens or less. A warm rerun makes none.
 
 ## Phase 5: FR-004 and close-out
 
-- [ ] T021 `SectionRunner` sums `LlmUsage` over every report of the run (root causes, hints, summary) into `RunTotal`. It prints `LLM total: N calls (M cached); X input / Y output tokens` last in `all` and `summary`, also when it is 0, and adds `runTotal` to the summary JSON. Tests in `SummaryCommandTest` (the line, and its sums with a ci section and the summary).
+- [X] T021 `SectionRunner` sums `LlmUsage` over every report of the run (root causes, hints, summary) into `RunTotal`. It prints `LLM total: N calls (M cached); X input / Y output tokens` last in `all` and `summary`, also when it is 0, and adds `runTotal` to the summary JSON. Tests in `SummaryCommandTest` (the line, and its sums with a ci section and the summary).
 - [ ] T022 [P] `docs/architecture.md`:
   - the Implemented column (`summary`, `all` complete, `MorningConfig` all four types run);
   - the cache table (`results/{key}.json` replaces `runs/{date}.json`; `llm/summary/`);

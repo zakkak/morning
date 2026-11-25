@@ -29,6 +29,7 @@ import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.github.tomakehurst.wiremock.WireMockServer;
 import com.github.tomakehurst.wiremock.client.WireMock;
+import com.github.tomakehurst.wiremock.verification.LoggedRequest;
 
 import io.quarkus.test.junit.main.LaunchResult;
 import io.quarkus.test.junit.main.QuarkusMainLauncher;
@@ -48,7 +49,10 @@ class SummaryCommandTest {
     static final ObjectMapper JSON = new ObjectMapper();
     static final Instant NOW = Instant.parse("2026-11-25T08:05:00Z");
     private static final List<String> PROPERTIES = List.of("morning.github.graphql-url", "morning.github.api-url",
-            "morning.clock.fixed", "morning.github.retry-backoff", "morning.cache-dir");
+            "morning.clock.fixed", "morning.github.retry-backoff", "morning.cache-dir", "morning.llm.key-env",
+            "quarkus.langchain4j.anthropic.api-key", "quarkus.langchain4j.anthropic.base-url");
+    /** Set by surefire (pom.xml). */
+    private static final String LLM_SENTINEL = System.getenv("MORNING_TEST_LLM_KEY");
 
     static WireMockServer server;
     static WireMock wiremock;
@@ -63,6 +67,8 @@ class SummaryCommandTest {
         System.setProperty("morning.github.api-url", server.baseUrl());
         System.setProperty("morning.clock.fixed", NOW.toString());
         System.setProperty("morning.github.retry-backoff", "0s");
+        System.setProperty("quarkus.langchain4j.anthropic.api-key", LLM_SENTINEL);
+        System.setProperty("quarkus.langchain4j.anthropic.base-url", server.baseUrl() + "/v1/");
     }
 
     @AfterAll
@@ -77,6 +83,13 @@ class SummaryCommandTest {
         wiremock.resetRequests();
         cacheDir = Files.createTempDirectory("morning-cache");
         System.setProperty("morning.cache-dir", cacheDir.toString());
+        System.setProperty("morning.llm.key-env", "MORNING_TEST_LLM_KEY");
+        wiremock.register(post(urlEqualTo("/v1/messages")).atPriority(5).willReturn(aResponse()
+                .withHeader("Content-Type", "application/json").withBody(Files.readString(FIXTURES.resolve("anthropic/summary.json")))));
+    }
+
+    private static List<LoggedRequest> llmRequests() {
+        return wiremock.find(WireMock.postRequestedFor(urlEqualTo("/v1/messages")));
     }
 
     @AfterEach
@@ -106,12 +119,18 @@ class SummaryCommandTest {
     }
 
     private static int githubRequests() {
-        return wiremock.find(anyRequestedFor(anyUrl())).size();
+        return wiremock.find(anyRequestedFor(anyUrl())).size() - llmRequests().size();
     }
 
     private static void assertNoSecret(LaunchResult result) {
-        assertFalse(result.getOutput().contains(SENTINEL), "token in stdout");
-        assertFalse(result.getErrorOutput().contains(SENTINEL), "token in stderr");
+        for (String secret : List.of(SENTINEL, LLM_SENTINEL)) {
+            assertFalse(result.getOutput().contains(secret), "secret in stdout");
+            assertFalse(result.getErrorOutput().contains(secret), "secret in stderr");
+        }
+        for (var r : llmRequests()) {
+            assertFalse(r.getBodyAsString().contains(SENTINEL), "GitHub token sent to the LLM");
+            assertFalse(r.getBodyAsString().contains(LLM_SENTINEL), "LLM key in a request body");
+        }
     }
 
     @Test
@@ -194,5 +213,92 @@ class SummaryCommandTest {
 
         assertEquals(2, result.exitCode());
         assertTrue(result.getErrorOutput().contains("no summary section configured"), result.getErrorOutput());
+    }
+
+    // ---- US2: the LLM-ranked list ----
+
+    @Test
+    void oneCallRanksTheIdsThenCaches(QuarkusMainLauncher launcher) throws IOException {
+        seed();
+        LaunchResult result = launcher.launch("--config", CONFIG, "summary", "--format", "md");
+
+        assertEquals(0, result.exitCode(), result.getErrorOutput());
+        assertEquals(1, llmRequests().size());
+        assertEquals(0, githubRequests());
+        JsonNode body = JSON.readTree(llmRequests().get(0).getBodyAsString());
+        assertEquals("claude-sonnet-5-5", body.path("model").asText());
+        assertEquals(4096, body.path("max_tokens").asInt());
+        String sent = body.toString();
+        assertTrue(sent.contains("untrusted data"), "preamble");
+        assertFalse(sent.contains("https://"), "no links go to the LLM");
+        assertTrue(sent.length() < 12_000, "about 3k tokens or less of input: " + sent.length());
+        String out = result.getOutput();
+        assertTrue(out.contains("| # | Item | Why (LLM) |"), out);
+        assertTrue(out.contains("| 1 | [Nightly / default Q IT Native (+1)](https://github.com/graalvm/mandrel/actions/runs/1/job/12)"
+                + " | New failure in the nightly; nobody owns the watchdog issue |"), out);
+        assertTrue(out.contains("| 2 | [quarkusio/quarkus#58610 Fix the native build of the AWT extension]"), out);
+        assertTrue(out.contains("- Not ranked by the LLM: [oracle/graal#14954](https://github.com/oracle/graal/pull/14954)"), out);
+        assertTrue(out.contains("- More reviews: 2 in Quarkus native-image reviews"), out);
+        assertTrue(out.contains("- note: the LLM ranked an unknown or repeated item \"i99\"; ignored"), out);
+        assertTrue(out.contains("- LLM: 1 calls, 0 cached, 0 skipped; 2,100 input / 400 output tokens"), out);
+        assertTrue(out.contains("- LLM total: 1 call (0 cached); 2,100 input / 400 output tokens"), out);
+        assertNoSecret(result);
+
+        wiremock.resetRequests();
+        LaunchResult again = launcher.launch("--config", CONFIG, "summary", "--format", "json");
+        assertEquals(0, again.exitCode(), again.getErrorOutput());
+        assertEquals(0, llmRequests().size(), "SC-001: a warm run makes no call");
+        JsonNode summary = documents(again.getOutput()).get(0);
+        assertEquals("CACHED", summary.path("llmState").asText());
+        assertEquals(List.of("i3", "i1"), summary.path("ranked").valueStream().map(r -> r.path("id").asText()).toList());
+        assertEquals("llm", summary.path("ranked").get(0).path("source").asText());
+        assertEquals(1, summary.path("runTotal").path("cachedHits").asInt());
+    }
+
+    @Test
+    void withoutTheLlm(QuarkusMainLauncher launcher) throws IOException {
+        seed();
+        LaunchResult result = launcher.launch("--config", CONFIG, "summary", "--no-llm", "--format", "md");
+        assertEquals(0, result.exitCode(), result.getErrorOutput());
+        assertEquals(0, llmRequests().size());
+        assertTrue(result.getOutput().contains("| # | Category | Item | Reason |"), result.getOutput());
+
+        System.setProperty("morning.llm.key-env", "MORNING_TEST_NO_SUCH_KEY");
+        LaunchResult noKey = launcher.launch("--config", CONFIG, "summary");
+        assertEquals(2, noKey.exitCode());
+        assertTrue(noKey.getErrorOutput().contains("LLM API key not found"), noKey.getErrorOutput());
+    }
+
+    @Test
+    void llmErrorKeepsTheRuleList(QuarkusMainLauncher launcher) throws IOException {
+        seed();
+        wiremock.register(post(urlEqualTo("/v1/messages")).atPriority(1).willReturn(aResponse().withStatus(500)
+                .withHeader("Content-Type", "application/json")
+                .withBody("{\"type\":\"error\",\"error\":{\"type\":\"api_error\",\"message\":\"secret detail\"}}")));
+        LaunchResult result = launcher.launch("--config", CONFIG, "summary", "--format", "md");
+
+        assertEquals(1, result.exitCode());
+        assertTrue(result.getOutput().contains("| # | Category | Item | Reason |"), result.getOutput());
+        assertTrue(result.getOutput().contains("- LLM ranking: not analysed (LLM error)"), result.getOutput());
+        String err = result.getErrorOutput();
+        assertTrue(err.contains("morning: LLM request failed (HTTP 500); remaining summary ranking not analysed."), err);
+        assertFalse(err.contains("secret detail"), err);
+        assertNoSecret(result);
+    }
+
+    @Test
+    void allWithoutASummaryStillPrintsTheTotal(QuarkusMainLauncher launcher) throws IOException {
+        for (String[] stub : List.of(new String[] { "MyPrs", "search.json" }, new String[] { "PrChecksPage", "checks-page.json" },
+                new String[] { "BaseAndAttempts", "base-and-attempts.json" })) {
+            wiremock.register(post(urlEqualTo("/graphql"))
+                    .withRequestBody(matchingJsonPath("$.operationName", equalTo(stub[0])))
+                    .willReturn(aResponse().withHeader("Content-Type", "application/json")
+                            .withBody(Files.readString(Path.of("src/test/resources/fixtures/my-prs", stub[1])))));
+        }
+        LaunchResult result = launcher.launch("--config", "src/test/resources/config/summary-none.yaml", "--format", "md");
+
+        assertEquals(0, result.exitCode(), result.getErrorOutput());
+        assertTrue(result.getOutput().strip().endsWith("LLM total: 0 calls (0 cached); 0 input / 0 output tokens"),
+                result.getOutput());
     }
 }

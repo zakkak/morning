@@ -259,7 +259,7 @@ class PrsCommandTest {
 
     @Test
     void allRunsMyPrsThenTheSummary(QuarkusMainLauncher launcher) {
-        LaunchResult result = launcher.launch("--config", CONFIG, "--format", "md");
+        LaunchResult result = launcher.launch("--config", CONFIG, "--format", "md", "--no-llm");
 
         assertEquals(0, result.exitCode(), result.getErrorOutput());
         assertFalse(result.getErrorOutput().contains("not supported yet"), result.getErrorOutput());

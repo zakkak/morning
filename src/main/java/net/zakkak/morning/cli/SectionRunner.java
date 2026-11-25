@@ -46,6 +46,7 @@ import net.zakkak.morning.llm.LlmError;
 import net.zakkak.morning.llm.LlmUsage;
 import net.zakkak.morning.llm.ReviewHintAnalyst;
 import net.zakkak.morning.llm.RootCauseAnalyst;
+import net.zakkak.morning.llm.SummaryAnalyst;
 import net.zakkak.morning.prs.MyPrsFetcher;
 import net.zakkak.morning.prs.MyPrsReport;
 import net.zakkak.morning.render.JsonRenderer;
@@ -58,8 +59,10 @@ import net.zakkak.morning.reviews.ReviewCandidatesFetcher;
 import net.zakkak.morning.reviews.ReviewCandidatesReport;
 import net.zakkak.morning.reviews.ReviewCandidatesRunner;
 import net.zakkak.morning.reviews.ReviewHintService;
+import net.zakkak.morning.summary.RunTotal;
 import net.zakkak.morning.summary.SummaryBuilder;
 import net.zakkak.morning.summary.SummaryReport;
+import net.zakkak.morning.summary.SummaryService;
 
 /**
  * Loads the config, selects sections, resolves the token, then runs and renders each section.
@@ -90,6 +93,8 @@ public class SectionRunner {
     RootCauseAnalyst analyst;
     @Inject
     ReviewHintAnalyst hintAnalyst;
+    @Inject
+    SummaryAnalyst summaryAnalyst;
     @ConfigProperty(name = "morning.cache-dir")
     Optional<String> cacheDir;
 
@@ -127,7 +132,7 @@ public class SectionRunner {
         List<Section> runnable = selected.stream().filter(s -> !(s instanceof SummarySection)).toList();
         boolean llm = !options.noLlm() && config.llm().enabled();
         int budget = options.maxLlmCalls() != null ? options.maxLlmCalls() : config.llm().maxCalls();
-        llmKeyCheck.check(runnable, options.noLlm(), config.llm().enabled(), budget, options.explain());
+        llmKeyCheck.check(selected, options.noLlm(), config.llm().enabled(), budget, options.explain());
 
         OutputFormat format = options.format() != null ? options.format()
                 : TerminalInfo.stdoutIsTerminal() ? OutputFormat.tty : OutputFormat.md;
@@ -142,12 +147,37 @@ public class SectionRunner {
         RunOutcome outcome = runnable.isEmpty() ? RunOutcome.NONE
                 : runSections(options, runnable, format, llm, budget, root, cache, results);
         int exit = outcome.exit();
+        List<LlmUsage> usage = new ArrayList<>(outcome.llm());
         if (summary != null) {
             SummaryReport report = SummaryBuilder.build(summary, config.sections(), results, clock);
+            if (llm) {
+                // the summary goes last, with what the rest of the run left of the budget (research R5)
+                int left = Math.max(0, budget - usage.stream().mapToInt(LlmUsage::calls).sum());
+                SummaryService.Outcome ranked = new SummaryService(summaryAnalyst, cache, clock, left, outcome.error())
+                        .rank(report);
+                report = ranked.report();
+                if (ranked.error().isPresent()) {
+                    err.println("morning: " + ranked.error().get().message("summary ranking"));
+                    exit = Math.max(exit, ExitCodes.SECTION_FAILED);
+                }
+                if (report.llm() != null) {
+                    usage.add(report.llm());
+                }
+            }
+            report = report.withRunTotal(total(usage));
             out.print(render(report, format, options.width()));
+            out.flush();
+        } else if (onlyType == null && format != OutputFormat.json) {
+            // FR-004: `all` always ends with the run's LLM total; JSON readers get it in the summary document
+            out.println(total(usage).line());
             out.flush();
         }
         return exit;
+    }
+
+    static RunTotal total(List<LlmUsage> usage) {
+        return new RunTotal(usage.stream().mapToInt(LlmUsage::calls).sum(), usage.stream().mapToInt(LlmUsage::cachedHits).sum(),
+                usage.stream().mapToLong(LlmUsage::inputTokens).sum(), usage.stream().mapToLong(LlmUsage::outputTokens).sum());
     }
 
     /** What running the sections left for the summary: the exit code, LLM use, and the first LLM error. */

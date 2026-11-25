@@ -1,20 +1,17 @@
 package net.zakkak.morning.render;
 
-import java.text.NumberFormat;
 import java.time.Duration;
 import java.time.Instant;
 import java.time.ZoneOffset;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Locale;
 import java.util.Map;
 import java.util.function.BinaryOperator;
 
 import net.zakkak.morning.config.SummarySection.Category;
 import net.zakkak.morning.summary.Item;
 import net.zakkak.morning.summary.Ranked;
-import net.zakkak.morning.summary.RunTotal;
 import net.zakkak.morning.summary.Source;
 import net.zakkak.morning.summary.SummaryReport;
 
@@ -136,14 +133,7 @@ final class SummaryView {
         }
         r.warnings().forEach(w -> out.add("note: " + w));
         CiStatusView.llmLine(r.llm()).ifPresent(out::add);
-        out.add(total(r.runTotal()));
+        out.add(r.runTotal().line());
         return out;
-    }
-
-    static String total(RunTotal t) {
-        NumberFormat n = NumberFormat.getIntegerInstance(Locale.ROOT);
-        n.setGroupingUsed(true);
-        return "LLM total: " + t.calls() + (t.calls() == 1 ? " call" : " calls") + " (" + t.cachedHits() + " cached); "
-                + n.format(t.inputTokens()) + " input / " + n.format(t.outputTokens()) + " output tokens";
     }
 }
