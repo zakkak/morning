@@ -1,7 +1,10 @@
 package net.zakkak.morning.github;
 
+import java.time.Duration;
 import java.util.Map;
 import java.util.concurrent.ExecutionException;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 
 import com.fasterxml.jackson.core.JsonProcessingException;
@@ -15,21 +18,57 @@ import io.smallrye.graphql.client.dynamic.api.DynamicGraphQLClient;
 /**
  * Runs the checked-in {@link Query} documents, with values only as variables. The single place
  * that touches {@link DynamicGraphQLClient} besides its producer (ArchUnit-enforced). Counts
- * requests for SC-001.
+ * requests for SC-001. Retries GitHub's transient 502/503/504 twice (003 research R2): every
+ * query is read-only, so a retry is safe.
  */
 public final class GraphQLQueries implements AutoCloseable {
 
     private static final ObjectMapper JSON = new ObjectMapper();
 
+    static final int RETRIES = 2;
+    private static final Pattern STATUS = Pattern.compile("Code=(\\d{3})");
+
     private final DynamicGraphQLClient client;
+    private final Duration backoff;
     private int requests;
 
-    GraphQLQueries(DynamicGraphQLClient client) {
+    GraphQLQueries(DynamicGraphQLClient client, Duration backoff) {
         this.client = client;
+        this.backoff = backoff;
     }
 
     /** @return the {@code data} object of the response */
     public JsonNode execute(Query query, Map<String, Object> variables) {
+        for (int attempt = 0;; attempt++) {
+            try {
+                return executeOnce(query, variables);
+            } catch (GitHubException e) {
+                if (attempt >= RETRIES || !isTransient(e.getCause())) {
+                    throw e;
+                }
+            }
+            try {
+                Thread.sleep(backoff.multipliedBy(attempt + 1));
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+                throw new GitHubException("GitHub request " + query.operationName() + " was interrupted", e);
+            }
+        }
+    }
+
+    /** True for an HTTP 502, 503 or 504 from the client; never for GraphQL errors or parse failures. */
+    static boolean isTransient(Throwable cause) {
+        for (Throwable t = cause; t != null; t = t.getCause()) {
+            Matcher m = STATUS.matcher(String.valueOf(t.getMessage()));
+            if (m.find()) {
+                String code = m.group(1);
+                return code.equals("502") || code.equals("503") || code.equals("504");
+            }
+        }
+        return false;
+    }
+
+    private JsonNode executeOnce(Query query, Map<String, Object> variables) {
         requests++;
         Response response;
         try {

@@ -1,5 +1,7 @@
 package net.zakkak.morning.github;
 
+import java.time.Duration;
+
 import org.eclipse.microprofile.config.inject.ConfigProperty;
 
 import io.smallrye.graphql.client.dynamic.api.DynamicGraphQLClientBuilder;
@@ -20,6 +22,6 @@ public class GraphQLClientProducer {
                 .url(url)
                 .header("Authorization", "Bearer " + credentials.token())
                 .header("User-Agent", "morning")
-                .build());
+                .build(), Duration.ofSeconds(1));
     }
 }
