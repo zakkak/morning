@@ -1,0 +1,5 @@
+morning:
+  sections:
+    - type: review-candidates
+      repo: quarkusio/quarkus
+      paths: ["**/graal/**", ""]

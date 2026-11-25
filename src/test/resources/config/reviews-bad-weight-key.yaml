@@ -1,0 +1,6 @@
+morning:
+  sections:
+    - type: review-candidates
+      repo: quarkusio/quarkus
+      labels: [area/native-image]
+      weights: {ci-gren: 2}

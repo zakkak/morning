@@ -165,6 +165,9 @@ public class ConfigLoader {
             if (s instanceof CiStatusSection c) {
                 trackingChecks(c.tracking(), at + ".tracking", errors);
             }
+            if (s instanceof ReviewCandidatesSection r) {
+                reviewChecks(r, at, errors);
+            }
             if (s instanceof MyPrsSection p) {
                 Set<String> both = new HashSet<>(lower(p.includeOrgs()));
                 both.retainAll(lower(p.excludeOrgs()));
@@ -172,6 +175,31 @@ public class ConfigLoader {
                     errors.add(new ConfigError(at + ".exclude-orgs",
                             "include-orgs and exclude-orgs must not overlap: " + String.join(", ", both.stream().sorted().toList())));
                 }
+            }
+        }
+    }
+
+    /** specs/003-review-candidates, contracts/config.md. */
+    private static void reviewChecks(ReviewCandidatesSection r, String at, List<ConfigError> errors) {
+        if (r.labels().isEmpty() && r.paths().isEmpty() && r.titleKeywords().isEmpty()) {
+            errors.add(new ConfigError(at, "section has no interests"));
+        }
+        for (Map.Entry<String, Double> w : r.weights().entrySet()) {
+            if (!ReviewCandidatesSection.WEIGHT_KEYS.contains(w.getKey())) {
+                errors.add(new ConfigError(at + ".weights." + w.getKey(), "unknown weight; expected one of: "
+                        + String.join(", ", ReviewCandidatesSection.WEIGHT_KEYS)));
+            } else if (w.getValue() == null || !Double.isFinite(w.getValue())) {
+                errors.add(new ConfigError(at + ".weights." + w.getKey(), "must be a finite number"));
+            }
+        }
+        for (int j = 0; j < r.paths().size(); j++) {
+            if (r.paths().get(j) == null || r.paths().get(j).isBlank()) {
+                errors.add(new ConfigError(at + ".paths[" + j + "]", "invalid glob"));
+            }
+        }
+        for (int j = 0; j < r.titleKeywords().size(); j++) {
+            if (r.titleKeywords().get(j) == null || r.titleKeywords().get(j).isBlank()) {
+                errors.add(new ConfigError(at + ".title-keywords[" + j + "]", "must not be blank"));
             }
         }
     }

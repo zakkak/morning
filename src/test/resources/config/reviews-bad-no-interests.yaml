@@ -1,0 +1,4 @@
+morning:
+  sections:
+    - type: review-candidates
+      repo: quarkusio/quarkus

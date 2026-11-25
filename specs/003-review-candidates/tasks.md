@@ -52,20 +52,20 @@ hand-written and sanitised: no tokens, and only public logins. The viewer is `za
 
 ### Configuration (contracts/config.md, data-model.md)
 
-- [ ] T005 [P] Config fixtures in `src/test/resources/config/`:
+- [X] T005 [P] Config fixtures in `src/test/resources/config/`:
   - `reviews-e2e.yaml`: one section, `repo: quarkusio/quarkus`, the reference `labels`, `paths` and `on-hold-labels` from `examples/zakkak.yaml`, plus `title-keywords: [mandrel]`;
   - `reviews-bad-no-interests.yaml`: only `repo`;
   - `reviews-bad-weight-key.yaml`: `weights: {ci-gren: 2}`;
   - `reviews-bad-explain-top.yaml`: `explain-top: 0`;
   - `reviews-bad-glob.yaml`: `paths: [""]`;
   - `reviews-weights.yaml`: `weights: {ci-green: 10, on-hold: -5}`, `explain-top: 2`.
-- [ ] T006 [P] Add `Integer explainTop` (YAML `explain-top`) to `M/config/ReviewCandidatesSection.java`:
+- [X] T006 [P] Add `Integer explainTop` (YAML `explain-top`) to `M/config/ReviewCandidatesSection.java`:
   - "optional, default 5, 1–20" (`@Min(1) @Max(20)`, message `must be between 1 and 20`);
   - default it to 5 in the compact constructor;
   - default null `labels`, `paths`, `titleKeywords`, `onHoldLabels`, `relatedRepos` to `List.of()`, and `weights` to `Map.of()`.
 
   Update the Javadoc: no longer "parsed now".
-- [ ] T007 Validation in `M/config/ConfigLoader.java`, next to the existing per-type checks. Messages are quoted from contracts/config.md:
+- [X] T007 Validation in `M/config/ConfigLoader.java`, next to the existing per-type checks. Messages are quoted from contracts/config.md:
   - no `labels`, `paths` or `title-keywords` → `morning.sections[i]: section has no interests`;
   - weight key not in `reviews.Weights.KEYS` → `morning.sections[i].weights.<key>: unknown weight; expected one of: review-requested, re-review, ci-green, approved-awaiting-more, small, mergeable, age, on-hold`;
   - a NaN or infinite value → `….weights.<key>: must be a finite number`;
@@ -73,18 +73,18 @@ hand-written and sanitised: no tokens, and only public logins. The viewer is `za
   - a blank `title-keywords[j]` → `…title-keywords[j]: must not be blank`.
 
   Depends on T006, T010, T012.
-- [ ] T008 Tests in `T/config/ConfigLoaderTest.java`: each T005 bad fixture gives exactly its message and path; `reviews-e2e.yaml` and `examples/zakkak.yaml` load, with `explainTop() == 5`; `reviews-weights.yaml` gives `explainTop() == 2`.
+- [X] T008 Tests in `T/config/ConfigLoaderTest.java`: each T005 bad fixture gives exactly its message and path; `reviews-e2e.yaml` and `examples/zakkak.yaml` load, with `explainTop() == 5`; `reviews-weights.yaml` gives `explainTop() == 2`.
 
 ### Records and weights (data-model.md)
 
-- [ ] T009 [P] Records in `M/reviews/`, with fields exactly as in data-model.md:
+- [X] T009 [P] Records in `M/reviews/`, with fields exactly as in data-model.md:
   - `ScannedPr`, `Scan`, `PrDetails`, `OpinionatedReview`, `ReviewState` (`APPROVED`, `CHANGES_REQUESTED`);
   - `Reason` (`Kind`: `REVIEW_REQUESTED`, `RE_REVIEW`, `LABEL`, `PATH`, `KEYWORD`);
   - `Match`, `CiState` (`GREEN`, `FAILING`, `PENDING`, `NONE`), `ScoreTerm`, `Candidate`;
   - `Hint` (`State`: `ANALYSED`, `CACHED`, `NOT_ANALYSED`, `BUDGET`, `LLM_ERROR`), `ReviewCandidatesReport`.
 
   Reuse `prs.Mergeable`, `prs.ReviewDecision`, `prs.RollupState` and `llm.LlmUsage`. If one of the `prs` enums is package-private, make it public.
-- [ ] T010 [P] `M/reviews/Weights.java`: a record of eight doubles, with `KEYS` in R6 order (`review-requested`, `re-review`, `ci-green`, `approved-awaiting-more`, `small`, `mergeable`, `age`, `on-hold`) and `DEFAULTS` = 4, 4, 2, 1, 1, 1, 1, −3. `static Weights of(Map<String, Double>)` overlays a section's map on the defaults and rejects unknown keys with `IllegalArgumentException(key)`. `double get(String key)`.
+- [X] T010 [P] `M/reviews/Weights.java`: a record of eight doubles, with `KEYS` in R6 order (`review-requested`, `re-review`, `ci-green`, `approved-awaiting-more`, `small`, `mergeable`, `age`, `on-hold`) and `DEFAULTS` = 4, 4, 2, 1, 1, 1, 1, −3. `static Weights of(Map<String, Double>)` overlays a section's map on the defaults and rejects unknown keys with `IllegalArgumentException(key)`. `double get(String key)`.
 
 ---
 

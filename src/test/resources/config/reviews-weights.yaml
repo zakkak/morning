@@ -1,0 +1,11 @@
+morning:
+  sections:
+    - type: review-candidates
+      name: Quarkus native-image reviews
+      repo: quarkusio/quarkus
+      labels: [area/native-image, area/mandrel]
+      paths: ["**/graal/**", "**/*Substitution*.java"]
+      title-keywords: [mandrel]
+      on-hold-labels: [triage/on-ice]
+      weights: {ci-green: 10, on-hold: -5}
+      explain-top: 2

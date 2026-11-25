@@ -81,12 +81,33 @@ class ConfigLoaderTest {
             "ci-bad-repo-and-repo-key.yaml | morning.sections[0].tracking.issues[0] | repo and repo-key are mutually exclusive",
             "ci-bad-key.yaml | morning.sections[0].tracking.issues[0].key | must be an input name",
             "ci-bad-related-repo.yaml | morning.sections[0].related-repos[0] | must be owner/name",
+            "reviews-bad-no-interests.yaml | morning.sections[0] | section has no interests",
+            "reviews-bad-weight-key.yaml | morning.sections[0].weights.ci-gren | unknown weight; expected one of: review-requested, re-review, ci-green, approved-awaiting-more, small, mergeable, age, on-hold",
+            "reviews-bad-weight-value.yaml | morning.sections[0].weights.age | must be a finite number",
+            "reviews-bad-explain-top.yaml | morning.sections[0].explain-top | must be between 1 and 20",
+            "reviews-bad-glob.yaml | morning.sections[0].paths[1] | invalid glob",
+            "reviews-bad-keyword.yaml | morning.sections[0].title-keywords[1] | must not be blank",
     })
     void invalidConfigNamesThePath(String file, String path, String message) {
         ConfigException e = assertThrows(ConfigException.class, () -> loader.load(fixture(file)));
         ConfigError first = e.errors().get(0);
         assertEquals(path, first.path(), e.getMessage());
         assertTrue(first.message().contains(message), first.message());
+    }
+
+    @Test
+    void reviewSectionParses() {
+        ReviewCandidatesSection r = (ReviewCandidatesSection) loader.load(fixture("reviews-e2e.yaml")).sections().get(0);
+        assertEquals(5, r.explainTop());
+        assertEquals(7, r.paths().size());
+        assertEquals(List.of("mandrel"), r.titleKeywords());
+        assertEquals(Map.of(), r.weights());
+        ReviewCandidatesSection w = (ReviewCandidatesSection) loader.load(fixture("reviews-weights.yaml")).sections().get(0);
+        assertEquals(2, w.explainTop());
+        assertEquals(Map.of("ci-green", 10.0, "on-hold", -5.0), w.weights());
+        ReviewCandidatesSection example = (ReviewCandidatesSection) loader.load(Path.of("examples/zakkak.yaml")).sections()
+                .stream().filter(ReviewCandidatesSection.class::isInstance).findFirst().orElseThrow();
+        assertEquals(5, example.explainTop());
     }
 
     @Test
