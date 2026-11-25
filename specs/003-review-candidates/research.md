@@ -212,4 +212,11 @@ on-hold label `triage/needs-rebase`, conflicting, failing CI.
 Ranking with the default weights: the two review requests and the re-reviews come first (58515
 8.3, 58425 7.3, 45176 7.0, 58198 6.6), then green path matches (4.0–4.3), then failing ones.
 
-Not yet measured: the `--explain` run with a real key (5 calls on the first run, 0 on the second).
+`--explain` with a real key (maintainer's run, 2026-11-25, `fast` = `claude-haiku-5-5`):
+
+| Run | Calls | Cached | Input / output tokens |
+|---|---|---|---|
+| First | 5 | 0 | 4,902 / 369 (about 980 / 74 per hint) |
+| Second | 0 | 5 | 0 / 0 |
+
+The second run is fully cached, as R7 intends (Principle IV).
