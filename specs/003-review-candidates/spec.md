@@ -4,7 +4,7 @@
 
 **Created**: 2026-11-13
 
-**Status**: Draft
+**Status**: Approved (2026-11-24)
 
 **Input**: User description, from the original `morning` skill: "Go through the open
 Quarkus PRs and find any I could review (my expertise is in native-image, Mandrel and
@@ -54,7 +54,7 @@ ones. Check the filtering and the order.
 2. **Given** a PR changing a file that matches one of the section's `paths`, **Then** it
    is listed, with the matching path as the reason.
 3. **Given** a PR whose title contains one of the section's `title-keywords`, **Then** it
-   is listed, with "keyword" as the reason.
+   is listed, with "keyword: <word>" as the reason.
 4. **Given** a PR where my review is requested, **Then** it is listed and ranked higher,
    even if no interest matches.
 5. **Given** a PR whose latest review by me approves it or requests changes, with no newer
@@ -80,6 +80,8 @@ N notes. Without the flag, no calls are made.
 ### Edge Cases
 
 - The repository has more than 300 open PRs: all are scanned through paging.
+- More than 1,000 open non-draft PRs: GitHub search returns at most 1,000, so the oldest
+  1,000 are scanned and a warning says so.
 - A PR changes more than 100 files: its files are not fetched beyond the first page and
   `paths` are not matched against it. It can still be listed by label, keyword or review
   request, and is then flagged "too big".

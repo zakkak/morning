@@ -38,6 +38,7 @@ hand-written and sanitised: no tokens, and only public logins. The viewer is `za
   - the backoff is a package-private constructor argument; the producer passes 1 s.
 
   Don't retry on 401, GraphQL errors, or "no data". Log nothing beyond the existing status line.
+  Check in T002 how the SmallRye client surfaces GitHub's HTML 502 (exception type and message). If the message has no `Code=`, detect it from the exception type instead. Never retry when a 200 failed to parse.
 - [ ] T002 [P] Test T001 in `T/github/GraphQLQueriesTest.java`, with WireMock scenarios and a zero backoff:
   - 502, then 200 → success, `requests() == 2`;
   - 502 three times → `GitHubException`, `requests() == 3`;
@@ -137,6 +138,7 @@ and request count.
   - `approved-awaiting-more` needs one approval and `REVIEW_REQUIRED`;
   - `on-hold` from `onHoldLabels`, case-insensitive;
   - `Weights.of({ci-green: 10})` changes only that term (scenario 8);
+  - two PRs identical except that one has `REVIEW_REQUESTED` → the requested one ranks first, and its score is exactly `review-requested` higher (scenario 4);
   - two PRs that differ only in CI → green first (scenario 7);
   - ties → older `createdAt` first, then lower number;
   - CI state mapping: `SUCCESS` → `GREEN`, `FAILURE`/`ERROR` → `FAILING`, `PENDING`/`EXPECTED` → `PENDING`, null → `NONE`.
@@ -156,6 +158,7 @@ and request count.
   - `README.md`: what each PR exercises, and the expected order.
 - [ ] T017 [US1] `T/cli/ReviewsCommandTest.java`, a `@QuarkusMainTest` following `PrsCommandTest`: WireMock started in the test, its URL passed as a system property, and GraphQL stubs matched on `operationName` (`ReviewScan` by the `after` variable, `ReviewDetails`). It runs `--config reviews-e2e.yaml reviews --format json` and asserts:
   - scenarios 1–6 by number, reason kind and detail;
+  - #104 (review requested, no interest match) is listed, with `REVIEW_REQUESTED` as its only reason;
   - #105 and #107 absent, #108 absent with `hiddenReviewed == 1`, #109 has `RE_REVIEW`;
   - #101 before #102 (scenario 7);
   - `scanned == 9`, and `apiRequests.graphql == 3` (2 scan + 1 details);
@@ -188,14 +191,14 @@ and request count.
     - keeps only `APPROVED` and `CHANGES_REQUESTED` from `latestOpinionatedReviews`;
     - a null rollup means no checks.
 - [ ] T021 [P] [US1] `M/reviews/InterestMatcher.java`: `Optional<Match> match(ScannedPr, ReviewCandidatesSection, String viewer)`, per research R4 and T013. The `PathGlob`s are compiled once per section.
-- [ ] T022 [P] [US1] `M/reviews/MyReviews.java`: `static Verdict apply(Match, PrDetails, String viewer)` returning a record `Verdict(boolean hidden, List<Reason> reasons, int approvals)` (reasons with `RE_REVIEW` inserted when due), per research R5 and T014.
+- [ ] T022 [P] [US1] `M/reviews/MyReviews.java`: `static Verdict apply(Match, PrDetails, String viewer)` returning a record `Verdict(boolean hidden, List<Reason> reasons, int approvals)` (reasons with `RE_REVIEW` inserted when due), per research R5 and T014. The record is in data-model.md.
 - [ ] T023 [P] [US1] `M/reviews/Scorer.java`: `score(...)` gives `double score` and the non-zero `List<ScoreTerm>` in `Weights.KEYS` order. `Comparator<Candidate> ORDER` sorts by score descending, then `createdAt` ascending, then number ascending. `CiState of(RollupState)`. Constant `SMALL_LINES = 200`, and age capped at 30 days, using the injected `Clock`.
 - [ ] T024 [US1] `M/reviews/ReviewCandidatesRunner.java`: scan, then match, then details for the matches (`withBody` from the caller), then my reviews, then score and sort. Builds `ReviewCandidatesReport`, with `graphqlRequests` as the delta of `GraphQLQueries.requests()` across the section, the warnings, and `llm = null`.
 - [ ] T025 [P] [US1] `M/render/ReviewCandidatesView.java`, the table from contracts/cli.md:
-  - headers `PR`, `Title`, `Why`, `Size`, `CI`, `Reviews`, `Score`;
+  - headers `PR`, `Title`, `Why`, `Size`, `CI`, `Approvals`, `Score`;
   - `Why`: one reason per line, rendered as `review requested`, `re-review`, `label: <x>`, the glob, `keyword: <x>`;
   - `Size`: `+a −d, n file(s)` or `too big (n files)`;
-  - `Reviews`: `changes requested` when `reviewDecision` is `CHANGES_REQUESTED`, else `<n> approval(s)`, else `—`;
+  - `Approvals`: `changes requested` when `reviewDecision` is `CHANGES_REQUESTED`, else `<n> approval(s)`, else `—`;
   - `Score`: one decimal;
   - heading `<section>: <repo>, <listed> of <scanned> open PRs`;
   - footer `Hidden: <n> PR(s) whose latest commit you already reviewed`, then the warnings.
@@ -267,7 +270,7 @@ note (research R7, contracts/llm.md).
   - returns updated reports and the `LlmUsage` per section.
 - [ ] T038 [US2] `M/cli/SectionRunner.java`:
   - pass `withBody = explain && llm` to the runner;
-  - after the ci root causes, run `ReviewHintService` on the review reports with the **remaining** budget;
+  - after the ci root causes, run `ReviewHintService` on the review reports with `budget − Σ ci reports' llm().calls()` (`CiStatusReport.llm()` is set per section by `RootCauseService`; cached hits don't count);
   - with `--explain` and no LLM, set every top-N hint to `NOT_ANALYSED`;
   - print the error once and set exit 1;
   - render after the hints.

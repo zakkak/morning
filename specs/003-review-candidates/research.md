@@ -173,8 +173,10 @@ kept; the documents in `contracts/graphql.md` are the ones to build.
   - `--explain --no-llm` keeps the column, with "not analysed" in each cell (Principle V).
 - **Confidence:** a hint is a reading suggestion, not a verdict, so it has no confidence
   field. It is marked as LLM output (an "LLM note" column header, and a `"source": "llm"` field
-  in JSON). **This interprets Principle II ("verdicts are shown with their confidence") and
-  needs the maintainer's confirmation at the plan gate.**
+  in JSON). Confirmed by constitution 1.0.2 (2026-11-25): confidence is required for verdicts
+  (judgements about facts), and other LLM output must be labelled as LLM output. A model's
+  self-rated confidence would also not guard against a misleading PR body; the untrusted-input
+  prompt and the label do.
 - **Alternatives:** the `deep` model was rejected because it costs more and one line needs no
   depth. Giving the hint tools to read diffs was rejected: diffs are expensive and unneeded
   for a one-line pointer (Principle IV).

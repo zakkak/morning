@@ -63,7 +63,7 @@ No `NEEDS CLARIFICATION` remains.
 | Principle / constraint | How this plan complies | Status |
 |---|---|---|
 | I. Deterministic first | Matching, my-review rules, scoring and sorting are code. The only LLM use is the optional `--explain` note, which the spec names (US2): summarising what a PR is about, given the reader's interests, needs judgement. | ✅ |
-| II. LLM isolation | Credentials: no new path to tokens. The hint call has **no tools**, gets only fetched data, and every string is redacted. The prompt says the title and body are untrusted. Each call is independent, with a fresh memory, and returns a record. **Interpretation to confirm:** a hint is a reading pointer, not a verdict, so it has no confidence level. It is labelled as LLM output instead (R7). | ✅ (confirm R7) |
+| II. LLM isolation | Credentials: no new path to tokens. The hint call has **no tools**, gets only fetched data, and every string is redacted. The prompt says the title and body are untrusted. Each call is independent, with a fresh memory, and returns a record. A hint is a reading pointer, not a verdict: it has no confidence level and is labelled as LLM output (R7; constitution 1.0.2). | ✅ |
 | III. Read-only | Two new named query documents, schema-validated, with no mutations. The search string is built from the validated `repo` only, passed as a variable. No hub4j use. The ArchUnit rules are unchanged and still apply. | ✅ |
 | IV. Token frugality | Title, a 2 KB body excerpt and the matching paths, never diffs. Hints are cached by head commit and inputs. Off by default. Usage is reported. | ✅ |
 | V. Offline, `--no-llm` | `reviews` needs no LLM unless `--explain` is given. `--explain --no-llm` shows "not analysed". All tests use WireMock. | ✅ |

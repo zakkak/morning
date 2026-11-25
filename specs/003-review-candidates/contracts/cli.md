@@ -22,7 +22,7 @@ One block per section (values illustrative):
 
 ```
 Quarkus native-image reviews: quarkusio/quarkus, 11 of 366 open PRs
-| PR | Title | Why | Size | CI | Reviews | Score |
+| PR | Title | Why | Size | CI | Approvals | Score |
 |---|---|---|---|---|---|---|
 | #45176 | ThrowMissingRegistrationErrors: AWT … | review requested<br>**/*Substitution*.java | +12 −3, 1 file | none | — | 6.0 |
 | #58420 | Remove three Netty and Vert.x native-image … | re-review<br>**/graal/** | +40 −210, 6 files | green | changes requested | 7.0 |
@@ -34,7 +34,7 @@ Hidden: 1 PR whose latest commit you already reviewed
 - **PR** links to the PR. **Why** lists the reasons, one per line (data-model, reasons order).
 - **Size:** `+<additions> −<deletions>, <n> file(s)`, or `too big (<n> files)`.
 - **CI:** `green`, `failing`, `pending`, `none`.
-- **Reviews:** `<n> approval(s)` (by others), `changes requested`, or `—`, from
+- **Approvals:** `<n> approval(s)` (by others), `changes requested`, or `—`, from
   `reviewDecision` and the approval count.
 - **Score:** one decimal. `--format json` has the per-weight terms.
 - With `--explain`, an **LLM note** column comes after Score. Rows below `explain-top` show `—`.

@@ -26,7 +26,9 @@ feature's spec, with the reason a rule cannot do the job.
   budget.
 - Every string sent to the LLM MUST pass through the redaction filter.
 - All fetched text (CI logs, issue and PR bodies, comments) is untrusted input. Prompts
-  MUST say so, and LLM verdicts MUST be shown with their confidence level.
+  MUST say so. LLM verdicts, meaning judgements about facts such as a root cause or whether
+  a failure is related to a change, MUST be shown with their confidence level. Other LLM
+  output, such as a reading hint, MUST be labelled as LLM output.
 - Each LLM call MUST be an independent, single-purpose invocation with structured
   output (a Java record). There is no long-running agent session.
 
@@ -129,4 +131,4 @@ labels, reviews, reruns, issue changes or posts. This is enforced in code:
   - PATCH: clarifications.
   Amendments require the maintainer's approval.
 
-**Version**: 1.0.1 | **Ratified**: 2026-11-13 | **Last Amended**: 2026-11-16
+**Version**: 1.0.2 | **Ratified**: 2026-11-13 | **Last Amended**: 2026-11-25

@@ -53,6 +53,9 @@ record Reason(Kind kind, String detail) {                    // detail: label, g
 /** A relevant PR before details: the output of InterestMatcher. */
 record Match(ScannedPr pr, List<Reason> reasons, List<String> matchingPaths, boolean tooBig) {}
 
+/** The output of MyReviews (research R5): hidden, or the reasons with RE_REVIEW inserted. */
+record Verdict(boolean hidden, List<Reason> reasons, int approvals) {}   // nested in MyReviews
+
 enum CiState { GREEN, FAILING, PENDING, NONE }
 
 record ScoreTerm(String weight, double value) {}            // e.g. ("ci-green", 2.0); non-zero terms only
