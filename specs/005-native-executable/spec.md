@@ -4,7 +4,7 @@
 
 **Created**: 2026-11-26
 
-**Status**: Draft
+**Status**: Approved 2026-11-26
 
 **Input**: User description: "Build `morning` as a native executable with Mandrel, for fast
 startup and dogfooding." (ROADMAP item 5)
