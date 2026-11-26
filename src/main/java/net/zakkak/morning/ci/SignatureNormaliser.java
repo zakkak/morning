@@ -67,7 +67,7 @@ public final class SignatureNormaliser {
         return new Signature(sha256(String.join("\n", lines)), lines);
     }
 
-    static String sha256(String text) {
+    public static String sha256(String text) {
         try {
             return HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(text.getBytes(StandardCharsets.UTF_8)));
         } catch (NoSuchAlgorithmException e) {

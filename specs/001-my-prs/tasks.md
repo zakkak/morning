@@ -169,14 +169,14 @@ two checks sharing a signature, shows `<verdict> (<confidence>) [1]` and the rea
 
 ### Service
 
-- [ ] T060 [US2] `M/prs/RelatednessService.java` `resolve(MyPrsReport, budget, toolBudget, prior error)` → `Outcome(report, calls used, Optional<LlmError>)`:
+- [X] T060 [US2] `M/prs/RelatednessService.java` `resolve(MyPrsReport, budget, toolBudget, prior error)` → `Outcome(report, calls used, Optional<LlmError>)`:
   1. pick checks with class `NOT_ANALYSED`;
   2. signatures: Actions check runs (`app` `github-actions`, `databaseId` set) via `ActionsFetcher.job` + `JobExcerpts`; other check runs from `title`/`summary`/`text` "8 KB cap", status contexts from `description`, hashed with `SignatureNormaliser` (R14); none → `NOT_ANALYSED_NO_LOG`;
   3. one `pr-relatedness.graphql` request for the PRs and check runs left, only if any;
   4. group per (PR, signature hash) in PR rule order, then check order (R17);
   5. per group: cache `Kind.PR_RELATEDNESS` with key `sha256(PROMPT_VERSION, model, repo, number, headSha, signatureHash)` (R16) → `CACHED`; after a provider error → `NOT_ANALYSED_LLM_ERROR`; over budget → `NOT_ANALYSED_BUDGET` and a warning `N failures not analysed (budget B)`; else one call, with every string field of `PrRelatednessInput` (title, paths, check names, excerpt) passed through `SecretPatterns.redact`, `OutputParsingException` → `NOT_ANALYSED_UNREADABLE` (call counted, run goes on), other `RuntimeException` → `LlmErrors.classify`, stop;
   6. write verdicts back to every check of the group, re-sort, attach `LlmUsage`
-- [ ] T061 [US2] `T/prs/RelatednessServiceTest.java` with a fake analyst, fake actions and an in-memory cache: two checks one signature → one call; cache hit → 0 calls; budget 1 with 2 signatures → one `NOT_ANALYSED_BUDGET` and the warning; expired log → `NOT_ANALYSED_NO_LOG`, no call; unreadable answer → that group only; provider error → later groups `NOT_ANALYSED_LLM_ERROR`, error returned once; rule-classified checks never sent; input contains no sentinel token after redaction
+- [X] T061 [US2] `T/prs/RelatednessServiceTest.java` with a fake analyst, fake actions and an in-memory cache: two checks one signature → one call; cache hit → 0 calls; budget 1 with 2 signatures → one `NOT_ANALYSED_BUDGET` and the warning; expired log → `NOT_ANALYSED_NO_LOG`, no call; unreadable answer → that group only; provider error → later groups `NOT_ANALYSED_LLM_ERROR`, error returned once; rule-classified checks never sent; input contains no sentinel token after redaction
 
 ### Render, wiring, summary
 
