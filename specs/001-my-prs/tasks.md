@@ -12,13 +12,16 @@ definition of done (ArchUnit, GraphQL schema checks) all need them.
 **Scope**: US1 (P1) and US3 (P1). US2 (P3) is deferred to after feature 002 (research R1).
 US3 comes first because US1 depends on the config loader.
 
+**US2 (P3)** was planned on 2026-11-26 (plan.md, "User Story 2"; research R12–R19) and is
+Phase 7 below, T045 onwards. Phases 1–6 are done and unchanged.
+
 Paths are relative to the repository root. `M` = `src/main/java/net/zakkak/morning`,
 `T` = `src/test/java/net/zakkak/morning`.
 
 ## Format: `[ID] [P?] [Story] Description`
 
 - **[P]**: can run in parallel (different files, no dependency on an incomplete task)
-- **[Story]**: US1 or US3
+- **[Story]**: US1, US2 or US3
 
 ---
 
@@ -130,9 +133,79 @@ classifications, `apiRequests <= 3`, token never printed.
 
 ---
 
+## Phase 7: User Story 2 – Is a CI failure caused by my change? (P3)
+
+**Goal**: for failing checks the rules leave `NOT_ANALYSED`, one cached `fast` call per (PR,
+failure signature) gives `related` / `not related` / `unsure` with a confidence and a reason;
+a `not related` + `HIGH` verdict counts as unrelated for the sort, the actions and the summary.
+
+**Independent test**: with WireMock for GitHub and the LLM, `morning prs` makes one call for
+two checks sharing a signature, shows `<verdict> (<confidence>) [1]` and the reason under
+`Verdicts (LLM):`; a second run makes no call; `--no-llm` shows "not analysed" and the US1 order.
+
+### Shared plumbing (no behaviour change)
+
+- [ ] T045 [US2] Extract `FailureAnalyser.signatures(…)`, `download(…)` and `toSignature(…)` into `M/ci/JobExcerpts.java` (cache `Kind.EXCERPTS` by job ID, at most 4 downloads at a time, expired log → `Optional.empty()`); `FailureAnalyser` delegates to it. All 002 tests stay green unchanged (research R13)
+- [ ] T046 [P] [US2] `ActionsFetcher.job(String repo, long jobId)`: `GHRepository.getWorkflowJob(id)`, registers the job so `knows`/`log` work, returns a `Job` record (`runId` from the job); 404 → `Optional.empty()`; `M/github/actions/ActionsFetcher.java`, test in `T/github/actions/`
+- [ ] T047 [P] [US2] `ReadOnlyGitHubGateway.prFileDiff(String repo, int number, String path)`: hub4j `getPullRequest(number).listFiles()` → the file whose `getFilename()` equals `path` → `getPatch()`, "capped at 16 KB" (`FILE_BYTES`) and passed through `SecretPatterns.redact`; unknown path → `IllegalArgumentException`; `M/github/gateway/ReadOnlyGitHubGateway.java`
+- [ ] T048 [US2] Add `GHRepository.getWorkflowJob`, `GHRepository.getPullRequest`, `GHPullRequest.listFiles`, `GHPullRequestFileDetail.getFilename`, `GHPullRequestFileDetail.getPatch` to `HUB4J_ALLOWED` in `T/arch/ReadOnlyBoundaryTest.java`; confirm the rule still fails on a mutator (research R15)
+- [ ] T049 [P] [US2] `Kind.PR_RELATEDNESS("llm/pr-relatedness")` and `Entries.RelatednessEntry(inputHash, related, confidence, reason, model, inputTokens, outputTokens, at)` in `M/cache/CacheStore.java`, `M/cache/Entries.java`; round-trip case in `T/cache/CacheStoreTest.java`
+- [ ] T050 [P] [US2] Default `llm.max-calls` 15 → 30 in `M/config/LlmSettings.java` (`DEFAULT` and the null default) and the `--max-llm-calls` help text in `M/cli/GlobalOptions.java`; update any test asserting 15 (research R12)
+
+### Data
+
+- [ ] T051 [US2] `CheckFields` gains `id` and `databaseId` (CheckRun) and `description` (StatusContext) in `src/main/resources/graphql/my-prs.graphql` and `pr-checks-page.graphql` (and `base-and-attempts.graphql` if it shares the fragment); `CheckContext` gains `databaseId: Long?`, `nodeId: String?`, `description: String?` (data-model.md "US2 additions"); `MyPrsFetcher` maps them; existing fixtures still parse (fields absent → null)
+- [ ] T052 [US2] New `src/main/resources/graphql/pr-relatedness.graphql` (`query PrRelatedness($prIds: [ID!]!, $checkIds: [ID!]!)`: `nodes(ids: $prIds)` → `... on PullRequest { id changedFiles files(first: 100) { nodes { path additions deletions } } }`; `nodes(ids: $checkIds)` → `... on CheckRun { id title summary text }`), a `Query` enum entry, and `MyPrsFetcher.relatednessContext(prIds, checkIds)` returning changed files per PR and text per check run; `T/github/GraphQLDocumentsTest.java` validates it against the vendored schema (research R14, R15)
+- [ ] T053 [P] [US2] `M/prs/Relatedness.java`: `Relatedness(State state, Source source, Related related, Confidence confidence, String reason)` with `State = ANALYSED | NOT_ANALYSED | NOT_ANALYSED_BUDGET | NOT_ANALYSED_NO_LOG | NOT_ANALYSED_UNREADABLE | NOT_ANALYSED_LLM_ERROR`, `Source = FRESH | CACHED`, `Related = RELATED | NOT_RELATED | UNSURE`, `Confidence = LOW | MEDIUM | HIGH`; "only when ANALYSED" for source/related/confidence/reason; `label()` for the cell (`related (high)`, `not analysed (budget)`, `not analysed (no log)`, `not analysed (unreadable answer)`, `not analysed (LLM error)`, `not analysed`); constant `NOT_ANALYSED`
+- [ ] T054 [US2] `CheckFailure` gains `signature: FailureSignature?` and `verdict: Relatedness` (default `Relatedness.NOT_ANALYSED`, keeping the 3-argument constructor) and `unrelated()` = `failureClass.unrelated() || verdict is NOT_RELATED with HIGH confidence` (R19); `PrSorter` uses `CheckFailure.unrelated()` for `CI_FAILURE` and `FIX_CI`, and exposes a re-sort of a `MyPrsReport`; `MyPrsReport` gains `llm: LlmUsage?` (null by default); `M/prs/CheckFailure.java`, `PrSorter.java`, `MyPrsReport.java`. Tests in `T/prs/PrSorterTest.java`: HIGH not-related → OTHER and no `fix CI`; MEDIUM, LOW or UNSURE → stays CI_FAILURE; `LIKELY_FLAKY` unchanged
+
+### LLM call
+
+- [ ] T055 [P] [US2] Records in `M/llm/`: `ChangedFile(path, additions, deletions)`, `PrRelatednessInput(repo, number, title, baseRef, changedFiles "≤ 100", changedFileCount, checks, excerpt "redacted, ≤ 32 KB")`, `PrRelatednessVerdict(related, confidence, reason)` (all `String`, `@Description` like `ReviewHint`), and `PrRelatednessAnalyst` (`PROMPT_VERSION = "pr-relatedness/1"`, `analyse(input, tools)`, `model()`)
+- [ ] T056 [P] [US2] Prompts `src/main/resources/prompts/pr-relatedness-system.txt` and `pr-relatedness-user.txt` with every item of contracts/llm.md "System prompt, required content", including an example "unsure" answer
+- [ ] T057 [US2] `M/llm/PrToolScope.java` (the PR's repo and number, its listed paths, 1 call per analysis, the run-wide `AtomicInteger`) and `M/llm/PrTools.java` (`@Tool getPrDiff(String path)`; refusals `refused: <reason>` before any request; over budget `budget exhausted`); `T/llm/PrToolsTest.java`: path not listed, second call, run budget spent, gateway error → `error: …`
+- [ ] T058 [US2] `M/llm/LangChainPrRelatednessAnalyst.java` and `PrRelatednessAiService.java` over the named model `fast`, a fresh `MessageWindowChatMemory` per call, tools attached; modelled on `LangChainReviewHintAnalyst`/`LangChainRootCauseAnalyst`
+- [ ] T059 [P] [US2] Normalisation helpers (in `M/prs/RelatednessService.java` or a small static class): `related` (case/space/underscore-insensitive `related`, `not related`, `unsure`; anything else → `UNSURE`), `confidence` (anything else → `LOW`), `reason` "at most 2 sentences"; unit tests for `"medium"`, `""`, `"N/A"`, `"Not_Related"`
+
+### Service
+
+- [ ] T060 [US2] `M/prs/RelatednessService.java` `resolve(MyPrsReport, budget, toolBudget, prior error)` → `Outcome(report, calls used, Optional<LlmError>)`:
+  1. pick checks with class `NOT_ANALYSED`;
+  2. signatures: Actions check runs (`app` `github-actions`, `databaseId` set) via `ActionsFetcher.job` + `JobExcerpts`; other check runs from `title`/`summary`/`text` "8 KB cap", status contexts from `description`, hashed with `SignatureNormaliser` (R14); none → `NOT_ANALYSED_NO_LOG`;
+  3. one `pr-relatedness.graphql` request for the PRs and check runs left, only if any;
+  4. group per (PR, signature hash) in PR rule order, then check order (R17);
+  5. per group: cache `Kind.PR_RELATEDNESS` with key `sha256(PROMPT_VERSION, model, repo, number, headSha, signatureHash)` (R16) → `CACHED`; after a provider error → `NOT_ANALYSED_LLM_ERROR`; over budget → `NOT_ANALYSED_BUDGET` and a warning `N failures not analysed (budget B)`; else one call with the redacted input, `OutputParsingException` → `NOT_ANALYSED_UNREADABLE` (call counted, run goes on), other `RuntimeException` → `LlmErrors.classify`, stop;
+  6. write verdicts back to every check of the group, re-sort, attach `LlmUsage`
+- [ ] T061 [US2] `T/prs/RelatednessServiceTest.java` with a fake analyst, fake actions and an in-memory cache: two checks one signature → one call; cache hit → 0 calls; budget 1 with 2 signatures → one `NOT_ANALYSED_BUDGET` and the warning; expired log → `NOT_ANALYSED_NO_LOG`, no call; unreadable answer → that group only; provider error → later groups `NOT_ANALYSED_LLM_ERROR`, error returned once; rule-classified checks never sent; input contains no sentinel token after redaction
+
+### Render, wiring, summary
+
+- [ ] T062 [P] [US2] `M/render/MyPrsView.java`: cell lines `<verdict label> [n]: <names>` grouped by (class, verdict state, signature), `NAMES_PER_CLASS` still applies; numbering in table order, shared by checks of one signature; footer `Verdicts (LLM):` then `[n] <repo>#<number>, <k> check(s): <verdict> (<confidence>). <reason>`, then `note: …` warnings and `CiStatusView.llmLine`; used by `TtyRenderer` and `MarkdownRenderer` (contracts/cli.md "US2 additions")
+- [ ] T063 [P] [US2] `M/render/JsonRenderer.java`: per failure `verdict` (`state`; when `ANALYSED` also `source`, `related`, `confidence`, `reason`, `signature`, `ref`) and top-level `llm` (as for ci-status, `null` without LLM); `group`/`actions` already reflect R19; update `specs/001-my-prs/contracts/output-json.md` only if the shape differs
+- [ ] T064 [US2] `M/cli/SectionRunner.java`: for a `MyPrsSection` with the LLM in use, open `ActionsFetcher` if needed, run `RelatednessService` before rendering with the run's budget and a run-wide tool counter, print the error once as `morning: LLM relatedness: <message>` (exit 1, table still printed), and hand `budget − used` to the root causes, then hints and summary (R17); add the report's `llm` to the run usage; `M/cli/LlmKeyCheck.java` `needed(…)` includes `MyPrsSection` (R18), with a case in `T/cli/LlmKeyCheckTest.java`
+- [ ] T065 [P] [US2] `M/summary/SummaryBuilder.java`: `my-ci-failures` skips failures whose saved `verdict` is `NOT_RELATED` + `HIGH` as well as `UNRELATED_*` classes; case in `T/summary/SummaryBuilderTest.java`
+
+### End to end
+
+- [ ] T066 [US2] Fixtures in `src/test/resources/fixtures/my-prs/`: a PR with 3 `NOT_ANALYSED` Actions checks (2 sharing a log signature), one with an expired log (HTTP 410), one non-Actions check run with summary text; REST job and log responses; `pr-relatedness` GraphQL response; Anthropic responses (related/high, not related/high, unreadable) in the recorded response shape used by `CiCommandTest`
+- [ ] T067 [US2] `T/cli/PrsCommandTest.java` (`@QuarkusMainTest`, WireMock for GitHub and `quarkus.langchain4j.anthropic.base-url`, own `morning.cache-dir`): US2 scenario 1 (one LLM request for the shared signature, cell and `Verdicts (LLM):` list), scenario 2 (second launch: 0 LLM requests, 0 log downloads), scenario 3 (HIGH not related → rest group, no `fix CI`; MEDIUM → stays); `--no-llm` (no LLM or REST request, US1 output); no key → exit 2; 401 from the LLM → one message, exit 1, table printed; budget 1 → `not analysed (budget)` and the note; SC-003 over stdout, stderr and every recorded LLM request body
+- [ ] T068 [US2] `T/cli/SummaryCommandTest.java` or `CiCommandTest.java`: `morning all` spends the budget on relatedness first and passes the rest to CI root causes (budget 2: prs uses 1, ci gets 1)
+
+### Close-out
+
+- [ ] T069 `docs/architecture.md`: LLM table row (`fast`; input as in contracts/llm.md; output with `confidence`), tools table (`getPrDiff(path)`, 1 per analysis), budget order, default 30, My-PRs step 2 (verdicts) and step 3 (R19), cache table row, GitHub access rows (`pr-relatedness.graphql`, `getWorkflowJob`, PR diff), "Implemented" column; `README.md` status if needed
+- [ ] T070 `ROADMAP.md` (row 1 → done after merge, notes with the live numbers), spec status line, and AGENTS.md lessons learned from implementation
+- [ ] T071 Live run per `specs/001-my-prs/quickstart.md` "US2" with the maintainer's key (read-only): first run calls and tokens, second run fully cached; record the numbers in research.md (R12 follow-up)
+
+---
+
 ## Dependencies
 
 - Phase 1 → Phase 2 → US3 → US1 → Polish.
+- US2 (Phase 7): T045–T050 first (T046, T047, T049, T050 in parallel; T048 after T046–T047);
+  then T051–T054 (data) and T055–T059 (LLM) in parallel; T060 needs both; T061 with T060;
+  T062–T065 need T054 and T060; T066–T068 need everything; T069–T071 last (T071 needs the
+  maintainer's key).
 - Within US1: T018–T024 (GitHub) and T025–T029 (analysis) and T031–T033 (render) are
   independent of each other; T030 needs T023 and T029; T035–T036 need everything.
 
@@ -140,8 +213,12 @@ classifications, `apiRequests <= 3`, token never printed.
 
 - US3: T009, T010, T011–T014, T016 together; then T015, T017.
 - US1: T018, T020, T021, T025, T026, T027, T028, T031 together.
+- US2: T046, T047, T049, T050; then T053, T055, T056, T059 alongside T051–T052; then T062, T063, T065.
 
 ## Implementation strategy
 
 MVP is the whole of this feature (US3 + US1): neither story is useful alone. Commit locally
 after each phase.
+
+US2 is an increment on the merged MVP: it is useful once T060–T064 land, since the
+`--no-llm` path is unchanged. Commit locally per task.
