@@ -1,7 +1,7 @@
 # Architecture
 
-> **Status: target design, mostly implemented.** Features 001 (US1, US3), 002, 003 and 004 are
-> implemented; 001 US2 (LLM relatedness) is still open: see the "Implemented" column. Each feature updates this file when it lands, so the
+> **Status: target design, implemented.** Features 001 (US1, US2, US3), 002, 003 and 004 are
+> implemented: see the "Implemented" column. Each feature updates this file when it lands, so the
 > column always reflects the code. Reasons for
 > decisions live in [ADRs](adr/). Binding rules live in the
 > [constitution](../.specify/memory/constitution.md).
@@ -29,9 +29,9 @@ document; `summary` reads those, so it does not fetch again (spec 004).
 | `MorningConfig` | Jackson YAML into records, polymorphic on `type`, with Bean Validation and a secret-value check; validates before any API call | 0008, 0009 | yes; all four types parse and run |
 | `GitHubCredentials` | Token from `GITHUB_TOKEN`, then `GH_TOKEN`, then `gh auth token`; injected only into the two GitHub clients | 0003 | yes, both clients (002) |
 | `GraphQLQueries` | Runs named `src/main/resources/graphql/*.graphql` documents; rejects mutations and subscriptions; retries 502/503/504 twice | 0004 | yes (001; retry 003) |
-| hub4j fetchers | Actions runs, jobs and logs; PR diffs | 0004 | `github.actions.ActionsFetcher`: runs, jobs, logs (002); PR diffs no |
-| `ReadOnlyGitHubGateway` + `CiTools` | The LLM's read-only tools, with allowlists, caps and budgets | 0003 | yes, for CI root causes (002) |
-| AI services | Named models `fast` and `deep`, structured outputs | 0006 | `deep`, for CI root causes (002) and the summary ranking (004); `fast`, for review hints (003) |
+| hub4j fetchers | Actions runs, jobs and logs; PR diffs | 0004 | `github.actions.ActionsFetcher`: runs, jobs, logs (002); a job by ID and one PR file's diff (001 US2) |
+| `ReadOnlyGitHubGateway` + `CiTools` / `PrTools` | The LLM's read-only tools, with allowlists, caps and budgets | 0003 | yes: `CiTools` for CI root causes (002), `PrTools.getPrDiff` for relatedness verdicts (001 US2) |
+| AI services | Named models `fast` and `deep`, structured outputs | 0006 | `deep`, for CI root causes (002) and the summary ranking (004); `fast`, for review hints (003) and relatedness verdicts (001 US2) |
 | Redaction filter | Strips token-like strings from any text sent to the LLM | 0003 | `SecretPatterns.redact` (002) |
 | Cache | `~/.cache/morning/`, keyed per section | 0008 | yes (002) |
 | Table renderer | Wraps cells to the terminal width; OSC-8 links on a TTY, markdown links with `--format md` | — | yes (001) |
@@ -53,7 +53,7 @@ Common options:
   --format=tty|md|json  default tty when stdout is a TTY
   --width=N             override terminal width
   --refresh             ignore cache
-  --max-llm-calls=N     hard budget per run (default 15)
+  --max-llm-calls=N     hard budget per run (default 30; 15 before 001 US2)
   --since=<time>        (ci) override the run window: ISO time, date, or 24h/3d
   --explain             (reviews) one short LLM clause, with confidence, under each top PR's Why facts
 ```
@@ -72,7 +72,9 @@ Common options:
 | Review candidates: scan (per configured repo) | GraphQL | `review-scan.graphql`: `search` (`repo:… is:pr is:open -is:draft -author:@me`, oldest first), 50 per page: labels, `files(first: 100){path}`, size, created time, user review requests, `viewer.login`. Richer pages time out on GitHub (HTTP 502 after about 10 s; 003 research R1). |
 | Review candidates: details (matching PRs only) | GraphQL | `review-details.graphql`: `nodes(ids:)`, at most 100 per request: `mergeable`, `reviewDecision`, `updatedAt`, `headRefOid`, `latestOpinionatedReviews`, the last reviews and comments (authors, times), the head commit's date and rollup state. With `--explain`, a second request for the top rows adds `bodyText`, comment texts and check contexts (`@include(if: $explain)`; 003 research R10). |
 | Workflow runs (filtered), jobs, job logs | hub4j | `GHRepository.queryWorkflowRuns()` (`created`, or `branch` + `status`), `GHWorkflowRun.listJobs()`, `GHWorkflowJob.downloadLogs()`; workflow paths through `getWorkflow(id)`, only for the `workflows` filter. A wrapping connector counts requests and retries 502/503/504 twice. |
-| PR file diff | hub4j | `GHPullRequest.listFiles()` → `getPatch()` |
+| PR file diff | hub4j | `getPullRequest(n).listFiles()` → `getPatch()`, only through the `getPrDiff` tool (001 US2) |
+| My PRs' failing Actions jobs (001 US2) | hub4j | `GHRepository.getWorkflowJob(id)` (the check run's `databaseId`, 64-bit in practice), then `downloadLogs()`; only with the LLM in use, only when the excerpt is not cached |
+| My PRs' changed files and non-Actions check texts (001 US2) | GraphQL | `pr-relatedness.graphql`: `nodes(ids:)` → `changedFiles`, `files(first: 100)`; check runs' `title`, `summary`, `text`; one request, only for PRs that get a call |
 
 ## LLM boundary (ADR-0003, ADR-0006)
 
@@ -81,7 +83,7 @@ Common options:
   | Call | Model | Input | Output |
   |---|---|---|---|
   | CI root cause, for unmatched signatures only | `deep` | job and workflow names, log excerpt (about 8k tokens or less), candidate known issues (number, title, state, two-line summary) | `{ matchedIssue, isNew, rootCause (3 sentences at most), confidence }` |
-  | PR failure relatedness, for checks the rules leave unclassified | `fast` | changed file list with line counts, failure excerpt | `{ related: yes\|no\|unsure, reason }` |
+  | PR failure relatedness (001 US2), one per (PR, failure signature) the rules leave unclassified; first in the budget | `fast` | repo, number, title, base, changed files with line counts (100), the checks sharing the signature, the failure excerpt (32 KB) or a non-Actions check's text | `{ related, confidence, reason }` as strings, normalised in code; shown as `related (high) [n]` with the reason under `Verdicts (LLM):` |
   | Review hint (`--explain`), top `explain-top` rows per section; no tools | `fast` | the Why facts, title, body excerpt (2 KB), last 8 comments, failing checks (20), matching paths (30), the section's interests | `{ note, confidence }`: one clause of 120 characters or less that the facts don't say, shown as `LLM (<confidence>): …` under the facts |
   | Summary ranking (004), one per run at most, last in the budget; no tools | `deep` | the rule items: id, category, ref, title, state, one-line reason (no links, no logs; about 3k tokens or less) | `{ items: [{ id, why }] }`; titles and links are rendered from our own items, and unranked items are listed; labelled as LLM output, no confidence (a priority order is not a verdict) |
 
@@ -90,11 +92,15 @@ Common options:
   | Tool | Backend | Allowlist |
   |---|---|---|
   | `moreLog(jobId, fromLine, toLine)` | hub4j | job IDs fetched in this run |
-  | `getPrDiff(prId, path)` | hub4j | the PR under analysis |
+  | `getPrDiff(path)` | hub4j | the PR under analysis, only its listed files; 1 call per analysis |
   | `getIssue(repo, number)`, `searchIssues(repo, query)`, `getFile(repo, sha, path)` | GraphQL named queries; values passed as variables | the section's `repo` plus its `related-repos` (CI, reviews); the PR's own repo (PRs) |
 
-- **Limits.** At most 5 tool calls per analysis, and 5 × the run's LLM call budget across the
-  run. Over budget, a tool returns "budget exhausted". Output is capped and redacted.
+- **Limits.** At most 5 tool calls per root-cause analysis, and 5 × the run's LLM call budget
+  across the run; `getPrDiff` at most once per relatedness analysis. Over budget, a tool returns
+  "budget exhausted". Output is capped and redacted.
+- **Budget order.** One budget per run (`--max-llm-calls`, `llm.max-calls`, default 30):
+  relatedness verdicts first, then CI root causes, then review hints, then the summary; each step
+  gets what the earlier ones left. After a provider error no later step calls the LLM.
 - **Independence.** Each analysis gets a fresh chat memory. Without one, quarkus-langchain4j's
   default memory carries earlier analyses into later calls.
 - **Key and errors.** The key's presence is checked before any API call when the run needs
@@ -223,7 +229,7 @@ Per `review-candidates` section (`reviews.ReviewCandidatesRunner`; specs/003-rev
    | Category | From | Items |
    |---|---|---|
    | `changes-requested` | my-prs | PRs in the changes-requested group |
-   | `my-ci-failures` | my-prs | PRs in the CI-failure group; reason: failing checks not classified as unrelated |
+   | `my-ci-failures` | my-prs | PRs in the CI-failure group; reason: failing checks not classified as unrelated, nor judged "not related" with high confidence (001 US2) |
    | `new-ci-failures` | ci-status | failures that are new, then "seen before, different failure" |
    | `needs-owner` | ci-status | known issues with status "Needs owner", once each |
    | `reviews` | review-candidates | the top 5 candidates by score, with their Why facts; the rest counted |
@@ -240,6 +246,7 @@ Per `review-candidates` section (`reviews.ReviewCandidatesRunner`; specs/003-rev
 | `inputs/{jobId}.json` | logged `key: value` inputs of a job |
 | `signatures/{hash}.json` | excerpt, where the signature was seen |
 | `llm/ci-root-cause/{key}.json` | LLM verdicts, with model and token counts |
+| `llm/pr-relatedness/{key}.json` | relatedness verdicts, keyed by prompt version, model, PR, head commit and failure signature (001 US2) |
 | `llm/review-hint/{key}.json` | review hints, keyed by prompt version, model, PR, head commit, interests and body excerpt |
 | `results/{key}.json` | each section's latest `--format json` document and last failure, saved by every command; input to `summary`. `key` is a SHA-256 prefix of the section name. Not affected by `--refresh` |
 | `llm/summary/{key}.json` | the summary ranking, keyed by prompt version, model and input |
@@ -268,12 +275,19 @@ dumps the records.
      passes), or, if I have none there, on other people's (at least 2, failures >
      passes);
    - *likely flaky*: an earlier attempt with that name on the head commit passed;
-   - otherwise *not analysed* (US2's LLM step will refine this later).
+   - otherwise *not analysed*.
 
    Cancelled checks are shown, but are not failures (research R11).
+2a. **Relatedness verdicts** (US2; LLM in use; `prs.RelatednessService`, research R12–R21): for
+   the *not analysed* checks, the excerpt and signature (an Actions job's log, through 002's
+   `excerpts/` cache; a non-Actions check's text), then one `fast` call per (PR, signature),
+   cached. Expired logs show "not analysed (no log)"; over budget "not analysed (budget)"; an
+   unreadable answer "not analysed (unreadable answer)" for that signature only.
 3. **Group and sort**: changes requested, then CI failures not classified as unrelated,
-   then the rest; oldest update first within a group. Derive actions.
-4. **Render**: tty (box table, OSC-8 links), md, or json (`morning.my-prs/1`).
+   then the rest; oldest update first within a group. A "not related" verdict with high
+   confidence counts as unrelated (research R19), here and in the summary. Derive actions.
+4. **Render**: tty (box table, OSC-8 links) and md, with the `Verdicts (LLM):` list and the LLM
+   line; or json (`morning.my-prs/1`, with `verdict` and `llm`).
 
 ## Known limitations
 

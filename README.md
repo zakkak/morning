@@ -13,8 +13,9 @@ used only where judgement is needed. It never sees credentials and cannot write
 anywhere.
 
 **Status:** all four sections work: `morning prs`, `ci`, `reviews` and `summary`, or
-`morning all` for the whole routine. In progress: an LLM verdict on whether a failing check
-on your PR is caused by your change. See [ROADMAP.md](ROADMAP.md).
+`morning all` for the whole routine. `morning prs` also asks an LLM whether each failing check
+the rules can't explain is caused by your change (pass `--no-llm` to skip it). See
+[ROADMAP.md](ROADMAP.md).
 
 ```bash
 ./mvnw package -DskipTests

@@ -193,8 +193,8 @@ two checks sharing a signature, shows `<verdict> (<confidence>) [1]` and the rea
 
 ### Close-out
 
-- [ ] T069 `docs/architecture.md`: LLM table row (`fast`; input as in contracts/llm.md; output with `confidence`), tools table (`getPrDiff(path)`, 1 per analysis), budget order, default 30, My-PRs step 2 (verdicts) and step 3 (R19), cache table row, GitHub access rows (`pr-relatedness.graphql`, `getWorkflowJob`, PR diff), "Implemented" column; `README.md` status if needed
-- [ ] T070 `ROADMAP.md` (row 1 → done after merge, notes with the live numbers), spec status line, and AGENTS.md lessons learned from implementation
+- [X] T069 `docs/architecture.md`: LLM table row (`fast`; input as in contracts/llm.md; output with `confidence`), tools table (`getPrDiff(path)`, 1 per analysis), budget order, default 30, My-PRs step 2 (verdicts) and step 3 (R19), cache table row, GitHub access rows (`pr-relatedness.graphql`, `getWorkflowJob`, PR diff), "Implemented" column; `README.md` status if needed
+- [X] T070 `ROADMAP.md` (row 1 → implemented, awaiting the live run and review; "done" after merge), spec status line, and AGENTS.md lessons learned from implementation
 - [ ] T071 Live run per `specs/001-my-prs/quickstart.md` "US2" with the maintainer's key (read-only): first run calls and tokens, second run fully cached; record the numbers in research.md (R12 follow-up)
 
 ---

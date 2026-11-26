@@ -194,6 +194,13 @@ These summarise the constitution:
   carries `usage` (input, cache read, cache creation, output). Sum the messages from the slash
   command to the next user prompt, plus `subagents/*.jsonl` started in that window, counting each
   message ID once. That gave the original skill's 1.74M-token baseline (004 research R1).
+- **`CheckRun.databaseId` is 64-bit.** The schema says `Int`, but GitHub sends job IDs around
+  1.4 × 10¹¹ (equal to the `/job/<id>` in `detailsUrl`). Read it with `asLong()` (001 research R20).
+- **hub4j and threads.** `GitHub.getRepository` costs a request, and `ActionsFetcher` caches
+  repositories, so its lookup must be synchronized once anything calls it from `JobExcerpts`'
+  parallel downloads (001 research R21). A plain `HashMap` there fetched one repository 4 times.
+- **`prs` needs the LLM key** since 001 US2. US1 launch tests pass `--no-llm`; US2 tests live in
+  `PrsVerdictsTest`, with the LLM stubbed as in `CiCommandTest`.
 - **Saved results are contracts.** The summary reads each section's `--format json` document from
   `results/`, so a renderer change is a summary change. Keep the schemas additive, and every
   launch test needs its own `morning.cache-dir`, now that every command writes there.
