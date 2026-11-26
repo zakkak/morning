@@ -248,15 +248,20 @@ public final class ActionsFetcher {
         } catch (GHFileNotFoundException e) {
             throw new GitHubException("cannot " + what + ": not found, or the token cannot read it", e);
         } catch (HttpException e) {
-            throw new GitHubException("cannot " + what + ": HTTP " + e.getResponseCode(), e);
+            throw new GitHubException("cannot " + what + ": " + status(e), e);
         } catch (IOException e) {
             throw new GitHubException("cannot " + what + ": " + e.getMessage(), e);
         } catch (GHException | UncheckedIOException e) {
             Throwable cause = e.getCause() == null ? e : e.getCause();
             if (cause instanceof HttpException h) {
-                throw new GitHubException("cannot " + what + ": HTTP " + h.getResponseCode(), e);
+                throw new GitHubException("cannot " + what + ": " + status(h), e);
             }
             throw new GitHubException("cannot " + what + ": " + cause.getMessage(), e);
         }
+    }
+
+    /** hub4j reports -1 when no HTTP status was read (for example, an unreadable response). */
+    private static String status(HttpException e) {
+        return e.getResponseCode() < 0 ? e.getMessage() : "HTTP " + e.getResponseCode();
     }
 }
