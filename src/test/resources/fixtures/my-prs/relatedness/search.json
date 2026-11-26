@@ -1,0 +1,160 @@
+{
+ "data": {
+  "search": {
+   "issueCount": 2,
+   "nodes": [
+    {
+     "id": "PR_11",
+     "number": 11,
+     "title": "Use the new reflection parser",
+     "url": "https://github.com/example-org/alpha/pull/11",
+     "isDraft": false,
+     "mergeable": "MERGEABLE",
+     "reviewDecision": "REVIEW_REQUIRED",
+     "updatedAt": "2026-11-20T09:00:00Z",
+     "repository": {
+      "nameWithOwner": "example-org/alpha",
+      "id": "REPO_alpha"
+     },
+     "baseRefName": "main",
+     "baseRef": {
+      "id": "REF_alpha_main"
+     },
+     "headRefOid": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+     "commits": {
+      "nodes": [
+       {
+        "commit": {
+         "statusCheckRollup": {
+          "state": "FAILURE",
+          "contexts": {
+           "pageInfo": {
+            "hasNextPage": false,
+            "endCursor": "C"
+           },
+           "nodes": [
+            {
+             "__typename": "CheckRun",
+             "id": "CR_501",
+             "databaseId": 501,
+             "name": "IT (ubuntu)",
+             "status": "COMPLETED",
+             "conclusion": "FAILURE",
+             "detailsUrl": "https://github.com/example-org/alpha/actions/runs/90/job/501",
+             "checkSuite": {
+              "app": {
+               "slug": "github-actions"
+              }
+             },
+             "completedAt": "2026-11-25T10:00:00Z"
+            },
+            {
+             "__typename": "CheckRun",
+             "id": "CR_502",
+             "databaseId": 502,
+             "name": "IT (macos)",
+             "status": "COMPLETED",
+             "conclusion": "FAILURE",
+             "detailsUrl": "https://github.com/example-org/alpha/actions/runs/90/job/502",
+             "checkSuite": {
+              "app": {
+               "slug": "github-actions"
+              }
+             },
+             "completedAt": "2026-11-25T10:00:00Z"
+            },
+            {
+             "__typename": "CheckRun",
+             "id": "CR_503",
+             "databaseId": 503,
+             "name": "IT (windows)",
+             "status": "COMPLETED",
+             "conclusion": "FAILURE",
+             "detailsUrl": "https://github.com/example-org/alpha/actions/runs/90/job/503",
+             "checkSuite": {
+              "app": {
+               "slug": "github-actions"
+              }
+             },
+             "completedAt": "2026-11-25T10:00:00Z"
+            },
+            {
+             "__typename": "CheckRun",
+             "id": "CR_504",
+             "databaseId": 504,
+             "name": "build",
+             "status": "COMPLETED",
+             "conclusion": "SUCCESS",
+             "detailsUrl": "https://github.com/example-org/alpha/actions/runs/90/job/504",
+             "checkSuite": {
+              "app": {
+               "slug": "github-actions"
+              }
+             },
+             "completedAt": "2026-11-25T10:00:00Z"
+            }
+           ]
+          }
+         }
+        }
+       }
+      ]
+     }
+    },
+    {
+     "id": "PR_12",
+     "number": 12,
+     "title": "Fix a typo in the docs",
+     "url": "https://github.com/example-org/alpha/pull/12",
+     "isDraft": false,
+     "mergeable": "MERGEABLE",
+     "reviewDecision": "REVIEW_REQUIRED",
+     "updatedAt": "2026-11-21T09:00:00Z",
+     "repository": {
+      "nameWithOwner": "example-org/alpha",
+      "id": "REPO_alpha"
+     },
+     "baseRefName": "main",
+     "baseRef": {
+      "id": "REF_alpha_main"
+     },
+     "headRefOid": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+     "commits": {
+      "nodes": [
+       {
+        "commit": {
+         "statusCheckRollup": {
+          "state": "FAILURE",
+          "contexts": {
+           "pageInfo": {
+            "hasNextPage": false,
+            "endCursor": "C"
+           },
+           "nodes": [
+            {
+             "__typename": "CheckRun",
+             "id": "CR_601",
+             "databaseId": 601,
+             "name": "docs build",
+             "status": "COMPLETED",
+             "conclusion": "FAILURE",
+             "detailsUrl": "https://github.com/example-org/alpha/actions/runs/90/job/601",
+             "checkSuite": {
+              "app": {
+               "slug": "github-actions"
+              }
+             },
+             "completedAt": "2026-11-25T10:00:00Z"
+            }
+           ]
+          }
+         }
+        }
+       }
+      ]
+     }
+    }
+   ]
+  }
+ }
+}

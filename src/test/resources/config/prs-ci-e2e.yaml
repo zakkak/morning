@@ -1,0 +1,19 @@
+# PrsVerdictsTest (001 US2): my PRs first in the budget, then the CI root causes (research R17).
+morning:
+  sections:
+    - type: my-prs
+      name: Mine
+    - type: ci-status
+      name: Mandrel CI
+      repo: graalvm/mandrel
+      tracking:
+        strategy: workflow-inputs
+        inputs-job: "Resolve Version and Generate Matrix"
+        issues:
+          - key: issue-number
+            repo-key: issue-repo
+            jobs: ["Q IT", "Mandrel build", "Quarkus build", "Get test matrix"]
+          - key: mandrel-it-issue-number
+            repo: Karm/mandrel-integration-tests
+            jobs: ["Q Mandrel IT"]
+      related-repos: [Karm/mandrel-integration-tests]

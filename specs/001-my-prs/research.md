@@ -334,3 +334,16 @@ The vendored schema types `CheckRun.databaseId` as `Int` (32-bit), but job IDs a
 1.4 × 10¹¹. A live query (Karm/mandrel-integration-tests#456) returned `139894577206`, equal to
 the job ID in `detailsUrl`. `PrJson` reads it with `asLong()`; the schema test still passes
 because it checks the document, not the value range.
+
+## R21. Found by the end-to-end tests (2026-11-26)
+
+- **Repository lookups.** hub4j reads `/repos/{owner}/{name}` before `getWorkflowJob`: 1 more
+  REST request per repository, once per run. An unreadable repository is now a section error,
+  not "no log" (`ActionsFetcher.job`).
+- **A race in `ActionsFetcher.repo()`.** `JobExcerpts` downloads logs on parallel threads, and
+  the relatedness path looks the job up inside the download, so several threads filled the
+  repository `HashMap` at once (4 lookups instead of 1 in the fixture). `repo()` is now
+  synchronized. 002 was not affected: it lists jobs serially before downloading.
+- **Expired logs are looked up again on every run** (repository, job, log: 3 requests), because
+  only successful excerpts are cached. Left as is: expired logs are rare in open PRs (1 of 14 live),
+  and caching a negative result would hide a re-run.

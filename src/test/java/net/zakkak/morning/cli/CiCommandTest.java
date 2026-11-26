@@ -122,6 +122,12 @@ class CiCommandTest {
 
     private static void anthropic(int priority, com.github.tomakehurst.wiremock.matching.StringValuePattern body,
             com.github.tomakehurst.wiremock.matching.StringValuePattern body2, String fixture) {
+        anthropic(wiremock, fixtures, priority, body, body2, fixture);
+    }
+
+    private static void anthropic(WireMock wiremock, CiFixtures fixtures, int priority,
+            com.github.tomakehurst.wiremock.matching.StringValuePattern body,
+            com.github.tomakehurst.wiremock.matching.StringValuePattern body2, String fixture) {
         var request = WireMock.post(WireMock.urlPathEqualTo("/v1/messages")).atPriority(priority).withRequestBody(body);
         if (body2 != null) {
             request = request.withRequestBody(body2);
@@ -131,10 +137,15 @@ class CiCommandTest {
     }
 
     static void stubAnthropic() {
-        anthropic(1, WireMock.containing("AbnormalExitException"), WireMock.containing("tool_result"), "watchdog-verdict.json");
-        anthropic(2, WireMock.containing("AbnormalExitException"), null, "watchdog-tool-use.json");
-        anthropic(3, WireMock.containing("BarResourceTest"), null, "misc-verdict.json");
-        anthropic(4, WireMock.containing("RuntimesSmokeTest"), null, "it-verdict.json");
+        stubAnthropic(wiremock, fixtures);
+    }
+
+    /** The root-cause answers, also used by {@code PrsVerdictsTest} (001 research R17). */
+    static void stubAnthropic(WireMock wiremock, CiFixtures fixtures) {
+        anthropic(wiremock, fixtures, 1, WireMock.containing("AbnormalExitException"), WireMock.containing("tool_result"), "watchdog-verdict.json");
+        anthropic(wiremock, fixtures, 2, WireMock.containing("AbnormalExitException"), null, "watchdog-tool-use.json");
+        anthropic(wiremock, fixtures, 3, WireMock.containing("BarResourceTest"), null, "misc-verdict.json");
+        anthropic(wiremock, fixtures, 4, WireMock.containing("RuntimesSmokeTest"), null, "it-verdict.json");
     }
 
     private static List<com.github.tomakehurst.wiremock.verification.LoggedRequest> llmRequests() {

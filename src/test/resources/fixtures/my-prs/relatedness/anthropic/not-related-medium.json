@@ -1,0 +1,18 @@
+{
+ "id": "msg_med",
+ "type": "message",
+ "role": "assistant",
+ "model": "claude-haiku-5-5",
+ "content": [
+  {
+   "type": "text",
+   "text": "{\"related\": \"not related\", \"confidence\": \"medium\", \"reason\": \"Looks like a network timeout.\"}"
+  }
+ ],
+ "stop_reason": "end_turn",
+ "stop_sequence": null,
+ "usage": {
+  "input_tokens": 900,
+  "output_tokens": 40
+ }
+}

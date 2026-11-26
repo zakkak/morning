@@ -1,0 +1,18 @@
+{
+ "id": "msg_notrel",
+ "type": "message",
+ "role": "assistant",
+ "model": "claude-haiku-5-5",
+ "content": [
+  {
+   "type": "text",
+   "text": "{\"related\": \"not related\", \"confidence\": \"high\", \"reason\": \"The download from Maven Central timed out before any build step; the PR only changes docs/guide.md.\"}"
+  }
+ ],
+ "stop_reason": "end_turn",
+ "stop_sequence": null,
+ "usage": {
+  "input_tokens": 900,
+  "output_tokens": 40
+ }
+}

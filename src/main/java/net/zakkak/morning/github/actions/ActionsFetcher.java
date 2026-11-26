@@ -125,8 +125,10 @@ public final class ActionsFetcher {
         if (known != null) {
             return java.util.Optional.of(toRecord(known));
         }
+        // an unreadable repository is an error, not a missing job
+        GHRepository r = call("read " + repo, () -> repo(repo));
         try {
-            GHWorkflowJob job = repo(repo).getWorkflowJob(jobId);
+            GHWorkflowJob job = r.getWorkflowJob(jobId);
             jobs.put(jobId, job);
             return java.util.Optional.of(toRecord(job));
         } catch (GHFileNotFoundException e) {
@@ -198,7 +200,8 @@ public final class ActionsFetcher {
         return new String(in.readAllBytes(), StandardCharsets.UTF_8);
     }
 
-    private GHRepository repo(String name) throws IOException {
+    /** Synchronized: the relatedness verdicts look jobs up from parallel log downloads (001 US2). */
+    private synchronized GHRepository repo(String name) throws IOException {
         GHRepository r = repos.get(name);
         if (r == null) {
             r = github.getRepository(name);
