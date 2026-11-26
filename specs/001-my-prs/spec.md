@@ -70,12 +70,13 @@ a PR with failing CI, a green PR and a draft. Check the rows and their order.
 
 For failures the rules cannot classify, an LLM judges whether the failure relates to my
 change. It is given the changed file list and the failure excerpt, and it may pull one
-file's diff.
+file's diff. No rule can decide whether an arbitrary failure is caused by a given diff; the
+rules (fails on base, fails on other PRs, flaky) are exhausted first.
 
 **Why this priority**: It adds judgement on top of US1, which already works without it.
 
 **Independent Test**: With mocked AI services, an unclassified failure gets a verdict of
-"related", "not related" or "unsure", with a reason. `--no-llm` shows "not analysed".
+"related", "not related" or "unsure", with its confidence and a reason. `--no-llm` shows "not analysed".
 
 **Acceptance Scenarios**:
 
@@ -84,12 +85,12 @@ file's diff.
    with that signature. The "Failing checks" cell shows the verdict, its confidence and a
    numbered reference, for example `not related (high) [2]: …`; the reason appears under
    that number in a `Verdicts (LLM):` list below the table.
-2. **Given** the same head SHA and check on a later run, **When** I run `morning prs`,
+2. **Given** the same PR, head SHA and failure signature on a later run, **When** I run `morning prs`,
    **Then** the cached verdict is used and no LLM call is made.
 3. **Given** a PR whose failing checks are each either classified unrelated by a rule or
-   given a "not related" verdict with HIGH confidence, **When** I run `morning prs`, **Then** the PR is sorted with the rest,
-   not in the CI-failure group; with MEDIUM or LOW confidence, or "unsure", it stays in the
-   CI-failure group.
+   given a "not related" verdict with HIGH confidence, **When** I run `morning prs`,
+   **Then** the PR is sorted with the rest, not in the CI-failure group; with MEDIUM or LOW
+   confidence, or "unsure", it stays in the CI-failure group.
 
 ### User Story 3 - Configure the routine (Priority: P1)
 
@@ -116,6 +117,16 @@ section type, missing `repo`, a secret-looking value.
 - `mergeable` is `UNKNOWN` (GitHub has not computed it yet): show "?", not "conflict".
 - A PR has more than 100 checks: all are considered (paging).
 - A check is from a non-Actions CI system: only its summary text is available to the LLM.
+- A failing check's log has expired or has no text: it shows "not analysed (no log)" and no
+  LLM call is made for it.
+- The run's LLM budget is spent: the remaining checks show "not analysed (budget)", and a
+  note says how many were skipped.
+- The LLM's answer for one signature is unreadable: those checks show "not analysed
+  (unreadable answer)"; the other signatures are still analysed.
+- The LLM provider fails (rejected key, unreachable): the error is reported once, no further
+  calls are made, the table is still printed, and the exit code is 1.
+- No LLM key is set and neither `--no-llm` nor `llm.enabled: false` is given: exit 2 before
+  any API call, naming the variable and `--no-llm`.
 - No open PRs: print "No open PRs" and exit 0.
 - GitHub token missing or invalid: clear error message, non-zero exit code, token never
   printed.
