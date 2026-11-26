@@ -140,8 +140,8 @@ section type, missing `repo`, a secret-looking value.
 - **FR-005**: The system MUST support `--format tty|md|json`, `--width` and `--no-llm`.
 - **FR-006**: With an LLM enabled, the system MUST request a relatedness verdict only for
   unclassified failing checks, with one call per distinct failure signature within a PR,
-  and cache it by (head SHA, check name). The calls count against the run's LLM budget
-  (`llm.max-calls`); the plan may raise its default.
+  and cache it by (PR, head SHA, failure signature) (research R16). The calls count against
+  the run's LLM budget (`llm.max-calls`, default 30; research R12).
 - **FR-007**: The system MUST NOT write to GitHub (constitution Principle III).
 - **FR-008**: The system MUST load configuration from `--config`, or from
   `~/.config/morning/config.yaml`, into typed sections, and validate it before any API

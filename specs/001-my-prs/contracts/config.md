@@ -18,7 +18,7 @@ morning:
       repo: quarkusio/quarkus
   llm:                          # optional; used from 002
     enabled: true
-    max-calls: 15
+    max-calls: 30               # default 30 (US2, research R12; was 15)
 ```
 
 In 001 only `my-prs` fields are fully validated. Other types are validated for structure

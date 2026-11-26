@@ -220,3 +220,110 @@ Quarkus 3.40.1 BOM, and GitHub's live GraphQL API (read-only queries).
 - `groupId` `net.zakkak`, `artifactId` `morning`, base package `net.zakkak.morning`.
 - Fast-jar packaging. A Maven wrapper is generated with `mvn wrapper:wrapper`, so
   `./mvnw` works without a system Maven.
+
+---
+
+# US2: LLM relatedness verdict (research of 2026-11-26)
+
+US1 and US3 shipped without US2 (R1). 002 built the LLM boundary; 003 and 004 added the
+lessons on small models, thinking and budgets. These findings plan only the US2 delta.
+
+## R12. Live count: how many calls `prs` needs
+
+Live `prs --no-llm` on 2026-11-26 (15 open PRs): 17 failing checks, 3 classified by the
+rules, **14 unclassified**, all GitHub Actions jobs. Their logs, run through `LogExcerpter`
+and `SignatureNormaliser` unchanged:
+
+| PR | Unclassified checks | Distinct signatures | Note |
+|---|---|---|---|
+| Karm/mandrel-integration-tests#456 | 10 | 7 | 4 jobs share one signature; excerpts 5–18 KB |
+| quarkusio/quarkus#58770 | 2 | 2 | one excerpt hits the 32 KB cap (134 markers) |
+| oracle/graal#14723 | 1 | 1 | |
+| graalvm/graalvm-community-jdk21u#313 | 1 | — | log expired (HTTP 410) |
+
+- **Decision:** one call per (PR, signature), as clarified: **10 calls** on this day, instead of
+  13 calls with one per check. Raise the default `llm.max-calls` from 15 to **30**.
+- **Rationale:** with `morning all`, `prs` alone would take 10 of 15, leaving 5 for CI root
+  causes, hints (`--explain`, up to 5) and the summary (1). 30 covers that day: 10 + CI + 5 + 1.
+  Later runs are mostly cached (R16), so the budget is a first-run cap, not a daily cost.
+- **Alternatives:** keep 15 and let the CI step get what's left (it would often get nothing);
+  a per-section budget (more config, and nobody has asked for one yet).
+
+## R13. Excerpts and signatures for my PRs' checks
+
+- **Decision:** for an Actions check run, `databaseId` is the job ID (the check URLs end in
+  `/job/<databaseId>`). Add `databaseId` to `CheckFields`. hub4j `GHRepository.getWorkflowJob(id)`
+  registers the job in `ActionsFetcher` (new `job(repo, id)`), then the existing `log(id)`
+  downloads it. Excerpt and signature reuse 002's code and 002's cache (`excerpts/{jobId}.json`):
+  `FailureAnalyser.signatures(…)` moves into a shared `ci.JobExcerpts`, used by both.
+- Costs: 2 REST requests per uncached job, on the first run only, and only when the LLM is in
+  use. `--no-llm` downloads nothing, so SC-001 (≤ 3 GraphQL requests) is unchanged.
+- Expired logs (410/404) are already reported by `ActionsFetcher.log`, not thrown: the check
+  shows "not analysed (no log)".
+- **Alternatives:** GraphQL `CheckRun.annotations` (often only "Process completed with exit
+  code 1"); listing the run's jobs first (one extra request and the run must be listed).
+
+## R14. Checks from other CI systems
+
+- **Decision:** a check run from another app gives the LLM its GraphQL `title`, `summary` and
+  `text` (8 KB cap); a commit status gives its `description`. The signature is the hash of the
+  normalised text (`SignatureNormaliser` over its lines). Empty text: "not analysed (no log)".
+- **Rationale:** the spec's edge case ("only its summary text is available"). None of the live
+  checks needed it (R12), so it stays minimal.
+
+## R15. Changed files and the diff tool
+
+- **Decision:** one new query, `pr-relatedness.graphql`, only when something will be analysed:
+  `nodes(ids: $prIds)` → `changedFiles`, `files(first: 100) { path additions deletions }`;
+  `nodes(ids: $checkIds)` → `title summary text` for non-Actions check runs (R14). One request
+  for all PRs (a handful; `files` costs 1–4 s per 100 PRs, 003 R1).
+- The one-file diff (spec: "it may pull one file's diff") is a tool, `PrTools.getPrDiff(path)`:
+  hub4j `getPullRequest(n).listFiles()` → `getPatch()` (GraphQL has no patches; AGENTS.md).
+  `path` must be one of the PR's listed files. At most **1 tool call per analysis**, and the
+  run-wide tool budget as in 002. Capped at 16 KB and redacted by the gateway.
+- New hub4j allowlist entries: `GHRepository.getWorkflowJob`, `GHRepository.getPullRequest`,
+  `GHPullRequest.listFiles`, `GHPullRequestFileDetail.getFilename`, `…getPatch`.
+- **Alternatives:** the root-cause tools (`moreLog`, `getIssue`, `searchIssues`, `getFile`):
+  not needed by the spec, and each adds tokens and requests.
+
+## R16. Model, output shape and cache key
+
+- **Model:** `fast` (Haiku 5.5, `thinking.type=disabled`, `max-tokens` 1024), as already
+  planned in `docs/architecture.md`. One short judgement over a file list and an excerpt; about
+  4–9k input tokens. Switch to `deep` only if live verdicts are poor (one property change).
+- **Output:** `PrRelatednessVerdict { related, confidence, reason }`, all strings, normalised in
+  code (003 R11): `related` → `RELATED`, `NOT_RELATED`, `UNSURE` (anything else is `UNSURE`);
+  `confidence` → `LOW`, `MEDIUM`, `HIGH` (anything else is `LOW`); `reason` at most 2 sentences.
+  The prompt gives an example of the "unsure" answer.
+- **Errors:** an unreadable answer (`OutputParsingException`) is that signature's problem:
+  "not analysed (unreadable answer)", and the run goes on. Any other failure is classified by
+  `LlmErrors`, reported once, and stops further calls (as in 002).
+- **Cache key:** SHA-256 of prompt version, model, repo, PR number, head SHA and signature hash
+  (`llm/pr-relatedness/{key}.json`). This refines FR-006's "(head SHA, check name)": checks
+  sharing a signature share one verdict, and a re-run on the same commit that fails
+  differently gets a new signature, so it is not judged by a stale verdict. FR-006 is updated.
+
+## R17. Budget order in a run
+
+- **Decision:** relatedness verdicts first, then CI root causes, then review hints, then the
+  summary. Within `prs`, signatures in the rule order of the PRs (FR-004 before verdicts), then
+  check order.
+- **Rationale:** my own PRs come first in the summary's default order (`changes-requested`,
+  `my-ci-failures`, …). The verdicts must exist before `prs` prints, and `prs` already runs
+  inside the section loop, before the CI step: the simplest wiring is to resolve them there and
+  give the later steps `budget − used`, as 003 and 004 do.
+
+## R18. The key is now needed for `prs`
+
+- **Decision:** `LlmKeyCheck.needed` adds `MyPrsSection`. `morning prs` without a key now exits
+  2 with "LLM API key not found… or pass --no-llm", like `ci`.
+- **Alternatives:** require the key only when there are unclassified failures (contradicts
+  "checked before any API call", FR-006b of 002); silently skip without a key (hides a
+  misconfiguration).
+
+## R19. What counts as unrelated after a verdict
+
+- **Decision:** one rule, `CheckFailure.unrelated()`: the class is unrelated, or the verdict is
+  `NOT_RELATED` with `HIGH` confidence. `PrSorter` (group and `fix CI` action) and
+  `SummaryBuilder` (`my-ci-failures`, reading the saved JSON's `verdict`) both use it. After
+  verdicts, PRs are sorted again.

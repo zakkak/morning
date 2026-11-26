@@ -15,7 +15,10 @@ GLOBAL OPTIONS
   --section=<name>        run only the named section(s); repeatable
   --format=tty|md|json    default: tty if stdout is a terminal, else md
   --width=<n>             default: $COLUMNS, then `stty size`, then 120
-  --no-llm                accepted; no effect in 001 (no LLM use yet)
+  --no-llm                accepted; no effect in 001 (no LLM use yet). From US2: skip the
+                          relatedness verdicts; failing checks show the rule result only
+  --max-llm-calls=<n>     run-wide LLM call budget (from 002); default llm.max-calls, else 30
+                          (was 15; research R12)
   -h, --help / -V, --version
 ```
 
@@ -41,3 +44,31 @@ morning: invalid configuration <path>: morning.sections[1].include-orgs: <messag
 morning: GitHub token not found. Set GITHUB_TOKEN or GH_TOKEN, or log in with `gh auth login`.
 morning: section "<name>": <type> is not supported yet (planned in feature <NNN>)
 ```
+
+## US2 additions (plan of 2026-11-26)
+
+- `prs` (and `all` with a `my-prs` section) needs the LLM key unless `--no-llm`,
+  `llm.enabled: false` or a budget of 0 (research R18):
+
+  ```
+  morning: LLM API key not found. Set QUARKUS_LANGCHAIN4J_ANTHROPIC_API_KEY, or pass --no-llm.
+  ```
+
+- A provider error is reported once on stderr; the table is still printed and the exit code is 1:
+
+  ```
+  morning: LLM relatedness: <message>
+  ```
+
+- tty and md output end the my-prs section with the verdict list and the LLM line:
+
+  ```
+  Verdicts (LLM):
+  [1] graalvm/mandrel#912, 2 checks: related (high). <reason>
+  note: 3 failures not analysed (budget 30)
+  LLM: 2 calls, 1 cached, 3 skipped; 9,812 input / 312 output tokens   # CiStatusView.llmLine, reused
+  ```
+
+  The "Failing checks" cell shows, per verdict, `<verdict> (<confidence>) [n]: <check names>`;
+  checks without one show `not analysed`, `not analysed (budget)`, `not analysed (no log)`,
+  `not analysed (unreadable answer)` or `not analysed (LLM error)`.

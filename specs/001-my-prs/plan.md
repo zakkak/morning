@@ -30,7 +30,8 @@ The feature also lays the project foundation:
   ran the same check;
 - rendering as tty, markdown or JSON.
 
-US2 (LLM relatedness) is deferred until after feature 002 builds the LLM boundary (R1).
+US2 (LLM relatedness) is deferred until after feature 002 builds the LLM boundary (R1). It is planned below, in
+[User Story 2](#user-story-2-llm-relatedness-verdict-plan-of-2026-11-26).
 
 ## Technical Context
 
@@ -171,3 +172,119 @@ mirror the packages, plus `arch/` for boundary rules.
 ## Complexity Tracking
 
 No constitution violations to justify.
+
+---
+
+## User Story 2: LLM relatedness verdict (plan of 2026-11-26)
+
+**Input**: spec US2, FR-004, FR-006, FR-009 and the 2026-11-25 clarifications. Research
+R12–R19. US1 and US3 are merged; this is the delta only.
+
+### Summary
+
+For every failing check the rules leave unclassified, `morning prs` asks the `fast` model
+whether my change caused it. It makes one call per (PR, failure signature), cached, with one
+optional diff lookup. The cell shows the verdict and its confidence, and the reasons are listed
+under `Verdicts (LLM):`. A `not related` verdict with `high` confidence counts as unrelated for
+the sort, the actions and the summary. Everything else reuses 002's boundary: `ActionsFetcher`
+logs, `LogExcerpter`, `SignatureNormaliser`, the excerpt cache, `SecretPatterns.redact`,
+`LlmErrors`, the run budget and the LLM usage line.
+
+### Technical Context (delta)
+
+- **Dependencies:** none new. hub4j's allowlist gains 5 read methods (R15).
+- **Storage:** new cache kind `llm/pr-relatedness/`; excerpts share `excerpts/{jobId}.json` (R13).
+- **GitHub requests (LLM in use):** + 1 GraphQL (`pr-relatedness.graphql`) when there is
+  anything to analyse, + 2 REST per uncached Actions job (job, log), + 1–2 REST per diff tool
+  call. With `--no-llm`: unchanged (SC-001).
+- **LLM:** `fast` (Haiku 5.5, thinking disabled); about 10 calls on the first run of the
+  2026-11-26 data, 0 when cached (R12). Default `llm.max-calls` 15 → 30.
+- **Testing:** `@QuarkusMainTest` with WireMock for GitHub (GraphQL + REST, including a
+  410 log) and for the LLM (`quarkus.langchain4j.anthropic.base-url`), as `CiCommandTest`.
+
+### Constitution Check
+
+| Principle / constraint | How the US2 plan complies | Status |
+|---|---|---|
+| I. Deterministic first | The LLM sees only checks the rules leave `NOT_ANALYSED`. The spec names this use and why a rule can't decide it. Sorting stays a rule; its input now includes the verdict and its confidence (R19). | ✅ |
+| II. LLM isolation | No credentials in the input; every string redacted; fetched text marked untrusted in the prompt. One tool, read-only, limited to the PR under analysis and its listed paths, 1 call per analysis plus the run-wide cap. A fresh chat memory per call. Verdicts shown with their confidence; the list is headed `Verdicts (LLM):` (1.0.2). | ✅ |
+| III. Read-only | New hub4j calls are reads, added to the ArchUnit allowlist; the new GraphQL document is a `query`, values as variables. | ✅ |
+| IV. Token frugality | One call per signature, not per check (10 vs 13 live); cached by PR, head SHA and signature; `fast` model; excerpt capped at 32 KB; budget shared with the run. | ✅ |
+| V. Offline tests, `--no-llm` | WireMock for GitHub and the LLM. `--no-llm` gives the US1 output plus `verdict.state = NOT_ANALYSED` in JSON, and downloads nothing. | ✅ |
+| VI. Simplicity, reuse | Reuses 002's excerpt, signature, cache, budget, error and usage code; `FailureAnalyser.signatures` moves to `ci.JobExcerpts` rather than being copied. One new service, one tool class, one query. | ✅ |
+| Secrets, TLS, logging | No new credential paths. `log-requests` stays off. SC-003 extended to recorded LLM request bodies. | ✅ |
+
+**Post-design re-check:** ✅ no violations. One behaviour change to note: `morning prs` now
+needs the LLM key unless `--no-llm` (R18), as `ci` already does.
+
+### Project Structure (delta)
+
+```text
+src/main/java/net/zakkak/morning/
+├── ci/JobExcerpts.java                 # moved out of FailureAnalyser: cached excerpt + signature by job ID
+├── github/actions/ActionsFetcher.java  # + job(repo, jobId) via getWorkflowJob
+├── github/gateway/ReadOnlyGitHubGateway.java  # + prFileDiff(repo, number, path)
+├── prs/
+│   ├── CheckContext.java               # + databaseId, nodeId, description
+│   ├── CheckFailure.java               # + signature, verdict, unrelated()
+│   ├── Relatedness.java                # new
+│   ├── RelatednessService.java         # new: signatures, budget order, cache, calls, errors
+│   ├── MyPrsFetcher.java               # + changed files / check texts (pr-relatedness.graphql)
+│   ├── PrSorter.java                   # uses CheckFailure.unrelated(); re-sort after verdicts
+│   └── MyPrsReport.java                # + llm usage
+├── llm/
+│   ├── PrRelatednessAnalyst.java, LangChainPrRelatednessAnalyst.java, PrRelatednessAiService.java
+│   ├── PrRelatednessInput.java, PrRelatednessVerdict.java, ChangedFile.java
+│   └── PrTools.java, PrToolScope.java
+├── cache/                              # + Kind.PR_RELATEDNESS, RelatednessEntry
+├── config/LlmSettings.java             # default max-calls 30
+├── cli/SectionRunner.java, LlmKeyCheck.java   # verdicts before prs prints; budget left to CI; key needed
+├── render/MyPrsView.java, TtyRenderer.java, MarkdownRenderer.java, JsonRenderer.java
+└── summary/SummaryBuilder.java         # my-ci-failures honours the verdict
+src/main/resources/
+├── graphql/my-prs.graphql, pr-checks-page.graphql   # CheckFields + databaseId, id, description
+├── graphql/pr-relatedness.graphql      # new
+└── prompts/pr-relatedness-system.txt, pr-relatedness-user.txt
+src/test/java/net/zakkak/morning/
+├── prs/RelatednessServiceTest.java, PrSorterTest.java (+ verdict cases)
+├── llm/PrToolsTest.java
+├── arch/ReadOnlyBoundaryTest.java      # allowlist + 5
+├── cli/PrsCommandTest.java (+ US2 scenarios 1–3, edge cases, SC-003)
+└── summary/SummaryBuilderTest.java     # + verdict case
+src/test/resources/fixtures/my-prs/     # + relatedness fixtures, job and log (incl. 410), LLM answers
+```
+
+### Delivery order (input for speckit-tasks)
+
+1. **Shared plumbing:** `ci.JobExcerpts` extracted from `FailureAnalyser` (002 tests stay green);
+   `ActionsFetcher.job`; gateway `prFileDiff`; allowlist; `Kind.PR_RELATEDNESS`;
+   `LlmSettings` default 30.
+2. **Data:** `CheckFields` + `databaseId`, `id`, `description`; `pr-relatedness.graphql`; records
+   (`Relatedness`, `CheckFailure` fields, `unrelated()`); fetcher methods. Schema test covers the
+   new document.
+3. **LLM:** input/verdict records, prompts, analyst over LangChain4j (fresh memory), `PrTools`
+   with its scope; unit tests for normalisation and tool refusals.
+4. **Service:** `RelatednessService`: collect `NOT_ANALYSED` checks, signatures (Actions log or
+   check text), group per (PR, signature), budget order, cache, calls, unreadable vs provider
+   errors, usage. Unit tests with a fake analyst.
+5. **Sort, render, wire:** `PrSorter` re-sort; cell labels and `Verdicts (LLM):` list (tty, md);
+   JSON `verdict` and `llm`; `SectionRunner` (verdicts before printing, budget handed on);
+   `LlmKeyCheck`; `SummaryBuilder`.
+6. **End to end:** `PrsCommandTest` US2 scenarios 1–3, edge cases, `--no-llm`, SC-003; a summary
+   case.
+7. **Close-out:** `docs/architecture.md` (LLM table row with confidence, tools table, budget
+   order, my-prs step 2, cache table, default 30), `ROADMAP.md`, AGENTS.md lessons, live run per
+   quickstart (with the maintainer's key).
+
+### Spec alignment notes
+
+- FR-006's cache key is refined from (head SHA, check name) to (PR, head SHA, failure
+  signature) (R16); the spec is updated on this branch.
+- FR-006 says the plan may raise the default budget: it is raised to 30 (R12).
+- The edge case "a check from a non-Actions CI system: only its summary text is available"
+  is implemented as R14.
+
+### Complexity Tracking
+
+No constitution violations to justify.
+

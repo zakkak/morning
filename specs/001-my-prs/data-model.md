@@ -107,3 +107,67 @@ MyPrsReport(section: String, generatedAt: Instant,
 ## State transitions
 
 None. Each run is a stateless fetch, analyse and render. Caching arrives with feature 002.
+
+## US2 additions (plan of 2026-11-26)
+
+Additive: every US1 record keeps its fields; new fields have defaults that reproduce the US1
+output under `--no-llm`.
+
+```
+CheckContext(…, databaseId: Long?, nodeId: String?, description: String?)
+  # databaseId: CheckRun.databaseId; for app "github-actions" it is the job ID (research R13)
+  # nodeId: CheckRun.id, for the non-Actions text lookup (R14)
+  # description: StatusContext.description (R14)
+
+CheckFailure(check, failureClass, evidence,
+             signature: FailureSignature?,   # ci.FailureSignature; only when the LLM is in use
+             verdict: Relatedness)           # Relatedness.NOT_ANALYSED by default
+  unrelated(): boolean                       # R19: failureClass.unrelated()
+                                             #   || verdict is NOT_RELATED with HIGH confidence
+
+Relatedness(state: State, source: FRESH | CACHED | null,
+            related: RELATED | NOT_RELATED | UNSURE | null,
+            confidence: LOW | MEDIUM | HIGH | null,
+            reason: String?)                 # ≤ 2 sentences; only when ANALYSED
+  State = ANALYSED
+        | NOT_ANALYSED                       # --no-llm, llm disabled, or a rule classified it
+        | NOT_ANALYSED_BUDGET                # "not analysed (budget)"
+        | NOT_ANALYSED_NO_LOG                # expired log, empty text (R13, R14)
+        | NOT_ANALYSED_UNREADABLE            # unreadable answer (R16)
+        | NOT_ANALYSED_LLM_ERROR             # after the run's first provider error
+
+MyPrsReport(…, llm: LlmUsage?)               # calls, cached, skipped, tokens, error; null without LLM
+```
+
+Only checks whose class is `NOT_ANALYSED` get a signature and a verdict. A rule result is
+never sent to the LLM.
+
+## LLM call (`llm`)
+
+```
+PrRelatednessInput(repo, number, title, baseRef,
+                   changedFiles: List<ChangedFile>,   # ≤ 100: path, additions, deletions
+                   changedFileCount: int,             # PullRequest.changedFiles (may be > 100)
+                   checks: List<String>,              # names of the checks sharing the signature
+                   excerpt: String)                   # redacted, ≤ 32 KB (LogExcerpter.MAX_BYTES)
+
+PrRelatednessVerdict(related: String, confidence: String, reason: String)   # strings (R16)
+
+PrRelatednessAnalyst
+  PROMPT_VERSION = "pr-relatedness/1"
+  analyse(PrRelatednessInput, PrTools): Result<PrRelatednessVerdict>
+  model(): String
+
+PrTools(gateway, scope: PrToolScope)          # scope: the PR under analysis, its listed paths,
+  getPrDiff(path): String                     #   1 call per analysis, run-wide tool budget
+```
+
+## Cache (`cache`)
+
+```
+Kind.PR_RELATEDNESS → llm/pr-relatedness/{key}.json
+RelatednessEntry(inputHash, related, confidence, reason, model, inputTokens, outputTokens, at)
+  # key = sha256(PROMPT_VERSION, model, repo, number, headSha, signatureHash)   (R16)
+```
+
+Excerpts reuse `Kind.EXCERPTS` (`excerpts/{jobId}.json`) through `ci.JobExcerpts` (R13).

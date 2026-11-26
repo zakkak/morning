@@ -21,7 +21,11 @@ only; breaking changes bump `schema`.
       "ci": "FAILURE",
       "failures": [
         { "check": "JVM Tests - JDK 21", "url": "…",
-          "class": "UNRELATED_FAILS_ON_BASE", "evidence": "failed on base 1a2b3c4 (2026-11-12)" }
+          "class": "UNRELATED_FAILS_ON_BASE", "evidence": "failed on base 1a2b3c4 (2026-11-12)",
+          "verdict": { "state": "NOT_ANALYSED" } },
+        { "check": "Native Tests - JDK 21", "url": "…", "class": "NOT_ANALYSED", "evidence": null,
+          "verdict": { "state": "ANALYSED", "source": "FRESH", "related": "NOT_RELATED",
+                       "confidence": "HIGH", "reason": "…", "signature": "e0bf292af488…", "ref": 1 } }
       ],
       "cancelled": ["Native Tests - JDK 21"],
       "actions": ["ADDRESS_REVIEW"],
@@ -29,7 +33,9 @@ only; breaking changes bump `schema`.
     }
   ],
   "apiRequests": 2,
-  "warnings": []
+  "warnings": [],
+  "llm": { "calls": 1, "cachedHits": 0, "skippedBudget": 0, "inputTokens": 4210,
+           "outputTokens": 96, "error": null }
 }
 ```
 
@@ -39,3 +45,13 @@ only; breaking changes bump `schema`.
 - `warnings`: non-fatal notes, for example `"showing 50 of 63 open PRs"`.
 - With several `my-prs` sections, one document is printed per section, one after another
   (`jq` reads such a stream directly).
+
+US2 additions (plan of 2026-11-26; additive, `schema` stays `morning.my-prs/1`):
+
+- `verdict` on every failure. `state`: `ANALYSED`, `NOT_ANALYSED`, `NOT_ANALYSED_BUDGET`,
+  `NOT_ANALYSED_NO_LOG`, `NOT_ANALYSED_UNREADABLE` or `NOT_ANALYSED_LLM_ERROR`. Only when
+  `ANALYSED`: `source` (`FRESH` or `CACHED`), `related` (`RELATED`, `NOT_RELATED`, `UNSURE`),
+  `confidence` (`LOW`, `MEDIUM`, `HIGH`), `reason`, `signature` (hash) and `ref` (the number in
+  the `Verdicts (LLM):` list; checks sharing a signature share it).
+- `group` and `actions` take a `NOT_RELATED` + `HIGH` verdict as unrelated (FR-004, research R19).
+- `llm`: the section's LLM use, as in `morning.ci-status/1`; `null` when the LLM was not used.
