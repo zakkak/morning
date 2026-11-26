@@ -57,7 +57,8 @@ morning: section "<name>": <type> is not supported yet (planned in feature <NNN>
 - A provider error is reported once on stderr; the table is still printed and the exit code is 1:
 
   ```
-  morning: LLM relatedness: <message>
+  morning: LLM API key rejected (HTTP 401). Check QUARKUS_LANGCHAIN4J_ANTHROPIC_API_KEY, or pass --no-llm.
+  morning: LLM request failed (<detail>); remaining relatedness verdicts not analysed.
   ```
 
 - tty and md output end the my-prs section with the verdict list and the LLM line:

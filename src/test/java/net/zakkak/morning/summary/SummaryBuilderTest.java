@@ -1,6 +1,8 @@
 package net.zakkak.morning.summary;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.junit.jupiter.api.Assertions.assertNull;
 
 import java.nio.file.Files;
@@ -111,5 +113,17 @@ class SummaryBuilderTest {
     void checkNames() {
         assertEquals("none", SummaryBuilder.names(List.of()));
         assertEquals("a, b, c (+2)", SummaryBuilder.names(List.of("a", "b", "c", "d", "e")));
+    }
+
+    /** 001 US2: a HIGH "not related" verdict is not listed as my failure; MEDIUM is. */
+    @Test
+    void verdictsCount() throws Exception {
+        ObjectMapper json = new ObjectMapper();
+        assertTrue(SummaryBuilder.unrelated(json.readTree("""
+                {"class": "NOT_ANALYSED", "verdict": {"state": "ANALYSED", "related": "NOT_RELATED", "confidence": "HIGH"}}""")));
+        assertFalse(SummaryBuilder.unrelated(json.readTree("""
+                {"class": "NOT_ANALYSED", "verdict": {"state": "ANALYSED", "related": "NOT_RELATED", "confidence": "MEDIUM"}}""")));
+        assertFalse(SummaryBuilder.unrelated(json.readTree("{\"class\": \"NOT_ANALYSED\"}")), "documents saved before US2");
+        assertTrue(SummaryBuilder.unrelated(json.readTree("{\"class\": \"UNRELATED_FAILS_ON_BASE\"}")));
     }
 }

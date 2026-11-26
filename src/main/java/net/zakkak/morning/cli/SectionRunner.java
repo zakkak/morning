@@ -1,5 +1,12 @@
 package net.zakkak.morning.cli;
 
+import java.util.concurrent.atomic.AtomicInteger;
+import net.zakkak.morning.github.actions.JobLog;
+import net.zakkak.morning.llm.PrRelatednessAnalyst;
+import net.zakkak.morning.llm.PrToolScope;
+import net.zakkak.morning.prs.RelatednessContext;
+import net.zakkak.morning.prs.RelatednessGitHub;
+import net.zakkak.morning.prs.RelatednessService;
 import java.io.IOException;
 import java.io.PrintStream;
 import java.io.UncheckedIOException;
@@ -95,6 +102,8 @@ public class SectionRunner {
     ReviewHintAnalyst hintAnalyst;
     @Inject
     SummaryAnalyst summaryAnalyst;
+    @Inject
+    PrRelatednessAnalyst relatednessAnalyst;
     @ConfigProperty(name = "morning.cache-dir")
     Optional<String> cacheDir;
 
@@ -210,6 +219,25 @@ public class SectionRunner {
                 try {
                     if (section instanceof MyPrsSection p) {
                         MyPrsReport report = myPrs.fetch(p, github);
+                        if (llm) {
+                            // verdicts first in the budget, before the CI root causes (research R17)
+                            if (actions == null) {
+                                actions = actionsClients.open(credentials);
+                            }
+                            int left = Math.max(0, budget - usage.stream().mapToInt(LlmUsage::calls).sum());
+                            RelatednessService.Outcome judged = new RelatednessService(relatednessAnalyst,
+                                    new ReadOnlyGitHubGateway(github, actions), new PrsGitHub(github, actions), cache, clock,
+                                    left, new AtomicInteger(PrToolScope.CALLS_PER_ANALYSIS * left), llmError).resolve(report);
+                            report = judged.report();
+                            if (judged.error().isPresent()) {
+                                err.println("morning: " + judged.error().get().message("relatedness verdicts"));
+                                exit = ExitCodes.SECTION_FAILED;
+                                llmError = judged.error();
+                            }
+                            if (report.llm() != null) {
+                                usage.add(report.llm());
+                            }
+                        }
                         out.print(render(report, format, options.width()));
                         out.flush();
                         save(results, p, JsonRenderer.render(report));
@@ -229,8 +257,10 @@ public class SectionRunner {
             }
             if (llm && !ci.isEmpty()) {
                 ActionsFetcher fetcher = actions;
+                int rootBudget = Math.max(0, budget - usage.stream().mapToInt(LlmUsage::calls).sum());
                 RootCauseService.Outcome outcome = new RootCauseService(analyst, new ReadOnlyGitHubGateway(github, fetcher),
-                        cache, clock, budget, fetcher::knows).resolve(List.copyOf(ci.keySet()), List.copyOf(ci.values()));
+                        cache, clock, rootBudget, fetcher::knows, llmError)
+                        .resolve(List.copyOf(ci.keySet()), List.copyOf(ci.values()));
                 int i = 0;
                 for (CiStatusSection c : List.copyOf(ci.keySet())) {
                     ci.put(c, outcome.reports().get(i++));
@@ -238,15 +268,16 @@ public class SectionRunner {
                 if (outcome.error().isPresent()) {
                     err.println("morning: " + outcome.error().get().message());
                     exit = ExitCodes.SECTION_FAILED;
+                    llmError = outcome.error();
                 }
-                llmError = outcome.error();
             }
             if (hints && !reviews.isEmpty()) {
                 List<ReviewCandidatesSection> sections = List.copyOf(reviews.keySet());
                 List<ReviewCandidatesReport> reports;
                 if (llm) {
                     // root causes go first; hints get what is left of the run's budget (003 research R7)
-                    int left = Math.max(0, budget - ci.values().stream().mapToInt(c -> c.llm().calls()).sum());
+                    int left = Math.max(0, budget - usage.stream().mapToInt(LlmUsage::calls).sum()
+                            - ci.values().stream().mapToInt(c -> c.llm() == null ? 0 : c.llm().calls()).sum());
                     ReviewHintService.Outcome outcome = new ReviewHintService(hintAnalyst, cache, clock, left, llmError)
                             .explain(sections, List.copyOf(reviews.values()));
                     reports = outcome.reports();
@@ -280,6 +311,32 @@ public class SectionRunner {
             reviews.values().stream().map(ReviewCandidatesReport::llm).filter(u -> u != null).forEach(usage::add);
         }
         return new RunOutcome(exit, usage, llmError);
+    }
+
+    /** The relatedness verdicts' GitHub access (001 research R13–R15), over the run's clients. */
+    private final class PrsGitHub implements RelatednessGitHub {
+        private final GraphQLQueries github;
+        private final ActionsFetcher actions;
+
+        PrsGitHub(GraphQLQueries github, ActionsFetcher actions) {
+            this.github = github;
+            this.actions = actions;
+        }
+
+        @Override
+        public JobLog log(String repo, long jobId) {
+            return actions.job(repo, jobId).isPresent() ? actions.log(jobId) : JobLog.expired(jobId);
+        }
+
+        @Override
+        public RelatednessContext context(List<String> prIds, List<String> checkIds) {
+            return myPrs.relatednessContext(prIds, checkIds, github);
+        }
+
+        @Override
+        public int requests() {
+            return github.requests() + actions.requests();
+        }
     }
 
     /** The section's {@code --format json} document, whatever {@code --format} is (004 research R2). */

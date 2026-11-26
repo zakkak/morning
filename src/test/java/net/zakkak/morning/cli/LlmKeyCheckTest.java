@@ -39,6 +39,14 @@ class LlmKeyCheckTest {
         assertEquals("LLM API key not found. Set QUARKUS_LANGCHAIN4J_ANTHROPIC_API_KEY, or pass --no-llm.", e.getMessage());
     }
 
+    /** 001 research R18: the relatedness verdicts need the key. */
+    @Test
+    void prsNeedsTheKey() {
+        assertThrows(MorningException.class, () -> check(false, new ArrayList<>()).check(PRS, false, true, 15));
+        assertDoesNotThrow(() -> check(false, new ArrayList<>()).check(PRS, false, false, 15), "llm.enabled: false");
+        assertDoesNotThrow(() -> check(false, new ArrayList<>()).check(PRS, false, true, 0), "--max-llm-calls=0");
+    }
+
     @Test
     void notNeededMeansNotChecked() {
         List<String> asked = new ArrayList<>();
@@ -46,10 +54,9 @@ class LlmKeyCheckTest {
         assertDoesNotThrow(() -> c.check(CI, true, true, 15), "--no-llm");
         assertDoesNotThrow(() -> c.check(CI, false, false, 15), "llm.enabled: false");
         assertDoesNotThrow(() -> c.check(CI, false, true, 0), "--max-llm-calls=0");
-        assertDoesNotThrow(() -> c.check(PRS, false, true, 15), "prs needs no LLM");
+        assertDoesNotThrow(() -> c.check(PRS, true, true, 15), "prs --no-llm");
         assertDoesNotThrow(() -> c.check(REVIEWS, false, true, 15, false), "reviews without --explain");
         assertDoesNotThrow(() -> c.check(REVIEWS, true, true, 15, true), "reviews --explain --no-llm");
-        assertDoesNotThrow(() -> c.check(PRS, false, true, 15, true), "--explain is for reviews only");
         assertEquals(List.of(), asked);
     }
 

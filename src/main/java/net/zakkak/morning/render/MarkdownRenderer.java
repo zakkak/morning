@@ -19,7 +19,13 @@ public final class MarkdownRenderer {
         } else {
             out.append(MyPrsView.table(report).renderMarkdown());
         }
+        List<String> verdicts = MyPrsView.verdicts(report);
+        if (!verdicts.isEmpty()) {
+            out.append('\n').append(verdicts.get(0)).append("\n\n");
+            verdicts.subList(1, verdicts.size()).forEach(v -> out.append("- ").append(v).append('\n'));
+        }
         report.warnings().forEach(w -> out.append("\n> note: ").append(w).append('\n'));
+        CiStatusView.llmLine(report.llm()).ifPresent(l -> out.append("\n> ").append(l).append('\n'));
         return out.toString();
     }
 

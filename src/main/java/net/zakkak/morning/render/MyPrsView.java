@@ -1,7 +1,8 @@
 package net.zakkak.morning.render;
 
 import java.util.ArrayList;
-import java.util.EnumMap;
+import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
@@ -25,6 +26,7 @@ final class MyPrsView {
 
     static Table table(MyPrsReport report) {
         Table table = new Table(HEADERS);
+        Map<CheckFailure, Integer> refs = refs(report);
         for (PullRequestStatus s : report.prs()) {
             PullRequestNode pr = s.pr();
             table.add(List.of(
@@ -32,7 +34,7 @@ final class MyPrsView {
                     Cell.of(pr.title()),
                     Cell.of(review(pr)),
                     Cell.of(ci(pr)),
-                    Cell.of(failures(s.failures())),
+                    Cell.of(failures(s.failures(), f -> refs.getOrDefault(f, 0))),
                     Cell.of(merge(pr)),
                     Cell.of(s.actions().stream().map(Action::label).collect(Collectors.joining(", ")))));
         }
@@ -73,19 +75,95 @@ final class MyPrsView {
         }
     }
 
-    /** One line per class, at most {@value #NAMES_PER_CLASS} check names each; JSON has them all. */
+    /**
+     * One line per class, or per verdict for checks the rules left unclassified (US2), at most
+     * {@value #NAMES_PER_CLASS} check names each; JSON has them all.
+     */
     static String failures(List<CheckFailure> failures) {
-        Map<FailureClass, List<String>> byClass = new EnumMap<>(FailureClass.class);
-        for (CheckFailure f : failures) {
-            byClass.computeIfAbsent(f.failureClass(), k -> new ArrayList<>()).add(f.check().name());
+        return failures(failures, f -> 0);
+    }
+
+    static String failures(List<CheckFailure> failures, java.util.function.ToIntFunction<CheckFailure> ref) {
+        List<CheckFailure> ordered = new ArrayList<>(failures);
+        ordered.sort(java.util.Comparator.comparingInt(f -> f.failureClass().ordinal()));
+        Map<String, List<String>> byLabel = new LinkedHashMap<>();
+        for (CheckFailure f : ordered) {
+            byLabel.computeIfAbsent(label(f, ref.applyAsInt(f)), k -> new ArrayList<>()).add(f.check().name());
         }
         List<String> lines = new ArrayList<>();
-        byClass.forEach((cls, names) -> {
+        byLabel.forEach((label, names) -> {
             String shown = String.join("; ", names.subList(0, Math.min(NAMES_PER_CLASS, names.size())));
             String more = names.size() > NAMES_PER_CLASS ? " (+" + (names.size() - NAMES_PER_CLASS) + " more)" : "";
-            lines.add(cls.label() + ": " + shown + more);
+            lines.add(label + ": " + shown + more);
         });
         return String.join("\n", lines);
+    }
+
+    /** A rule's class, else the verdict, with its number in the {@code Verdicts (LLM):} list. */
+    private static String label(CheckFailure f, int ref) {
+        if (f.failureClass() != FailureClass.NOT_ANALYSED) {
+            return f.failureClass().label();
+        }
+        return f.verdict().label() + (ref > 0 ? " [" + ref + "]" : "");
+    }
+
+    /**
+     * Numbers for the analysed verdicts, in table order: one per (PR, signature), so checks that
+     * share a signature share the number (FR-009).
+     */
+    static Map<CheckFailure, Integer> refs(MyPrsReport report) {
+        Map<CheckFailure, Integer> out = new java.util.IdentityHashMap<>();
+        Map<String, Integer> byKey = new LinkedHashMap<>();
+        for (PullRequestStatus s : report.prs()) {
+            for (CheckFailure f : s.failures()) {
+                if (f.failureClass() == FailureClass.NOT_ANALYSED && f.verdict().analysed() && f.signature() != null) {
+                    String key = s.pr().id() + "\u0000" + f.signature().hash();
+                    out.put(f, byKey.computeIfAbsent(key, k -> byKey.size() + 1));
+                }
+            }
+        }
+        return out;
+    }
+
+    /** {@code Verdicts (LLM):} and its entries, then notes, then the LLM line (contracts/cli.md). */
+    static List<String> footer(MyPrsReport report) {
+        List<String> out = new ArrayList<>(verdicts(report));
+        report.warnings().forEach(w -> out.add("note: " + w));
+        CiStatusView.llmLine(report.llm()).ifPresent(out::add);
+        return out;
+    }
+
+    static List<String> verdicts(MyPrsReport report) {
+        Map<CheckFailure, Integer> refs = refs(report);
+        Map<Integer, String> entries = new java.util.TreeMap<>();
+        Map<Integer, Integer> counts = new HashMap<>();
+        Map<Integer, PullRequestStatus> owners = new HashMap<>();
+        Map<Integer, CheckFailure> firsts = new HashMap<>();
+        for (PullRequestStatus s : report.prs()) {
+            for (CheckFailure f : s.failures()) {
+                Integer n = refs.get(f);
+                if (n != null) {
+                    counts.merge(n, 1, Integer::sum);
+                    owners.putIfAbsent(n, s);
+                    firsts.putIfAbsent(n, f);
+                }
+            }
+        }
+        for (Map.Entry<Integer, CheckFailure> e : firsts.entrySet()) {
+            int n = e.getKey();
+            PullRequestNode pr = owners.get(n).pr();
+            int k = counts.get(n);
+            String reason = e.getValue().verdict().reason();
+            entries.put(n, "[" + n + "] " + pr.repo() + "#" + pr.number() + ", " + k + (k == 1 ? " check" : " checks") + ": "
+                    + e.getValue().verdict().label() + "." + (reason == null || reason.isBlank() ? "" : " " + reason));
+        }
+        if (entries.isEmpty()) {
+            return List.of();
+        }
+        List<String> out = new ArrayList<>();
+        out.add("Verdicts (LLM):");
+        out.addAll(entries.values());
+        return out;
     }
 
     private static String merge(PullRequestNode pr) {

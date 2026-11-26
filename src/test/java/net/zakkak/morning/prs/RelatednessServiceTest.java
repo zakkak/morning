@@ -76,7 +76,7 @@ class RelatednessServiceTest {
         int requests;
 
         @Override
-        public JobLog log(String repo, long jobId) {
+        public synchronized JobLog log(String repo, long jobId) {
             requests += 2;
             downloaded.add(jobId);
             String text = logs.get(jobId);
@@ -84,7 +84,7 @@ class RelatednessServiceTest {
         }
 
         @Override
-        public RelatednessContext context(List<String> prIds, List<String> checkIds) {
+        public synchronized RelatednessContext context(List<String> prIds, List<String> checkIds) {
             requests++;
             contexts.add(prIds);
             Map<String, List<ChangedFile>> files = new HashMap<>();
@@ -97,7 +97,7 @@ class RelatednessServiceTest {
         }
 
         @Override
-        public int requests() {
+        public synchronized int requests() {
             return requests;
         }
     }

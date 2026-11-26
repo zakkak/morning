@@ -34,8 +34,8 @@ interface PrRelatednessAiService {
 |---|---|---|
 | `getPrDiff(String path)` | the unified diff of one file of the PR under analysis, capped at 16 KB | `path` is not in the PR's listed files; the analysis already used its 1 call |
 
-- **Budget:** 1 call per analysis; the run-wide tool counter (5 × the run's LLM budget) is
-  shared with 002's tools. Over budget: `budget exhausted`.
+- **Budget:** 1 call per analysis, and a run-wide counter of 1 × the calls left for the verdicts
+  (as built; 002's tools keep their own counter). Over budget: `budget exhausted`.
 - **Refusals:** `refused: <reason>`, no request made.
 - **Redaction:** the return value passes through `SecretPatterns.redact`.
 - **Backend:** `ReadOnlyGitHubGateway.prFileDiff(repo, number, path)` → hub4j

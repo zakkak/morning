@@ -17,7 +17,7 @@ public final class TtyRenderer {
         } else {
             out.append(MyPrsView.table(report).renderBox(width, links));
         }
-        report.warnings().forEach(w -> out.append("note: ").append(w).append('\n'));
+        MyPrsView.footer(report).forEach(l -> out.append(l).append('\n'));
         return out.toString();
     }
 

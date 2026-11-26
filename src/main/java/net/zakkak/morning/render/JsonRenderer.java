@@ -25,6 +25,7 @@ import net.zakkak.morning.prs.MyPrsReport;
 import net.zakkak.morning.prs.Outcome;
 import net.zakkak.morning.prs.PullRequestNode;
 import net.zakkak.morning.prs.PullRequestStatus;
+import net.zakkak.morning.prs.Relatedness;
 import net.zakkak.morning.reviews.Candidate;
 import net.zakkak.morning.reviews.Reason;
 import net.zakkak.morning.reviews.ReviewCandidatesReport;
@@ -50,6 +51,7 @@ public final class JsonRenderer {
         root.put("schema", SCHEMA);
         root.put("section", report.section());
         root.put("generatedAt", report.generatedAt().toString());
+        Map<CheckFailure, Integer> refs = MyPrsView.refs(report);
         List<Object> prs = new ArrayList<>();
         for (PullRequestStatus s : report.prs()) {
             PullRequestNode pr = s.pr();
@@ -70,6 +72,7 @@ public final class JsonRenderer {
                 m.put("url", f.check().url());
                 m.put("class", f.failureClass().name());
                 m.put("evidence", f.evidence());
+                m.put("verdict", verdict(f, refs.get(f)));
                 failures.add(m);
             }
             p.put("failures", failures);
@@ -82,7 +85,24 @@ public final class JsonRenderer {
         root.put("prs", prs);
         root.put("apiRequests", report.apiRequests());
         root.put("warnings", report.warnings());
+        root.put("llm", report.llm() == null ? null : llm(report.llm()));
         return write(root);
+    }
+
+    /** US2 (contracts/output-json.md): the state, and the verdict only when analysed. */
+    private static Map<String, Object> verdict(CheckFailure f, Integer ref) {
+        Map<String, Object> v = new LinkedHashMap<>();
+        Relatedness r = f.verdict();
+        v.put("state", r.state().name());
+        if (r.analysed()) {
+            v.put("source", r.source() == null ? null : r.source().name());
+            v.put("related", r.related().name());
+            v.put("confidence", r.confidence().name());
+            v.put("reason", r.reason());
+            v.put("signature", f.signature() == null ? null : f.signature().hash());
+            v.put("ref", ref);
+        }
+        return v;
     }
 
     /** Schema {@code morning.ci-status/1} (specs/002-ci-status/contracts/output-json.md). No excerpts, no logs. */

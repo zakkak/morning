@@ -53,9 +53,17 @@ public final class RootCauseService {
     private final Clock clock;
     private final int budget;
     private final LongPredicate jobs;
+    private final Optional<LlmError> prior;
 
     public RootCauseService(RootCauseAnalyst analyst, ReadOnlyGitHubGateway gateway, CacheStore cache, Clock clock, int budget,
             LongPredicate jobs) {
+        this(analyst, gateway, cache, clock, budget, jobs, Optional.empty());
+    }
+
+    /** @param prior an earlier LLM error of the run (001 US2): no call is made, and it is not reported again */
+    public RootCauseService(RootCauseAnalyst analyst, ReadOnlyGitHubGateway gateway, CacheStore cache, Clock clock, int budget,
+            LongPredicate jobs, Optional<LlmError> prior) {
+        this.prior = prior;
         this.analyst = analyst;
         this.gateway = gateway;
         this.cache = cache;
@@ -102,7 +110,7 @@ public final class RootCauseService {
         List<List<String>> warnings = new ArrayList<>();
         reports.forEach(r -> warnings.add(new ArrayList<>()));
         AtomicInteger toolBudget = new AtomicInteger(ToolScope.CALLS_PER_ANALYSIS * budget);
-        LlmError error = null;
+        LlmError error = prior.orElse(null);
         int used = 0;
         for (String hash : queue) {
             List<Row> rows = bySignature.get(hash);
@@ -166,10 +174,11 @@ public final class RootCauseService {
             if (skipped[s] > 0) {
                 warnings.get(s).add(skipped[s] + " failures not analysed (budget " + budget + ")");
             }
-            LlmUsage usage = new LlmUsage(calls[s], cached[s], skipped[s], in[s], out[s], calls[s] > 0 ? error : null);
+            LlmError own = prior.isPresent() ? null : error;
+            LlmUsage usage = new LlmUsage(calls[s], cached[s], skipped[s], in[s], out[s], calls[s] > 0 ? own : null);
             updated.add(mapped.withLlm(usage).withWarnings(warnings.get(s), 0));
         }
-        return new Outcome(updated, Optional.ofNullable(error));
+        return new Outcome(updated, prior.isPresent() ? Optional.empty() : Optional.ofNullable(error));
     }
 
     private String cacheKey(String signatureHash) {

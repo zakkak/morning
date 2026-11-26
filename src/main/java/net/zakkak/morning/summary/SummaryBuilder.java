@@ -92,7 +92,7 @@ public final class SummaryBuilder {
                 case "CI_FAILURE" -> {
                     List<String> checks = new ArrayList<>();
                     for (JsonNode f : pr.path("failures")) {
-                        if (!UNRELATED.contains(f.path("class").asText())) {
+                        if (!unrelated(f)) {
                             checks.add(f.path("check").asText());
                         }
                     }
@@ -104,6 +104,13 @@ public final class SummaryBuilder {
                 }
             }
         }
+    }
+
+    /** 001 research R19: a rule says unrelated, or the saved verdict is "not related" with high confidence. */
+    static boolean unrelated(JsonNode failure) {
+        JsonNode v = failure.path("verdict");
+        return UNRELATED.contains(failure.path("class").asText())
+                || "NOT_RELATED".equals(v.path("related").asText()) && "HIGH".equals(v.path("confidence").asText());
     }
 
     private static void ci(String section, JsonNode doc, Map<Category, List<Item>> out) {

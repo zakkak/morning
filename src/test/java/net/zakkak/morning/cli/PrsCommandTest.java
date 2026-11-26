@@ -33,7 +33,8 @@ import io.quarkus.test.junit.main.QuarkusMainTest;
 
 /**
  * End-to-end: the real CLI against WireMock fixtures (src/test/resources/fixtures/my-prs). Covers
- * spec 001 US1 scenarios 1–4, US3 scenarios 1–4, SC-001, SC-002 and SC-003.
+ * spec 001 US1 scenarios 1–4, US3 scenarios 1–4, SC-001, SC-002 and SC-003. US1 runs pass
+ * {@code --no-llm}: since US2, {@code prs} needs the LLM key otherwise (research R18).
  */
 @QuarkusMainTest
 class PrsCommandTest {
@@ -100,7 +101,7 @@ class PrsCommandTest {
 
     @Test
     void jsonReportIsSortedAndClassified(QuarkusMainLauncher launcher) throws IOException {
-        LaunchResult result = launcher.launch("--config", CONFIG, "prs", "--format", "json");
+        LaunchResult result = launcher.launch("--no-llm", "--config", CONFIG, "prs", "--format", "json");
 
         assertEquals(0, result.exitCode(), result.getErrorOutput());
         JsonNode report = JSON.readTree(result.getOutput());
@@ -164,7 +165,7 @@ class PrsCommandTest {
 
     @Test
     void tokenOnlyTravelsInTheAuthorizationHeader(QuarkusMainLauncher launcher) {
-        LaunchResult result = launcher.launch("--config", CONFIG, "prs", "--format", "md");
+        LaunchResult result = launcher.launch("--no-llm", "--config", CONFIG, "prs", "--format", "md");
 
         assertEquals(0, result.exitCode(), result.getErrorOutput());
         for (LoggedRequest r : wiremock.find(postRequestedFor(urlEqualTo("/graphql")))) {
@@ -177,7 +178,7 @@ class PrsCommandTest {
 
     @Test
     void markdownTableHasLinksAndFailureLabels(QuarkusMainLauncher launcher) {
-        LaunchResult result = launcher.launch("--config", CONFIG, "prs", "--format", "md");
+        LaunchResult result = launcher.launch("--no-llm", "--config", CONFIG, "prs", "--format", "md");
 
         String out = result.getOutput();
         assertTrue(out.startsWith("## Mine (9 open)"), out);
@@ -189,7 +190,7 @@ class PrsCommandTest {
 
     @Test
     void ttyTableFitsTheWidth(QuarkusMainLauncher launcher) {
-        LaunchResult result = launcher.launch("--config", CONFIG, "prs", "--format", "tty", "--width", "100");
+        LaunchResult result = launcher.launch("--no-llm", "--config", CONFIG, "prs", "--format", "tty", "--width", "100");
 
         assertEquals(0, result.exitCode(), result.getErrorOutput());
         for (String line : result.getOutput().split("\n")) {
@@ -199,7 +200,7 @@ class PrsCommandTest {
 
     @Test
     void globalOptionsWorkBeforeTheSubcommand(QuarkusMainLauncher launcher) {
-        LaunchResult result = launcher.launch("--config", CONFIG, "--format", "json", "prs");
+        LaunchResult result = launcher.launch("--no-llm", "--config", CONFIG, "--format", "json", "prs");
         assertEquals(0, result.exitCode(), result.getErrorOutput());
         assertTrue(result.getOutput().contains("\"schema\""), result.getOutput());
     }
@@ -207,7 +208,7 @@ class PrsCommandTest {
     @Test
     void noOpenPrs(QuarkusMainLauncher launcher) throws IOException {
         stub("MyPrs", "search-empty.json");
-        LaunchResult result = launcher.launch("--config", CONFIG, "prs", "--format", "md");
+        LaunchResult result = launcher.launch("--no-llm", "--config", CONFIG, "prs", "--format", "md");
 
         assertEquals(0, result.exitCode(), result.getErrorOutput());
         assertTrue(result.getOutput().contains("No open PRs"), result.getOutput());
@@ -216,7 +217,7 @@ class PrsCommandTest {
 
     @Test
     void missingConfigPointsToExamples(QuarkusMainLauncher launcher) {
-        LaunchResult result = launcher.launch("--config", "/nonexistent/config.yaml", "prs");
+        LaunchResult result = launcher.launch("--no-llm", "--config", "/nonexistent/config.yaml", "prs");
 
         assertEquals(2, result.exitCode());
         assertTrue(result.getErrorOutput().contains(
@@ -226,7 +227,7 @@ class PrsCommandTest {
 
     @Test
     void invalidConfigNamesSectionAndFieldBeforeAnyRequest(QuarkusMainLauncher launcher) {
-        LaunchResult result = launcher.launch("--config", "src/test/resources/config/missing-repo.yaml", "prs");
+        LaunchResult result = launcher.launch("--no-llm", "--config", "src/test/resources/config/missing-repo.yaml", "prs");
 
         assertEquals(2, result.exitCode());
         assertTrue(result.getErrorOutput().contains("morning: invalid configuration src/test/resources/config/missing-repo.yaml: "
@@ -236,7 +237,7 @@ class PrsCommandTest {
 
     @Test
     void orgFiltersBecomeSearchQualifiers(QuarkusMainLauncher launcher) {
-        LaunchResult result = launcher.launch("--config", "src/test/resources/config/e2e-orgs.yaml", "prs",
+        LaunchResult result = launcher.launch("--no-llm", "--config", "src/test/resources/config/e2e-orgs.yaml", "prs",
                 "--section", "Mine", "--format", "json");
 
         assertEquals(0, result.exitCode(), result.getErrorOutput());
@@ -249,7 +250,7 @@ class PrsCommandTest {
 
     @Test
     void unknownSectionIsAUsageError(QuarkusMainLauncher launcher) {
-        LaunchResult result = launcher.launch("--config", CONFIG, "prs", "--section", "Nope");
+        LaunchResult result = launcher.launch("--no-llm", "--config", CONFIG, "prs", "--section", "Nope");
 
         assertEquals(2, result.exitCode());
         assertTrue(result.getErrorOutput().contains("no section named \"Nope\"; configured: \"Mine\", \"Summary\""),
@@ -276,7 +277,7 @@ class PrsCommandTest {
         wiremock.register(post(urlEqualTo("/graphql")).atPriority(1)
                 .willReturn(aResponse().withStatus(401).withHeader("Content-Type", "application/json")
                         .withBody("{\"message\":\"Bad credentials\"}")));
-        LaunchResult result = launcher.launch("--config", CONFIG, "prs", "--format", "md");
+        LaunchResult result = launcher.launch("--no-llm", "--config", CONFIG, "prs", "--format", "md");
 
         assertEquals(1, result.exitCode());
         assertTrue(result.getErrorOutput().contains("morning: section \"Mine\": GitHub request MyPrs failed"),
@@ -290,7 +291,7 @@ class PrsCommandTest {
         String userHome = System.getProperty("user.home");
         System.setProperty("user.home", home.toString());
         try {
-            LaunchResult result = launcher.launch("--config", CONFIG, "prs", "--format", "md");
+            LaunchResult result = launcher.launch("--no-llm", "--config", CONFIG, "prs", "--format", "md");
             assertEquals(0, result.exitCode(), result.getErrorOutput());
         } finally {
             System.setProperty("user.home", userHome);
