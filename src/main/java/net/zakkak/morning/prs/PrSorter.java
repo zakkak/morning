@@ -18,6 +18,12 @@ public final class PrSorter {
         return new PullRequestStatus(pr, group(pr, failures), failures, actions(pr, failures));
     }
 
+    /** Groups, actions and order again, after verdicts changed the failures (research R19). */
+    public static MyPrsReport resort(MyPrsReport report) {
+        List<PullRequestStatus> again = report.prs().stream().map(s -> analyse(s.pr(), s.failures())).toList();
+        return report.withPrs(sort(again));
+    }
+
     public static List<PullRequestStatus> sort(List<PullRequestStatus> statuses) {
         List<PullRequestStatus> sorted = new ArrayList<>(statuses);
         sorted.sort(ORDER);
@@ -28,7 +34,7 @@ public final class PrSorter {
         if (pr.reviewDecision() == ReviewDecision.CHANGES_REQUESTED) {
             return PrGroup.CHANGES_REQUESTED;
         }
-        if (failures.stream().anyMatch(f -> !f.failureClass().unrelated())) {
+        if (failures.stream().anyMatch(f -> !f.unrelated())) {
             return PrGroup.CI_FAILURE;
         }
         return PrGroup.OTHER;
@@ -36,7 +42,7 @@ public final class PrSorter {
 
     static List<Action> actions(PullRequestNode pr, List<CheckFailure> failures) {
         List<Action> actions = new ArrayList<>();
-        boolean mine = failures.stream().anyMatch(f -> f.failureClass() == FailureClass.NOT_ANALYSED);
+        boolean mine = failures.stream().anyMatch(f -> f.failureClass() == FailureClass.NOT_ANALYSED && !f.unrelated());
         boolean flaky = failures.stream().anyMatch(f -> f.failureClass() == FailureClass.LIKELY_FLAKY);
         boolean pending = pr.checks().stream().anyMatch(c -> c.outcome() == Outcome.PENDING);
         if (pr.isDraft()) {

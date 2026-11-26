@@ -1,0 +1,23 @@
+# What the relatedness verdicts need beyond the search (specs/001-my-prs, research R14, R15): the
+# changed files of the PRs with unclassified failures, and the texts of their non-Actions check
+# runs. One request, only when something will be analysed. Both lists are always sent: GitHub
+# rejects omitted non-null variables.
+query PrRelatedness($prIds: [ID!]!, $checkIds: [ID!]!) {
+  prs: nodes(ids: $prIds) {
+    ... on PullRequest {
+      id
+      changedFiles
+      files(first: 100) {
+        nodes { path additions deletions }
+      }
+    }
+  }
+  checks: nodes(ids: $checkIds) {
+    ... on CheckRun {
+      id
+      title
+      summary
+      text
+    }
+  }
+}

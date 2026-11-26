@@ -52,9 +52,11 @@ final class PrJson {
         return switch (text(c, "__typename") == null ? "" : text(c, "__typename")) {
             case "CheckRun" -> new CheckContext(text(c, "name"), CheckContext.Kind.CHECK_RUN,
                     Outcome.ofCheckRun(text(c, "status"), text(c, "conclusion")), text(c, "detailsUrl"),
-                    text(c.path("checkSuite").path("app"), "slug"), instant(c, "completedAt"));
+                    text(c.path("checkSuite").path("app"), "slug"), instant(c, "completedAt"),
+                    c.path("databaseId").canConvertToLong() ? c.path("databaseId").asLong() : null, text(c, "id"), null);
             case "StatusContext" -> new CheckContext(text(c, "context"), CheckContext.Kind.STATUS_CONTEXT,
-                    Outcome.ofStatus(text(c, "state")), text(c, "targetUrl"), null, instant(c, "createdAt"));
+                    Outcome.ofStatus(text(c, "state")), text(c, "targetUrl"), null, instant(c, "createdAt"), null, null,
+                    text(c, "description"));
             default -> null;
         };
     }

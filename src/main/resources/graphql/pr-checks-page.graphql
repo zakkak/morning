@@ -21,6 +21,8 @@ query PrChecksPage($id: ID!, $after: String!) {
 fragment CheckFields on StatusCheckRollupContext {
   __typename
   ... on CheckRun {
+    id
+    databaseId
     name
     status
     conclusion
@@ -30,6 +32,7 @@ fragment CheckFields on StatusCheckRollupContext {
   }
   ... on StatusContext {
     context
+    description
     state
     createdAt
     targetUrl

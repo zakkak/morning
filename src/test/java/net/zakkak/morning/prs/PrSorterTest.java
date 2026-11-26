@@ -71,4 +71,46 @@ class PrSorterTest {
                 PrSorter.actions(pr(6, "2026-11-10T00:00:00Z", ReviewDecision.APPROVED, Mergeable.MERGEABLE, false),
                         List.of(failure(FailureClass.LIKELY_FLAKY))));
     }
+
+    private static CheckFailure verdict(Relatedness.Related related, Relatedness.Confidence confidence) {
+        return failure(FailureClass.NOT_ANALYSED).with(null,
+                Relatedness.analysed(Relatedness.Source.FRESH, related, confidence, "because"));
+    }
+
+    /** US2 scenario 3, research R19. */
+    @Test
+    void highConfidenceNotRelatedCountsAsUnrelated() {
+        PullRequestNode pr = pr(7, "2026-11-01T00:00:00Z", null, Mergeable.MERGEABLE, false);
+        PullRequestStatus high = PrSorter.analyse(pr, List.of(verdict(Relatedness.Related.NOT_RELATED, Relatedness.Confidence.HIGH),
+                failure(FailureClass.UNRELATED_FAILS_ON_BASE)));
+        assertEquals(PrGroup.OTHER, high.group());
+        assertEquals(false, high.actions().contains(Action.FIX_CI));
+
+        for (CheckFailure f : List.of(verdict(Relatedness.Related.NOT_RELATED, Relatedness.Confidence.MEDIUM),
+                verdict(Relatedness.Related.NOT_RELATED, Relatedness.Confidence.LOW),
+                verdict(Relatedness.Related.UNSURE, Relatedness.Confidence.HIGH),
+                verdict(Relatedness.Related.RELATED, Relatedness.Confidence.HIGH),
+                failure(FailureClass.NOT_ANALYSED).with(null, Relatedness.of(Relatedness.State.NOT_ANALYSED_BUDGET)))) {
+            PullRequestStatus s = PrSorter.analyse(pr, List.of(f));
+            assertEquals(PrGroup.CI_FAILURE, s.group(), f.verdict().label());
+            assertEquals(true, s.actions().contains(Action.FIX_CI), f.verdict().label());
+        }
+        PullRequestStatus flaky = PrSorter.analyse(pr, List.of(failure(FailureClass.LIKELY_FLAKY)));
+        assertEquals(PrGroup.CI_FAILURE, flaky.group());
+        assertEquals(true, flaky.actions().contains(Action.RERUN_FLAKY));
+    }
+
+    @Test
+    void resortMovesAPrOutOfTheCiGroup() {
+        PullRequestStatus a = PrSorter.analyse(pr(1, "2026-11-01T00:00:00Z", null, Mergeable.MERGEABLE, false),
+                List.of(failure(FailureClass.NOT_ANALYSED)));
+        PullRequestStatus b = PrSorter.analyse(pr(2, "2026-11-02T00:00:00Z", null, Mergeable.MERGEABLE, false),
+                List.of(failure(FailureClass.NOT_ANALYSED)));
+        MyPrsReport report = new MyPrsReport("s", java.time.Instant.EPOCH, PrSorter.sort(List.of(a, b)), 0, List.of());
+        PullRequestStatus judged = new PullRequestStatus(a.pr(), a.group(),
+                List.of(verdict(Relatedness.Related.NOT_RELATED, Relatedness.Confidence.HIGH)), a.actions());
+        MyPrsReport again = PrSorter.resort(report.withPrs(List.of(judged, b)));
+        assertEquals(List.of(2, 1), again.prs().stream().map(s -> s.pr().number()).toList());
+        assertEquals(PrGroup.OTHER, again.prs().get(1).group());
+    }
 }

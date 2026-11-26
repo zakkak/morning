@@ -21,7 +21,8 @@ public enum Query {
     TOOL_SEARCH_ISSUES("tool-search-issues", "ToolSearchIssues"),
     TOOL_FILE("tool-file", "ToolFile"),
     REVIEW_SCAN("review-scan", "ReviewScan"),
-    REVIEW_DETAILS("review-details", "ReviewDetails");
+    REVIEW_DETAILS("review-details", "ReviewDetails"),
+    PR_RELATEDNESS("pr-relatedness", "PrRelatedness");
 
     private static final Pattern COMMENT = Pattern.compile("#[^\\n]*");
     private static final Pattern FORBIDDEN = Pattern.compile("\\b(mutation|subscription)\\b");

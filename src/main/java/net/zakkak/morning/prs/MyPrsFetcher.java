@@ -98,6 +98,41 @@ public class MyPrsFetcher {
                 github.requests() - before, warnings);
     }
 
+    /**
+     * Changed files of {@code prIds} and texts of the check runs {@code checkIds}, in one request
+     * (research R15); no request when both are empty.
+     */
+    public RelatednessContext relatednessContext(List<String> prIds, List<String> checkIds, GraphQLQueries github) {
+        if (prIds.isEmpty() && checkIds.isEmpty()) {
+            return RelatednessContext.EMPTY;
+        }
+        JsonNode data = github.execute(Query.PR_RELATEDNESS, Map.of("prIds", prIds, "checkIds", checkIds));
+        Map<String, List<net.zakkak.morning.llm.ChangedFile>> files = new HashMap<>();
+        Map<String, Integer> counts = new HashMap<>();
+        for (JsonNode pr : data.path("prs")) {
+            if (!pr.hasNonNull("id")) {
+                continue;
+            }
+            List<net.zakkak.morning.llm.ChangedFile> list = new ArrayList<>();
+            for (JsonNode f : pr.path("files").path("nodes")) {
+                list.add(new net.zakkak.morning.llm.ChangedFile(PrJson.text(f, "path"), f.path("additions").asInt(),
+                        f.path("deletions").asInt()));
+            }
+            files.put(PrJson.text(pr, "id"), list);
+            counts.put(PrJson.text(pr, "id"), pr.path("changedFiles").asInt(list.size()));
+        }
+        Map<String, String> texts = new HashMap<>();
+        for (JsonNode c : data.path("checks")) {
+            if (!c.hasNonNull("id")) {
+                continue;
+            }
+            String text = java.util.stream.Stream.of("title", "summary", "text").map(k -> PrJson.text(c, k))
+                    .filter(t -> t != null && !t.isBlank()).collect(java.util.stream.Collectors.joining("\n\n"));
+            texts.put(PrJson.text(c, "id"), text);
+        }
+        return new RelatednessContext(files, counts, texts);
+    }
+
     /** My other open PRs in the same repository and on the same base branch (rule A). */
     static List<PeerPr> myPeers(PullRequestNode pr, List<PullRequestNode> all) {
         return all.stream()

@@ -327,3 +327,10 @@ and `SignatureNormaliser` unchanged:
   `NOT_RELATED` with `HIGH` confidence. `PrSorter` (group and `fix CI` action) and
   `SummaryBuilder` (`my-ci-failures`, reading the saved JSON's `verdict`) both use it. After
   verdicts, PRs are sorted again.
+
+## R20. `CheckRun.databaseId` is 64-bit in practice (found while implementing, 2026-11-26)
+
+The vendored schema types `CheckRun.databaseId` as `Int` (32-bit), but job IDs are now about
+1.4 × 10¹¹. A live query (Karm/mandrel-integration-tests#456) returned `139894577206`, equal to
+the job ID in `detailsUrl`. `PrJson` reads it with `asLong()`; the schema test still passes
+because it checks the document, not the value range.
