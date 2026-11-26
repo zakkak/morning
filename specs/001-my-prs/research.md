@@ -347,3 +347,30 @@ because it checks the document, not the value range.
 - **Expired logs are looked up again on every run** (repository, job, log: 3 requests), because
   only successful excerpts are cached. Left as is: expired logs are rare in open PRs (1 of 14 live),
   and caching a negative result would hide a re-run.
+
+## R22. Live LLM run (T071, 2026-11-26)
+
+Maintainer's key, `examples/zakkak.yaml`, `morning prs`, twice:
+
+| Run | Calls | Cached | Input / output tokens |
+|---|---|---|---|
+| 1 | 6 | 0 | 26,007 / 915 (about 4.3k input per call, inside R16's 4–9k) |
+| 2 | 0 | 6 | 0 / 0 |
+
+- **Count.** That day had fewer failures than R12's: 8 unclassified checks (Karm/mandrel-integration-tests#456
+  4 → 3 signatures, quarkusio/quarkus#58795 2, oracle/graal#14723 1, graalvm-community-jdk21u#313 1
+  with an expired log). 6 signatures, so 6 calls. oracle/graal#14876 and #14893 stayed with the rule
+  "fails on other PRs" and made no call.
+- **Verdicts.** 1 not related (high; an apt mirror failure, so #58795's PQC Tests leaves
+  "fix CI"), 1 not related (medium; a gate `ABORT` on #14723, still counted as possibly mine) and
+  4 unsure (low). The unsure ones are honest: an aggregate "CI Merge Gate" excerpt with no detail, and
+  #456's unwhitelisted OpenTelemetry warnings, which the PR's Quarkus 4 patches could cause.
+- **The diff tool was not used.** The token count fits single-turn calls, and two reasons say the
+  diff was not read, although #456's excerpt points at files the PR changes, the case the prompt
+  allows. The cache doesn't record tool calls, so this is an inference. Left as is: the verdicts
+  are cautious rather than wrong. If later runs stay mostly "unsure", try the prompt
+  (call `getPrDiff` when the excerpt names a changed file) or `deep` (R16).
+- **Wording.** One reason talks about the model itself ("so I did not read a diff"). Harmless; not
+  worth a prompt change on its own.
+- The Merge column showed `?` on the first run and real values on the second: GitHub computes
+  `mergeable` lazily (US1 behaviour, unrelated to US2).
