@@ -40,6 +40,14 @@ public final class Entries {
             long outputTokens, Instant savedAt) {
     }
 
+    /**
+     * An LLM relatedness verdict for one failure signature of one PR, keyed by prompt version, model,
+     * PR, head commit and signature (001 research R16).
+     */
+    public record RelatednessEntry(String inputHash, String related, String confidence, String reason, String model,
+            long inputTokens, long outputTokens, Instant savedAt) {
+    }
+
     /** One ranked item of a cached summary. */
     public record RankedEntry(String id, String why) {
     }

@@ -78,7 +78,7 @@ public class MorningCommand implements Callable<Integer> {
     }
 
     @Option(names = "--max-llm-calls", paramLabel = "<n>", scope = ScopeType.INHERIT,
-            description = "LLM call budget for the whole run. Default: llm.max-calls in the config, else 15.")
+            description = "LLM call budget for the whole run. Default: llm.max-calls in the config, else 30.")
     void setMaxLlmCalls(int maxLlmCalls) {
         if (maxLlmCalls < 0) {
             throw new picocli.CommandLine.ParameterException(new picocli.CommandLine(this),

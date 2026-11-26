@@ -22,6 +22,7 @@ import org.junit.jupiter.api.io.TempDir;
 
 import net.zakkak.morning.cache.CacheStore.Kind;
 import net.zakkak.morning.cache.Entries.ExcerptEntry;
+import net.zakkak.morning.cache.Entries.RelatednessEntry;
 import net.zakkak.morning.cache.Entries.InputsEntry;
 
 class CacheStoreTest {
@@ -39,6 +40,10 @@ class CacheStoreTest {
         assertEquals(Optional.of(e), cache.get(Kind.EXCERPTS, "42", ExcerptEntry.class));
         assertTrue(Files.isRegularFile(dir.resolve("excerpts/42.json")));
         assertEquals(Optional.empty(), cache.get(Kind.INPUTS, "42", InputsEntry.class));
+        RelatednessEntry r = new RelatednessEntry("k", "NOT_RELATED", "HIGH", "reason", "m", 10, 2, NOW);
+        cache.put(Kind.PR_RELATEDNESS, "k", r);
+        assertEquals(Optional.of(r), cache.get(Kind.PR_RELATEDNESS, "k", RelatednessEntry.class));
+        assertTrue(Files.isRegularFile(dir.resolve("llm/pr-relatedness/k.json")));
     }
 
     @Test

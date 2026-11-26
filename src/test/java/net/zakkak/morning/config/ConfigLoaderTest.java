@@ -49,7 +49,7 @@ class ConfigLoaderTest {
         assertEquals(List.of("Q Mandrel IT"), ci.tracking().issues().get(1).jobs());
         assertInstanceOf(ReviewCandidatesSection.class, config.sections().get(2));
         assertEquals("summary", config.sections().get(3).name());
-        assertEquals(15, config.llm().maxCalls());
+        assertEquals(30, config.llm().maxCalls());
         assertTrue(config.llm().enabled());
     }
 

@@ -93,6 +93,43 @@ class ActionsFetcherTest {
     }
 
     @Test
+    void jobById() {
+        String job = """
+                {"id": 777, "run_id": 4242, "name": "Q IT / ubuntu", "status": "completed", "conclusion": "failure",
+                 "html_url": "https://github.com/graalvm/mandrel/actions/runs/4242/job/777",
+                 "url": "%s/repos/graalvm/mandrel/actions/jobs/777"}""".formatted(server.baseUrl());
+        wiremock.register(get(urlPathEqualTo(CiFixtures.REPO + "/actions/jobs/777"))
+                .willReturn(aResponse().withHeader("Content-Type", "application/json").withBody(job)));
+        wiremock.register(get(urlPathEqualTo(CiFixtures.REPO + "/actions/jobs/777/logs"))
+                .willReturn(aResponse().withBody("Error: boom")));
+        wiremock.register(get(urlPathEqualTo(CiFixtures.REPO + "/actions/jobs/778"))
+                .willReturn(aResponse().withStatus(404).withBody("{\"message\": \"Not Found\"}")));
+        Job j = fetcher.job("graalvm/mandrel", 777).orElseThrow();
+        assertEquals(new Job(777, 4242, "Q IT / ubuntu", "failure", "https://github.com/graalvm/mandrel/actions/runs/4242/job/777"), j);
+        assertTrue(fetcher.knows(777));
+        assertEquals("Error: boom", fetcher.log(777).text().orElseThrow());
+        fetcher.job("graalvm/mandrel", 777);
+        server.verify(1, getRequestedFor(urlPathEqualTo(CiFixtures.REPO + "/actions/jobs/777")));
+        assertTrue(fetcher.job("graalvm/mandrel", 778).isEmpty());
+    }
+
+    @Test
+    void prFilePatch() {
+        String pr = """
+                {"number": 7, "url": "%1$s/repos/graalvm/mandrel/pulls/7", "html_url": "https://github.com/graalvm/mandrel/pull/7",
+                 "state": "open", "title": "t"}""".formatted(server.baseUrl());
+        wiremock.register(get(urlPathEqualTo(CiFixtures.REPO + "/pulls/7"))
+                .willReturn(aResponse().withHeader("Content-Type", "application/json").withBody(pr)));
+        wiremock.register(get(urlPathEqualTo(CiFixtures.REPO + "/pulls/7/files"))
+                .willReturn(aResponse().withHeader("Content-Type", "application/json").withBody("""
+                        [{"filename": "a/B.java", "patch": "@@ -1 +1 @@\\n-x\\n+y"},
+                         {"filename": "logo.png"}]""")));
+        assertEquals("@@ -1 +1 @@\n-x\n+y", fetcher.prFilePatch("graalvm/mandrel", 7, "a/B.java").orElseThrow());
+        assertTrue(fetcher.prFilePatch("graalvm/mandrel", 7, "logo.png").isEmpty());
+        assertTrue(fetcher.prFilePatch("graalvm/mandrel", 7, "missing").isEmpty());
+    }
+
+    @Test
     void branchPagesAreLazy() {
         Iterator<List<WorkflowRun>> pages = fetcher.completedRunPages("graalvm/mandrel", "default", false);
         assertTrue(pages.hasNext());

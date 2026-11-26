@@ -43,4 +43,4 @@ morning:
       order: [changes-requested, my-ci-failures, new-ci-failures, needs-owner, reviews]
 
   llm:
-    max-calls: 15
+    max-calls: 30

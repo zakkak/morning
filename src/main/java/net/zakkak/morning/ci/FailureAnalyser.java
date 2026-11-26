@@ -11,22 +11,13 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
-import java.util.concurrent.ConcurrentHashMap;
-import java.util.concurrent.ExecutionException;
-import java.util.concurrent.ExecutorService;
-import java.util.concurrent.Executors;
-import java.util.concurrent.Future;
-import java.util.concurrent.Semaphore;
 import java.util.regex.Pattern;
 
 import net.zakkak.morning.cache.CacheStore;
 import net.zakkak.morning.cache.CacheStore.Kind;
-import net.zakkak.morning.cache.Entries.ExcerptEntry;
 import net.zakkak.morning.cache.Entries.Sighting;
 import net.zakkak.morning.cache.Entries.SignatureEntry;
-import net.zakkak.morning.github.GitHubException;
 import net.zakkak.morning.github.actions.Job;
-import net.zakkak.morning.github.actions.JobLog;
 import net.zakkak.morning.github.actions.WorkflowRun;
 
 /**
@@ -36,7 +27,6 @@ import net.zakkak.morning.github.actions.WorkflowRun;
 public final class FailureAnalyser {
 
     static final Set<String> FAILED = Set.of("failure", "timed_out");
-    static final int CONCURRENT_DOWNLOADS = 4;
     private static final Pattern MATRIX_SUFFIX = Pattern.compile("\\s*\\([^()]*\\)\\s*$");
 
     private final CiActions actions;
@@ -121,63 +111,9 @@ public final class FailureAnalyser {
         return new RunGroup(section, key, latest.workflowName(), latest, previous, collapse(rows), cancelled, jobs);
     }
 
-    /** Excerpts from the cache, else downloaded (at most 4 at a time), excerpted and cached. */
+    /** Excerpts and signatures, cached by job ID ({@link JobExcerpts}). */
     Map<Long, Optional<FailureSignature>> signatures(Collection<Job> jobs) {
-        Map<Long, Optional<FailureSignature>> out = new ConcurrentHashMap<>();
-        List<Job> missing = new ArrayList<>();
-        for (Job j : jobs) {
-            Optional<ExcerptEntry> cached = cache.get(Kind.EXCERPTS, String.valueOf(j.id()), ExcerptEntry.class);
-            if (cached.isPresent()) {
-                out.put(j.id(), Optional.of(toSignature(cached.get())));
-            } else {
-                missing.add(j);
-            }
-        }
-        if (missing.isEmpty()) {
-            return out;
-        }
-        Semaphore permits = new Semaphore(CONCURRENT_DOWNLOADS);
-        try (ExecutorService pool = Executors.newVirtualThreadPerTaskExecutor()) {
-            List<Future<?>> futures = new ArrayList<>();
-            for (Job j : missing) {
-                futures.add(pool.submit(() -> {
-                    permits.acquireUninterruptibly();
-                    try {
-                        out.put(j.id(), download(j));
-                    } finally {
-                        permits.release();
-                    }
-                }));
-            }
-            for (Future<?> f : futures) {
-                f.get();
-            }
-        } catch (InterruptedException e) {
-            Thread.currentThread().interrupt();
-            throw new GitHubException("interrupted while downloading logs", e);
-        } catch (ExecutionException e) {
-            if (e.getCause() instanceof RuntimeException r) {
-                throw r;
-            }
-            throw new GitHubException("cannot download logs: " + e.getCause(), e.getCause());
-        }
-        return out;
-    }
-
-    private Optional<FailureSignature> download(Job j) {
-        JobLog log = actions.log(j.id());
-        if (log.status() != JobLog.LogStatus.OK || log.text().isEmpty()) {
-            return Optional.empty();
-        }
-        LogExcerpter.Excerpt e = LogExcerpter.excerpt(log.text().get());
-        SignatureNormaliser.Signature s = SignatureNormaliser.of(e.matchedLines());
-        ExcerptEntry entry = new ExcerptEntry(j.id(), j.name(), j.runId(), e.text(), s.lines(), s.hash(), clock.instant());
-        cache.put(Kind.EXCERPTS, String.valueOf(j.id()), entry);
-        return Optional.of(toSignature(entry));
-    }
-
-    private static FailureSignature toSignature(ExcerptEntry e) {
-        return new FailureSignature(e.signatureHash(), e.excerpt(), e.signatureLines() == null ? List.of() : e.signatureLines());
+        return new JobExcerpts(actions::log, cache, clock).signatures(jobs);
     }
 
     private void recordSighting(FailureSignature s, String section, long runId, String jobName) {

@@ -32,7 +32,8 @@ public final class CacheStore {
         SIGNATURES("signatures"),
         CI_ROOT_CAUSE("llm/ci-root-cause"),
         REVIEW_HINT("llm/review-hint"),
-        SUMMARY("llm/summary");
+        SUMMARY("llm/summary"),
+        PR_RELATEDNESS("llm/pr-relatedness");
 
         final String dir;
 

@@ -116,6 +116,19 @@ public final class ReadOnlyGitHubGateway {
         return SecretPatterns.redact(cap(o.path("text").asText(""), FILE_BYTES));
     }
 
+    /**
+     * One file's diff in a pull request, capped and redacted (001 contracts/llm.md). The caller
+     * ({@code llm.PrTools}) has already checked that {@code path} is one of the PR's files.
+     */
+    public String prFileDiff(String repo, int number, String path) {
+        split(repo);
+        if (path == null || path.isBlank() || path.contains("..") || path.startsWith("/")) {
+            throw new IllegalArgumentException("invalid path");
+        }
+        return actions.prFilePatch(repo, number, path).map(p -> SecretPatterns.redact(cap(p, FILE_BYTES)))
+                .orElse("no diff available for " + path);
+    }
+
     private static String[] split(String repo) {
         if (repo == null || !REPO.matcher(repo).matches()) {
             throw new IllegalArgumentException("invalid repository");

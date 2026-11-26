@@ -18,6 +18,7 @@ import java.util.concurrent.ConcurrentHashMap;
 
 import org.kohsuke.github.GHException;
 import org.kohsuke.github.GHFileNotFoundException;
+import org.kohsuke.github.GHPullRequestFileDetail;
 import org.kohsuke.github.GHRepository;
 import org.kohsuke.github.GHWorkflowJob;
 import org.kohsuke.github.GHWorkflowRun;
@@ -111,6 +112,51 @@ public final class ActionsFetcher {
                         String.valueOf(job.getHtmlUrl())));
             }
             return out;
+        });
+    }
+
+    /**
+     * One job of {@code repo} by ID, for a check run of my PR (001 research R13): its check run's
+     * {@code databaseId} is the job ID. The job is registered, so {@link #knows} and {@link #log}
+     * accept it. Empty when the job is gone (404).
+     */
+    public java.util.Optional<Job> job(String repo, long jobId) {
+        GHWorkflowJob known = jobs.get(jobId);
+        if (known != null) {
+            return java.util.Optional.of(toRecord(known));
+        }
+        try {
+            GHWorkflowJob job = repo(repo).getWorkflowJob(jobId);
+            jobs.put(jobId, job);
+            return java.util.Optional.of(toRecord(job));
+        } catch (GHFileNotFoundException e) {
+            return java.util.Optional.empty();
+        } catch (HttpException e) {
+            if (e.getResponseCode() == 404) {
+                return java.util.Optional.empty();
+            }
+            throw new GitHubException("cannot read job " + jobId + " of " + repo + ": HTTP " + e.getResponseCode(), e);
+        } catch (IOException e) {
+            throw new GitHubException("cannot read job " + jobId + " of " + repo + ": " + e.getMessage(), e);
+        }
+    }
+
+    private static Job toRecord(GHWorkflowJob job) {
+        return new Job(job.getId(), job.getRunId(), job.getName(), lower(job.getConclusion()), String.valueOf(job.getHtmlUrl()));
+    }
+
+    /**
+     * The unified diff of one file of a pull request (ADR-0004: GraphQL has no patches), or empty
+     * when the PR has no such file or GitHub shows no patch for it (binary, too large).
+     */
+    public java.util.Optional<String> prFilePatch(String repo, int number, String path) {
+        return call("read the files of " + repo + "#" + number, () -> {
+            for (GHPullRequestFileDetail f : repo(repo).getPullRequest(number).listFiles().withPageSize(PAGE)) {
+                if (path.equals(f.getFilename())) {
+                    return java.util.Optional.ofNullable(f.getPatch());
+                }
+            }
+            return java.util.Optional.<String> empty();
         });
     }
 

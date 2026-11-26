@@ -42,6 +42,8 @@ class ReadOnlyBoundaryTest {
             "GitHubConnectorRequest.url",
             "GitHub.getRepository",
             "GHRepository.queryWorkflowRuns", "GHRepository.getWorkflowRun", "GHRepository.getWorkflow",
+            // 001 US2 (research R13, R15): one job by ID, and one PR's file diffs
+            "GHRepository.getWorkflowJob", "GHRepository.getPullRequest", "GHPullRequest.listFiles",
             "GHWorkflowRunQueryBuilder.branch", "GHWorkflowRunQueryBuilder.event",
             "GHWorkflowRunQueryBuilder.status", "GHWorkflowRunQueryBuilder.created",
             "GHWorkflowRunQueryBuilder.list",
