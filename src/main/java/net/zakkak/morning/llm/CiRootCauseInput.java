@@ -1,6 +1,7 @@
 package net.zakkak.morning.llm;
 
 import java.util.List;
+import io.quarkus.runtime.annotations.RegisterForReflection;
 
 /**
  * What the root-cause call sees (contracts/llm.md): compact, redacted, no credentials.
@@ -8,6 +9,7 @@ import java.util.List;
  * @param jobIds  the IDs {@code moreLog} accepts
  * @param excerpt the log excerpt, at most about 8k tokens, redacted
  */
+@RegisterForReflection(registerFullHierarchy = true)
 public record CiRootCauseInput(String repo, String workflow, String branch, List<String> jobNames, List<Long> jobIds,
         String excerpt, List<CandidateIssue> candidates) {
     public CiRootCauseInput {

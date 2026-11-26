@@ -1,6 +1,7 @@
 package net.zakkak.morning.cache;
 
 import java.time.Instant;
+import io.quarkus.runtime.annotations.RegisterForReflection;
 
 import com.fasterxml.jackson.databind.JsonNode;
 
@@ -12,6 +13,7 @@ import com.fasterxml.jackson.databind.JsonNode;
  * @param document null if the section never succeeded
  * @param lastError null if the latest run succeeded
  */
+@RegisterForReflection(registerFullHierarchy = true)
 public record SavedResult(String section, String type, Instant savedAt, JsonNode document, LastError lastError) {
 
     public SavedResult {

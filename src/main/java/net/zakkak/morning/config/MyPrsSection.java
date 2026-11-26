@@ -1,6 +1,7 @@
 package net.zakkak.morning.config;
 
 import java.util.List;
+import io.quarkus.runtime.annotations.RegisterForReflection;
 
 import jakarta.validation.constraints.Pattern;
 
@@ -9,6 +10,7 @@ import jakarta.validation.constraints.Pattern;
  * Overlap between the two lists is checked by {@link ConfigLoader}, so the error can name the
  * field.
  */
+@RegisterForReflection(registerFullHierarchy = true)
 public record MyPrsSection(
         String name,
         List<@Pattern(regexp = Patterns.OWNER, message = "must be a GitHub login") String> includeOrgs,

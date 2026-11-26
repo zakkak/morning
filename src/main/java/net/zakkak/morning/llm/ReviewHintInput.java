@@ -1,6 +1,7 @@
 package net.zakkak.morning.llm;
 
 import java.util.List;
+import io.quarkus.runtime.annotations.RegisterForReflection;
 
 /**
  * The input of one review-hint call (data-model.md, research R10). Every string is redacted; the
@@ -12,6 +13,7 @@ import java.util.List;
  * @param failingChecks at most 20 names of the head commit's failing checks
  * @param comments at most the last 8 comments, oldest first
  */
+@RegisterForReflection(registerFullHierarchy = true)
 public record ReviewHintInput(String repo, int number, String title, String reviewer, List<String> facts,
         String bodyExcerpt, List<String> matchingPaths, List<String> failingChecks, List<HintComment> comments,
         Interests interests) {

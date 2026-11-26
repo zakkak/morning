@@ -1,12 +1,14 @@
 package net.zakkak.morning.config;
 
 import java.util.List;
+import io.quarkus.runtime.annotations.RegisterForReflection;
 
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Pattern;
 
 /** One repository's Actions CI (ADR-0005, specs/002-ci-status). */
+@RegisterForReflection(registerFullHierarchy = true)
 public record CiStatusSection(
         String name,
         @NotNull @Pattern(regexp = Patterns.REPO, message = "must be owner/name") String repo,

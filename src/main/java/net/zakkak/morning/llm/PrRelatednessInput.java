@@ -1,6 +1,7 @@
 package net.zakkak.morning.llm;
 
 import java.util.List;
+import io.quarkus.runtime.annotations.RegisterForReflection;
 
 /**
  * What the relatedness call sees (001 contracts/llm.md): compact, redacted, no credentials, no PR
@@ -11,6 +12,7 @@ import java.util.List;
  * @param checks           the names of the checks that share this failure signature
  * @param excerpt          the log excerpt or the check's text, at most 32 KB, redacted
  */
+@RegisterForReflection(registerFullHierarchy = true)
 public record PrRelatednessInput(String repo, int number, String title, String baseRef, List<ChangedFile> changedFiles,
         int changedFileCount, List<String> checks, String excerpt) {
     public PrRelatednessInput {

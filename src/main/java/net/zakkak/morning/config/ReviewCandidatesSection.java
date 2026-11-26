@@ -1,6 +1,7 @@
 package net.zakkak.morning.config;
 
 import java.util.Collections;
+import io.quarkus.runtime.annotations.RegisterForReflection;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -14,6 +15,7 @@ import jakarta.validation.constraints.Pattern;
  * PRs in one repository that match the user's review interests (specs/003-review-candidates,
  * contracts/config.md). Path globs are git-style (research R3).
  */
+@RegisterForReflection(registerFullHierarchy = true)
 public record ReviewCandidatesSection(
         String name,
         @NotNull @Pattern(regexp = Patterns.REPO, message = "must be owner/name") String repo,

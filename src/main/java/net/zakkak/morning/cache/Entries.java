@@ -1,11 +1,13 @@
 package net.zakkak.morning.cache;
 
 import java.time.Instant;
+import io.quarkus.runtime.annotations.RegisterForReflection;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.Map;
 
 /** The cached records (data-model.md, "Cache"). */
+@RegisterForReflection(registerFullHierarchy = true)
 public final class Entries {
 
     private Entries() {

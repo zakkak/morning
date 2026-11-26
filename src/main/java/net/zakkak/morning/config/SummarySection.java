@@ -1,10 +1,12 @@
 package net.zakkak.morning.config;
 
 import java.util.List;
+import io.quarkus.runtime.annotations.RegisterForReflection;
 
 import com.fasterxml.jackson.annotation.JsonProperty;
 
 /** A prioritised summary over the other sections' findings. Parsed now; feature 004. */
+@RegisterForReflection(registerFullHierarchy = true)
 public record SummarySection(String name, List<Category> order) implements Section {
 
     public static final String TYPE = "summary";
