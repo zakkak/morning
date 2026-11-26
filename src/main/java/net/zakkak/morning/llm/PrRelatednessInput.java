@@ -1,0 +1,20 @@
+package net.zakkak.morning.llm;
+
+import java.util.List;
+
+/**
+ * What the relatedness call sees (001 contracts/llm.md): compact, redacted, no credentials, no PR
+ * body or comments.
+ *
+ * @param changedFiles     at most 100 changed files
+ * @param changedFileCount {@code PullRequest.changedFiles}, which may be more than 100
+ * @param checks           the names of the checks that share this failure signature
+ * @param excerpt          the log excerpt or the check's text, at most 32 KB, redacted
+ */
+public record PrRelatednessInput(String repo, int number, String title, String baseRef, List<ChangedFile> changedFiles,
+        int changedFileCount, List<String> checks, String excerpt) {
+    public PrRelatednessInput {
+        changedFiles = List.copyOf(changedFiles);
+        checks = List.copyOf(checks);
+    }
+}
