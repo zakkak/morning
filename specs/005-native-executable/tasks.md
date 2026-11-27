@@ -31,9 +31,9 @@
 **Independent Test**: `./mvnw package -Dnative -DskipTests`, then quickstart.md sections 3–4.
 
 - [X] T006 [US1] Show hub4j's own message when its status code is negative (`status(HttpException)`) in `src/main/java/net/zakkak/morning/github/actions/ActionsFetcher.java` (R1)
-- [ ] T007 [P] [US1] Add a test to `src/test/java/net/zakkak/morning/github/actions/ActionsFetcherTest.java`: a WireMock response hub4j cannot read a status from (for example a connection reset with `Fault.CONNECTION_RESET_BY_PEER`, or whatever makes hub4j report code -1; check which) gives an error that contains hub4j's message and not `HTTP -1`; an ordinary 404 still reads `HTTP 404`
+- [ ] T007 [P] [US1] Add a test to `src/test/java/net/zakkak/morning/github/actions/ActionsFetcherTest.java`: a WireMock response hub4j cannot read a status from (find the WireMock `Fault` or response that makes hub4j report code -1, and name it in the test) gives an error that contains hub4j's message and not `HTTP -1`; an ordinary 404 still reads `HTTP 404`
 - [ ] T008 [P] [US1] Add a "Native executable" section to `README.md`: the two build commands and the executable's path from contracts/build.md, about 6 GB peak memory, the run-time `-Dkey=value` options, and the trust store (`-Djavax.net.ssl.trustStore=…`, Fedora and Debian paths from R6; verification is never disabled); link quickstart.md
-- [ ] T009 [US1] Build natively (`./mvnw package -Dnative -DskipTests -Dquarkus.native.container-build=true`) and measure SC-001 (`time … summary --no-llm` over saved results, under 0.1 s); record the numbers in research.md R7 if they differ
+- [ ] T009 [US1] Build natively (`./mvnw package -Dnative -DskipTests -Dquarkus.native.container-build=true`) and measure SC-001 (`time … summary --no-llm` over saved results, under 0.1 s); record the numbers in research.md R7 if they differ. Then check FR-003 both ways over one `morning.cache-dir` and `results/`: `ci` with the JVM jar, then a cached `ci` and `summary --no-llm` natively; and the reverse (native writes, JVM reads). Record the outcome in research.md R7
 
 **Checkpoint**: the executable builds and runs `summary --no-llm` in under 0.1 s.
 
@@ -47,7 +47,7 @@
 - [X] T011 [US2] Add `{CiCommand,PrsCommand,PrsVerdicts,ReviewsCommand,SummaryCommand}IT.java` in `src/test/java/net/zakkak/morning/cli/`, each `@QuarkusMainIntegrationTest @WithTestResource(ForwardTestProperties.class)` extending its `*Test` (R4)
 - [ ] T012 [US2] Add `src/test/java/net/zakkak/morning/cli/ConfigCommandTest.java` (`@QuarkusMainTest`, own `morning.cache-dir`, GitHub base URLs pointing at a WireMock with no stubs that the test checks received no request): `--config examples/zakkak.yaml summary --no-llm` with an empty cache exits 0; `unknown-key.yaml`, `bad-enum.yaml` and `ci-bad-issue-keys.yaml` from `src/test/resources/config/` each exit 2 with the same message `ConfigLoaderTest` expects; no sentinel in any output (R5)
 - [ ] T013 [US2] Add `src/test/java/net/zakkak/morning/cli/ConfigCommandIT.java`, as in T011, extending `ConfigCommandTest`
-- [ ] T014 [US2] Run `./mvnw verify -Dnative -Dquarkus.native.container-build=true`: every `*IT` passes (about 70); then remove the annotation from `CiStatusSection` and from `Entries` in turn, rerun the matching IT (`-Dit.test=CiCommandIT`), confirm it fails, restore (SC-003); record the counts in research.md R4
+- [ ] T014 [US2] Run `./mvnw verify -Dnative -Dquarkus.native.container-build=true`: every `*IT` passes (about 70); then, for each of the 11 roots in turn, remove its annotation, rebuild, run every `*IT`, record which ITs fail, and restore (SC-003). A root whose removal fails no IT is a coverage gap: add a launch test that exercises it before closing this task. Record the table (root → failing ITs) in research.md R4
 
 **Checkpoint**: US2 acceptance scenarios 1–3 hold.
 
@@ -58,7 +58,7 @@
 - [ ] T017 [P] Add to `AGENTS.md`: the native commands under "Commands"; lessons: `@QuarkusMainIntegrationTest` forwards only `quarkus.*` properties (use `ForwardTestProperties`), launched artifacts run the `prod` profile unless `quarkus.test.integration-test-profile` is set, a new JSON-bound root needs `@RegisterForReflection(registerFullHierarchy = true)` and a new run-time resource needs the includes, the executable carries the build JDK's CA certificates
 - [ ] T018 [P] Mark ROADMAP item 5 done in `ROADMAP.md`
 - [ ] T019 SC-004: the maintainer runs `all --explain` natively against live GitHub with the LLM (quickstart.md section 4); record the outcome in research.md. Needs the maintainer's key: stop before it.
-- [ ] T020 Final checks: `./mvnw verify` passes without Mandrel and takes about as long as before (FR-006); the repo and the branch's commit messages name no LLM endpoint, proxy product or vendor (the maintainer's list)
+- [ ] T020 Final checks: `./mvnw verify` passes without Mandrel and takes about as long as before, 352+ tests in about 39 s (FR-006); `strings` on `target/morning-1.0.0-SNAPSHOT-runner` contains no token or key value, only the redaction pattern (FR-008); the repo and the branch's commit messages name no LLM endpoint, proxy product or vendor (the maintainer's list)
 
 ## Dependencies & Execution Order
 
