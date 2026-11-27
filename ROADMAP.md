@@ -10,14 +10,16 @@ Ordered by priority. Each item links to its spec once one exists. Statuses: `ide
 | 3 | Review candidates for configured interests | [003-review-candidates](specs/003-review-candidates/spec.md) | done | Merged 2026-11-25 (US1, US2). Live: 341 PRs in 8 requests (SC-001); `--explain` 5 calls (4,902 / 369 tokens), then fully cached. SC-002 (80% relevant) needs two weeks of use and tuning of the interests. Constitution 1.0.2: hints are labelled, not verdicts. |
 | 4 | Daily summary and `morning all` | [004-daily-summary](specs/004-daily-summary/spec.md) | done | Merged 2026-11-25 (US1, US2). Live: 1 summary call (2,176 tokens), then fully cached; SC-002 baseline 1.74M tokens (the original skill's run of 2026-11-25). |
 | 5 | Native executable built with Mandrel | [005-native-executable](specs/005-native-executable/spec.md) | done | `./mvnw package -Dnative`; startup 0.03 s against 0.6 s on the JVM. `./mvnw verify -Dnative` runs every launch test against the executable, offline (ADR-0011). A live native `all --explain` run with the LLM worked (2026-11-27). Merged 2026-11-27. |
-| 6 | Distribution | — | idea | Open: a `morning` wrapper around `quarkus-run.jar` first, then a native binary? Install location? |
-| 7 | More agent integrations | — | idea | Skills are already agent-agnostic in `.agents/skills` (ADR-0007). Add `specify integration install <agent>` only for agents that don't read `.agents/skills` (for example bob or copilot). |
-| 8 | More tracking-issue strategies | — | idea | For example "open issues with label X opened by bot Y". Add when a real configured repository needs one (ADR-0008). |
-| 9 | Other forges and trackers (GitLab, Jira) | — | idea | Out of scope for now (ADR-0008). Would need new fetchers. |
-| 10 | Configurable peer-rule thresholds for `my-prs` | — | idea | Window (14 days), minimum failures (1 mine / 2 others), number of PRs (30). Fixed for now; make them section fields only if real use shows the defaults are wrong (001 research R11). |
-| 11 | `my-prs` limits | — | idea | More than 50 PRs (search page size; a warning is shown); narrow terminals (below about 92 columns the 7-column table overflows rather than truncating); wide characters. See `docs/architecture.md`, "Known limitations". |
+| 6 | Upgrade to Quarkus 4.0 | — | idea | Quarkus 4.0 is GA. The platform BOM also pins quarkus-langchain4j (ADR-0010), so check which quarkus-langchain4j it brings and whether 2.0 is needed first (ADR-0002). Rerun `./mvnw verify -Dnative` (ADR-0011). |
+| 7 | Colours and symbols in terminal output | — | idea | Colours, and possibly Unicode symbols or emojis, to make the text output easier to scan. Plain output when not a TTY or when `NO_COLOR` is set; `--format json` and the saved results unchanged. Emojis are wide characters, so column widths must account for them (see item 13). |
+| 8 | Distribution | — | idea | Open: a `morning` wrapper around `quarkus-run.jar` first, then a native binary? Install location? Investigate JReleaser, and publishing native binaries for Linux x64. The release process runs in GitHub (Actions workflow, GitHub Releases). |
+| 9 | More agent integrations | — | idea | Skills are already agent-agnostic in `.agents/skills` (ADR-0007). Add `specify integration install <agent>` only for agents that don't read `.agents/skills` (for example bob or copilot). |
+| 10 | More tracking-issue strategies | — | idea | For example "open issues with label X opened by bot Y". Add when a real configured repository needs one (ADR-0008). |
+| 11 | Other forges and trackers (GitLab, Jira) | — | idea | Out of scope for now (ADR-0008). Would need new fetchers. |
+| 12 | Configurable peer-rule thresholds for `my-prs` | — | idea | Window (14 days), minimum failures (1 mine / 2 others), number of PRs (30). Fixed for now; make them section fields only if real use shows the defaults are wrong (001 research R11). |
+| 13 | `my-prs` limits | — | idea | More than 50 PRs (search page size; a warning is shown); narrow terminals (below about 92 columns the 7-column table overflows rather than truncating); wide characters. See `docs/architecture.md`, "Known limitations". |
 
 ## Upgrades to track
 
 - hub4j 2.0 at GA (ADR-0004).
-- Quarkus 4.0 and quarkus-langchain4j 2.0 at GA (ADR-0002).
+- quarkus-langchain4j 2.0 at GA (ADR-0002). Quarkus 4.0 is GA: item 6.
