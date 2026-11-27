@@ -160,13 +160,26 @@ public final class ReviewHintService {
         return v.equals("MEDIUM") || v.equals("HIGH") ? v : "LOW";
     }
 
-    /** The first non-blank line, at most 120 characters. */
+    /**
+     * The first non-blank line, at most 120 characters. A longer line is cut after its last whole
+     * sentence that fits; without one, at a word boundary, with an ellipsis.
+     */
     static String oneLine(String note) {
         if (note == null) {
             return "";
         }
         String line = note.strip().lines().map(String::strip).filter(l -> !l.isEmpty()).findFirst().orElse("");
-        return line.length() <= MAX_NOTE ? line : line.substring(0, MAX_NOTE);
+        if (line.length() <= MAX_NOTE) {
+            return line;
+        }
+        for (int i = MAX_NOTE - 1; i > 0; i--) {
+            char c = line.charAt(i);
+            if ((c == '.' || c == '!' || c == '?') && Character.isWhitespace(line.charAt(i + 1))) {
+                return line.substring(0, i + 1);
+            }
+        }
+        int space = line.lastIndexOf(' ', MAX_NOTE - 1);
+        return (space > 0 ? line.substring(0, space).stripTrailing() : line.substring(0, MAX_NOTE - 1)) + "…";
     }
 
     private String cacheKey(ReviewHintInput input, String headOid) {

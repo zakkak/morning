@@ -236,7 +236,11 @@ class ReviewHintServiceTest {
     @Test
     void noteIsOneShortLine() {
         assertEquals("first", ReviewHintService.oneLine("\n  first  \nsecond"));
-        assertEquals(120, ReviewHintService.oneLine("y".repeat(300)).length());
+        assertEquals("y".repeat(119) + "…", ReviewHintService.oneLine("y".repeat(300)));
+        String two = "First sentence fits. " + "Second one is far too long to fit ".repeat(4);
+        assertEquals("First sentence fits.", ReviewHintService.oneLine(two));
+        assertEquals("alpha ".repeat(20).strip() + "…", ReviewHintService.oneLine("alpha ".repeat(30)));
+        assertEquals("v1.2 is fine.", ReviewHintService.oneLine("v1.2 is fine. " + "x".repeat(200)));
         assertEquals("", ReviewHintService.oneLine(null));
     }
 }
