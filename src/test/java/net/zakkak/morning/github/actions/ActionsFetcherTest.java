@@ -20,6 +20,7 @@ import org.junit.jupiter.api.Test;
 
 import com.github.tomakehurst.wiremock.WireMockServer;
 import com.github.tomakehurst.wiremock.client.WireMock;
+import com.github.tomakehurst.wiremock.http.Fault;
 import com.github.tomakehurst.wiremock.stubbing.Scenario;
 
 import net.zakkak.morning.ci.CiFixtures;
@@ -127,6 +128,25 @@ class ActionsFetcherTest {
         assertEquals("@@ -1 +1 @@\n-x\n+y", fetcher.prFilePatch("graalvm/mandrel", 7, "a/B.java").orElseThrow());
         assertTrue(fetcher.prFilePatch("graalvm/mandrel", 7, "logo.png").isEmpty());
         assertTrue(fetcher.prFilePatch("graalvm/mandrel", 7, "missing").isEmpty());
+    }
+
+    @Test
+    void noHttpStatusShowsTheCause() {
+        // hub4j reports code -1 when it reads no status; its message then only repeats the -1.
+        wiremock.register(get(urlPathEqualTo(CiFixtures.REPO + "/actions/runs"))
+                .willReturn(aResponse().withFault(Fault.CONNECTION_RESET_BY_PEER)));
+        GitHubException e = assertThrows(GitHubException.class,
+                () -> fetcher.runsSince("graalvm/mandrel", Instant.EPOCH, false));
+        assertEquals("cannot list workflow runs of graalvm/mandrel: SocketException: Connection reset", e.getMessage());
+    }
+
+    @Test
+    void httpErrorsShowTheStatus() {
+        wiremock.register(get(urlPathEqualTo(CiFixtures.REPO + "/actions/runs"))
+                .willReturn(aResponse().withStatus(500).withBody("{\"message\": \"boom\"}")));
+        GitHubException e = assertThrows(GitHubException.class,
+                () -> fetcher.runsSince("graalvm/mandrel", Instant.EPOCH, false));
+        assertTrue(e.getMessage().endsWith(": HTTP 500"), e.getMessage());
     }
 
     @Test

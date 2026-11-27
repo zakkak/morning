@@ -11,7 +11,7 @@ Every section ran natively against live GitHub after three fixes (commits on thi
 |---|---|---|
 | `Cannot construct instance of CiStatusSection$Tracking` | Jackson builds records by reflection; the native image keeps it only for registered classes. `@JsonSubTypes` registers the four section types, not what they contain. | Register the roots (R2). |
 | `missing GraphQL document /graphql/my-prs.graphql` | Classpath resources are left out unless listed. | `quarkus.native.resources.includes=graphql/**,prompts/**` |
-| `cannot list workflow runs …: HTTP -1` | hub4j reports -1 when it read no status; our message dropped hub4j's text. | Show hub4j's message when the code is negative (useful on the JVM too). |
+| `cannot list workflow runs …: HTTP -1` | hub4j reports -1 when it read no status, and its own message only repeats the -1. | Show the deepest cause when the code is negative, for example `SocketException: Connection reset` (useful on the JVM too; `ActionsFetcherTest`). |
 | `SSLHandshakeException` (one machine only) | The image carries the build JDK's CA certificates; a TLS-intercepting proxy's CA is not among them. | Pass the system trust store at run time (R6). |
 
 A real LLM `prs` run then worked natively (2 calls, 7 cached; 2026-11-26).

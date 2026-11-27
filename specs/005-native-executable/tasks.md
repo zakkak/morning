@@ -20,7 +20,7 @@
 ## Phase 2: Foundational (registration roots)
 
 - [X] T004 Annotate the 11 roots in data-model.md with `@RegisterForReflection(registerFullHierarchy = true)`: `config/{ConfigFile,MyPrsSection,CiStatusSection,ReviewCandidatesSection,SummarySection}.java`, `cache/{Entries,SavedResult}.java`, `llm/{CiRootCauseInput,ReviewHintInput,SummaryInput,PrRelatednessInput}.java` under `src/main/java/net/zakkak/morning/` (R2)
-- [ ] T005 [P] Say in the Javadoc of each of the 11 root types why the annotation is there, in one sentence: it is where JSON reading or writing starts, everything reachable is registered with it, and a new root needs the same annotation (see ADR-0011). Files as in T004.
+- [X] T005 [P] Say in the Javadoc of each of the 11 root types why the annotation is there, in one sentence: it is where JSON reading or writing starts, everything reachable is registered with it, and a new root needs the same annotation (see ADR-0011). Files as in T004.
 
 **Checkpoint**: `./mvnw verify` passes (352 tests, no Mandrel).
 
@@ -30,8 +30,8 @@
 
 **Independent Test**: `./mvnw package -Dnative -DskipTests`, then quickstart.md sections 3–4.
 
-- [X] T006 [US1] Show hub4j's own message when its status code is negative (`status(HttpException)`) in `src/main/java/net/zakkak/morning/github/actions/ActionsFetcher.java` (R1)
-- [ ] T007 [P] [US1] Add a test to `src/test/java/net/zakkak/morning/github/actions/ActionsFetcherTest.java`: a WireMock response hub4j cannot read a status from (find the WireMock `Fault` or response that makes hub4j report code -1, and name it in the test) gives an error that contains hub4j's message and not `HTTP -1`; an ordinary 404 still reads `HTTP 404`
+- [X] T006 [US1] Show the cause when hub4j's status code is negative (`status(HttpException)`) in `src/main/java/net/zakkak/morning/github/actions/ActionsFetcher.java` (R1)
+- [X] T007 [P] [US1] Add tests to `src/test/java/net/zakkak/morning/github/actions/ActionsFetcherTest.java`: `Fault.CONNECTION_RESET_BY_PEER` gives `…: SocketException: Connection reset` (hub4j's own message only repeats `-1`, so T006 now reports the deepest cause; `EMPTY_RESPONSE` and `RANDOM_DATA_THEN_CLOSE` also give -1); an HTTP 500 still reads `HTTP 500`
 - [ ] T008 [P] [US1] Add a "Native executable" section to `README.md`: the two build commands and the executable's path from contracts/build.md, about 6 GB peak memory, the run-time `-Dkey=value` options, and the trust store (`-Djavax.net.ssl.trustStore=…`, Fedora and Debian paths from R6; verification is never disabled); link quickstart.md
 - [ ] T009 [US1] Build natively (`./mvnw package -Dnative -DskipTests -Dquarkus.native.container-build=true`) and measure SC-001 (`time … summary --no-llm` over saved results, under 0.1 s); record the numbers in research.md R7 if they differ. Then check FR-003 both ways over one `morning.cache-dir` and `results/`: `ci` with the JVM jar, then a cached `ci` and `summary --no-llm` natively; and the reverse (native writes, JVM reads). Record the outcome in research.md R7
 

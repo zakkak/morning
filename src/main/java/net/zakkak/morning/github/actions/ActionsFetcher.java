@@ -260,8 +260,18 @@ public final class ActionsFetcher {
         }
     }
 
-    /** hub4j reports -1 when no HTTP status was read (for example, an unreadable response). */
+    /**
+     * The HTTP status, or, when hub4j read none (code -1: a reset connection, an empty response, a
+     * TLS failure), the underlying cause: hub4j's own message then only repeats the -1.
+     */
     private static String status(HttpException e) {
-        return e.getResponseCode() < 0 ? e.getMessage() : "HTTP " + e.getResponseCode();
+        if (e.getResponseCode() >= 0) {
+            return "HTTP " + e.getResponseCode();
+        }
+        Throwable root = e;
+        while (root.getCause() != null && root.getCause() != root) {
+            root = root.getCause();
+        }
+        return root == e ? e.getMessage() : root.getClass().getSimpleName() + ": " + root.getMessage();
     }
 }
