@@ -58,7 +58,7 @@
 - [X] T017 [P] Add to `AGENTS.md`: the native commands under "Commands"; lessons: `@QuarkusMainIntegrationTest` forwards only `quarkus.*` properties (use `ForwardTestProperties`), launched artifacts run the `prod` profile unless `quarkus.test.integration-test-profile` is set, a new JSON-bound root needs `@RegisterForReflection(registerFullHierarchy = true)` and a new run-time resource needs the includes, the executable carries the build JDK's CA certificates
 - [X] T018 [P] Mark ROADMAP item 5 done in `ROADMAP.md`
 - [ ] T019 SC-004: the maintainer runs `all --explain` natively against live GitHub with the LLM (quickstart.md section 4); record the outcome in research.md. Needs the maintainer's key: stop before it.
-- [ ] T020 Final checks: `./mvnw verify` passes without Mandrel and takes about as long as before, 352+ tests in about 39 s (FR-006); `strings` on `target/morning-1.0.0-SNAPSHOT-runner` contains no token or key value, only the redaction pattern (FR-008); the repo and the branch's commit messages name no LLM endpoint, proxy product or vendor (the maintainer's list)
+- [X] T020 Final checks: `./mvnw verify` passes without Mandrel and takes about as long as before, 352+ tests in about 39 s (FR-006); `strings` on `target/morning-1.0.0-SNAPSHOT-runner` contains no token or key value, only the redaction pattern (FR-008); the repo and the branch's commit messages name no LLM endpoint, proxy product or vendor (the maintainer's list)
 
 ## Dependencies & Execution Order
 
