@@ -70,6 +70,8 @@ Skill names below are agent-neutral. Invoke them with your agent's syntax (see a
 ./mvnw package -DskipTests           # just the jar
 java -jar target/quarkus-app/quarkus-run.jar --config examples/zakkak.yaml prs
 ./mvnw quarkus:dev -Dquarkus.args="prs --no-llm"
+./mvnw package -Dnative -DskipTests  # native executable (add -Dquarkus.native.container-build=true without a local Mandrel)
+./mvnw verify -Dnative               # also runs every *IT against the native executable (offline)
 ```
 
 Opt-in live tests (`-Dmorning.live=true`) are reserved by the constitution; none exist yet.
@@ -205,3 +207,18 @@ These summarise the constitution:
 - **Saved results are contracts.** The summary reads each section's `--format json` document from
   `results/`, so a renderer change is a summary change. Keep the schemas additive, and every
   launch test needs its own `morning.cache-dir`, now that every command writes there.
+- **Native registration (ADR-0011).** Jackson needs reflection for every record it touches, and a
+  native image keeps it only for registered classes. A type reachable from one of the 11 roots
+  needs nothing; a new root (a cache file outside `Entries`, a new LLM input or section type) needs
+  `@RegisterForReflection(registerFullHierarchy = true)`, and a new run-time resource directory
+  needs `quarkus.native.resources.includes`. Only `./mvnw verify -Dnative` catches a miss: run it
+  before merging such a change. The walk does not go from an interface to its implementations.
+- **Native launch tests.** `@QuarkusMainIntegrationTest` forwards only `quarkus.*` system
+  properties to the launched binary, plus what test resources return; `ForwardTestProperties`
+  returns the tests' `morning.*` ones. The binary inherits failsafe's environment (so failsafe
+  needs the same sentinels as surefire) and runs with the `prod` profile unless
+  `quarkus.test.integration-test-profile=test` is set. Every new `@QuarkusMainTest` class gets an
+  empty `*IT` subclass.
+- **Native trust store.** The executable carries the CA certificates of the JDK that built it.
+  Behind a TLS-intercepting proxy, pass `-Djavax.net.ssl.trustStore=<system Java CA store>` at run
+  time. hub4j then reports HTTP code -1; `ActionsFetcher` shows the cause instead.

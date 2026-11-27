@@ -1,6 +1,6 @@
 # Architecture
 
-> **Status: target design, implemented.** Features 001 (US1, US2, US3), 002, 003 and 004 are
+> **Status: target design, implemented.** Features 001 (US1, US2, US3), 002, 003, 004 and 005 are
 > implemented: see the "Implemented" column. Each feature updates this file when it lands, so the
 > column always reflects the code. Reasons for
 > decisions live in [ADRs](adr/). Binding rules live in the
@@ -35,6 +35,7 @@ document; `summary` reads those, so it does not fetch again (spec 004).
 | Redaction filter | Strips token-like strings from any text sent to the LLM | 0003 | `SecretPatterns.redact` (002) |
 | Cache | `~/.cache/morning/`, keyed per section | 0008 | yes (002) |
 | Table renderer | Wraps cells to the terminal width; OSC-8 links on a TTY, markdown links with `--format md` | — | yes (001) |
+| Native executable | Mandrel build; reflection registered at 11 JSON roots; GraphQL documents and prompts included | 0011 | yes (005) |
 
 ## CLI
 
@@ -289,6 +290,22 @@ dumps the records.
 4. **Render**: tty (box table, OSC-8 links) and md, with the `Verdicts (LLM):` list and the LLM
    line; or json (`morning.my-prs/1`, with `verdict` and `llm`).
 
+## Native executable (spec 005, ADR-0011)
+
+- `./mvnw package -Dnative` builds `target/morning-1.0.0-SNAPSHOT-runner` with Mandrel 25, locally
+  or in Quarkus's builder container (`-Dquarkus.native.container-build=true`).
+- **Reflection:** Jackson needs it for every record it reads or writes. The 11 types where JSON
+  reading or writing starts carry `@RegisterForReflection(registerFullHierarchy = true)`, which
+  registers everything reachable from them:
+  - `ConfigFile` and the four section records;
+  - `cache.Entries` and `cache.SavedResult`;
+  - the four LLM `*Input` records.
+
+  quarkus-langchain4j registers the LLM output records.
+- **Resources:** `quarkus.native.resources.includes=graphql/**,prompts/**`.
+- **TLS:** the executable carries the build JDK's CA certificates; a different trust store is
+  passed at run time (`-Djavax.net.ssl.trustStore=…`), never by disabling verification.
+
 ## Known limitations
 
 - `ci-status` with a fine-grained token: cross-reference events are not visible, so a PR that
@@ -328,5 +345,10 @@ dumps the records.
 - The Anthropic Messages API is a WireMock stub too (`fixtures/ci-status/anthropic`); tests
   check that neither the GitHub token nor the LLM key sentinel appears in any output or
   request body.
+- Native: every `@QuarkusMainTest` class has an empty `*IT` subclass
+  (`@QuarkusMainIntegrationTest`), which `./mvnw verify -Dnative` runs against the executable.
+  `ForwardTestProperties` passes the tests' `morning.*` properties to the launched binary, failsafe
+  sets the same sentinels as surefire, and the ITs use the `test` profile. A missing registration
+  fails them; the JVM tests cannot catch it (ADR-0011).
 - A GraphQL schema test validates every `.graphql` file against a vendored
   `schema.docs.graphql`.
