@@ -1,11 +1,15 @@
 package net.zakkak.morning.llm;
 
 import java.util.List;
+
 import io.quarkus.runtime.annotations.RegisterForReflection;
 
 /**
  * The input of one review-hint call (data-model.md, research R10). Every string is redacted; the
  * title, body and comments are untrusted text from GitHub.
+ *
+ * <p>Registered for reflection with everything reachable from it, because JSON reading or
+ * writing starts here; a new type outside this graph needs the same annotation (ADR-0011).
  *
  * @param facts the Why column, written by code: the hint must not repeat them
  * @param bodyExcerpt at most 2 KB of the PR body

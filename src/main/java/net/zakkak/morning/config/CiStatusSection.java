@@ -1,13 +1,18 @@
 package net.zakkak.morning.config;
 
 import java.util.List;
-import io.quarkus.runtime.annotations.RegisterForReflection;
 
+import io.quarkus.runtime.annotations.RegisterForReflection;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Pattern;
 
-/** One repository's Actions CI (ADR-0005, specs/002-ci-status). */
+/**
+ * One repository's Actions CI (ADR-0005, specs/002-ci-status).
+ *
+ * <p>Registered for reflection with everything reachable from it, because JSON reading or
+ * writing starts here; a new type outside this graph needs the same annotation (ADR-0011).
+ */
 @RegisterForReflection(registerFullHierarchy = true)
 public record CiStatusSection(
         String name,

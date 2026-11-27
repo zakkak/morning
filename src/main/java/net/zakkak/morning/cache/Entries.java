@@ -1,12 +1,18 @@
 package net.zakkak.morning.cache;
 
 import java.time.Instant;
-import io.quarkus.runtime.annotations.RegisterForReflection;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.Map;
 
-/** The cached records (data-model.md, "Cache"). */
+import io.quarkus.runtime.annotations.RegisterForReflection;
+
+/**
+ * The cached records (data-model.md, "Cache").
+ *
+ * <p>Registered for reflection with everything reachable from it, because JSON reading or
+ * writing starts here; a new type outside this graph needs the same annotation (ADR-0011).
+ */
 @RegisterForReflection(registerFullHierarchy = true)
 public final class Entries {
 

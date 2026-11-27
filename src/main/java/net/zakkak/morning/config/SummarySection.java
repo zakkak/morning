@@ -1,11 +1,16 @@
 package net.zakkak.morning.config;
 
 import java.util.List;
-import io.quarkus.runtime.annotations.RegisterForReflection;
 
 import com.fasterxml.jackson.annotation.JsonProperty;
+import io.quarkus.runtime.annotations.RegisterForReflection;
 
-/** A prioritised summary over the other sections' findings. Parsed now; feature 004. */
+/**
+ * A prioritised summary over the other sections' findings. Parsed now; feature 004.
+ *
+ * <p>Registered for reflection with everything reachable from it, because JSON reading or
+ * writing starts here; a new type outside this graph needs the same annotation (ADR-0011).
+ */
 @RegisterForReflection(registerFullHierarchy = true)
 public record SummarySection(String name, List<Category> order) implements Section {
 

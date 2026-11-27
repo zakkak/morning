@@ -1,11 +1,15 @@
 package net.zakkak.morning.llm;
 
 import java.util.List;
+
 import io.quarkus.runtime.annotations.RegisterForReflection;
 
 /**
  * What the relatedness call sees (001 contracts/llm.md): compact, redacted, no credentials, no PR
  * body or comments.
+ *
+ * <p>Registered for reflection with everything reachable from it, because JSON reading or
+ * writing starts here; a new type outside this graph needs the same annotation (ADR-0011).
  *
  * @param changedFiles     at most 100 changed files
  * @param changedFileCount {@code PullRequest.changedFiles}, which may be more than 100
