@@ -10,7 +10,7 @@ Ordered by priority. Each item links to its spec once one exists. Statuses: `ide
 | 3 | Review candidates for configured interests | [003-review-candidates](specs/003-review-candidates/spec.md) | done | Merged 2026-11-25 (US1, US2). Live: 341 PRs in 8 requests (SC-001); `--explain` 5 calls (4,902 / 369 tokens), then fully cached. SC-002 (80% relevant) needs two weeks of use and tuning of the interests. Constitution 1.0.2: hints are labelled, not verdicts. |
 | 4 | Daily summary and `morning all` | [004-daily-summary](specs/004-daily-summary/spec.md) | done | Merged 2026-11-25 (US1, US2). Live: 1 summary call (2,176 tokens), then fully cached; SC-002 baseline 1.74M tokens (the original skill's run of 2026-11-25). |
 | 5 | Native executable built with Mandrel | [005-native-executable](specs/005-native-executable/spec.md) | done | `./mvnw package -Dnative`; startup 0.03 s against 0.6 s on the JVM. `./mvnw verify -Dnative` runs every launch test against the executable, offline (ADR-0011). A live native `all --explain` run with the LLM worked (2026-11-27). Merged 2026-11-27. |
-| 6 | Upgrade to Quarkus 4.0 | — | idea | Quarkus 4.0 is GA. The platform BOM also pins quarkus-langchain4j (ADR-0010), so check which quarkus-langchain4j it brings and whether 2.0 is needed first (ADR-0002). Rerun `./mvnw verify -Dnative` (ADR-0011). |
+| 6 | Upgrade to Quarkus 4.0 | — | idea | Quarkus 4.0 is GA (platform 4.0.1 on 2026-11-27; we use 3.40.1.2). The platform's `quarkus-langchain4j-bom` 4.0.1 pins quarkus-langchain4j 2.0.0.CR1, not a GA (ADR-0010); ADR-0002 asks for both at GA. quarkus-github-api 2.0.0.CR7 (hub4j 2.0-rc.7) is the line built on Quarkus 3.33; 1.330.0 (hub4j 1.330) is the latest 1.x. Rerun `./mvnw verify -Dnative` (ADR-0011). |
 | 7 | Colours and symbols in terminal output | — | idea | Colours, and possibly Unicode symbols or emojis, to make the text output easier to scan. Plain output when not a TTY or when `NO_COLOR` is set; `--format json` and the saved results unchanged. Emojis are wide characters, so column widths must account for them (see item 13). |
 | 8 | Distribution | — | idea | Open: a `morning` wrapper around `quarkus-run.jar` first, then a native binary? Install location? Investigate JReleaser, and publishing native binaries for Linux x64. The release process runs in GitHub (Actions workflow, GitHub Releases). |
 | 9 | More agent integrations | — | idea | Skills are already agent-agnostic in `.agents/skills` (ADR-0007). Add `specify integration install <agent>` only for agents that don't read `.agents/skills` (for example bob or copilot). |
@@ -21,5 +21,5 @@ Ordered by priority. Each item links to its spec once one exists. Statuses: `ide
 
 ## Upgrades to track
 
-- hub4j 2.0 at GA (ADR-0004).
-- quarkus-langchain4j 2.0 at GA (ADR-0002). Quarkus 4.0 is GA: item 6.
+- hub4j 2.0 at GA (ADR-0004). Latest on 2026-11-27: 2.0-rc.7.
+- quarkus-langchain4j 2.0 at GA (ADR-0002). Latest on 2026-11-27: 2.0.0.CR1. Quarkus 4.0 is GA: item 6.

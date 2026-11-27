@@ -133,7 +133,7 @@ command that broke. Restore it: the test passes.
 ## Assumptions
 
 - The maintainer builds on Linux x86-64. Other platforms are not tested.
-- Distribution (where the executable is installed, a wrapper, releases) is ROADMAP item 6 and
+- Distribution (where the executable is installed, a wrapper, releases) is ROADMAP item 8 and
   out of scope.
 - The project has no CI pipeline of its own; the smoke test is run by the maintainer, for
   example before a merge that adds a JSON-bound type.

@@ -54,7 +54,7 @@ document. Items keep their source's order within a category.
 
 - **Order:** the `summary` section's `order`. Categories it omits follow, in the default order
   (spec scenario 3).
-- **Five reviews per section:** a fixed constant, like 001's peer thresholds (roadmap item 10).
+- **Five reviews per section:** a fixed constant, like 001's peer thresholds (roadmap item 12).
   More appear as "and N more in <section>".
 - Blocked reviews (003 R10) are not to-dos and are left out.
 

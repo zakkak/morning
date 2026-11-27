@@ -138,7 +138,7 @@ kept; the documents in `contracts/graphql.md` are the ones to build.
 - The section's `weights` map overrides defaults key by key. An unknown key or a non-finite
   value is a config error that names the key. Weights are signed as written: `on-hold: -5`
   makes the penalty heavier.
-- The 200-line threshold is fixed for now, like 001's peer thresholds (roadmap item 10).
+- The 200-line threshold is fixed for now, like 001's peer thresholds (roadmap item 12).
 - **Order:** score descending, then older `createdAt`, then lower number. This is
   deterministic.
 - **CI state** for display: `SUCCESS` → green, `FAILURE`/`ERROR` → failing,
