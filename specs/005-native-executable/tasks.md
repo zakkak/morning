@@ -45,8 +45,8 @@
 
 - [X] T010 [US2] Add the test resource `src/test/java/net/zakkak/morning/cli/ForwardTestProperties.java`, which returns every `morning.*` system property and `user.home` (R4)
 - [X] T011 [US2] Add `{CiCommand,PrsCommand,PrsVerdicts,ReviewsCommand,SummaryCommand}IT.java` in `src/test/java/net/zakkak/morning/cli/`, each `@QuarkusMainIntegrationTest @WithTestResource(ForwardTestProperties.class)` extending its `*Test` (R4)
-- [ ] T012 [US2] Add `src/test/java/net/zakkak/morning/cli/ConfigCommandTest.java` (`@QuarkusMainTest`, own `morning.cache-dir`, GitHub base URLs pointing at a WireMock with no stubs that the test checks received no request): `--config examples/zakkak.yaml summary --no-llm` with an empty cache exits 0; `unknown-key.yaml`, `bad-enum.yaml` and `ci-bad-issue-keys.yaml` from `src/test/resources/config/` each exit 2 with the same message `ConfigLoaderTest` expects; no sentinel in any output (R5)
-- [ ] T013 [US2] Add `src/test/java/net/zakkak/morning/cli/ConfigCommandIT.java`, as in T011, extending `ConfigCommandTest`
+- [X] T012 [US2] Add `src/test/java/net/zakkak/morning/cli/ConfigCommandTest.java` (`@QuarkusMainTest`, own `morning.cache-dir`, GitHub base URLs pointing at a WireMock with no stubs that the test checks received no request): `--config examples/zakkak.yaml summary --no-llm` with an empty cache exits 0; `unknown-key.yaml`, `bad-enum.yaml` and `ci-bad-issue-keys.yaml` from `src/test/resources/config/` each exit 2 with the same message `ConfigLoaderTest` expects; no sentinel in any output (R5)
+- [X] T013 [US2] Add `src/test/java/net/zakkak/morning/cli/ConfigCommandIT.java`, as in T011, extending `ConfigCommandTest`
 - [ ] T014 [US2] Run `./mvnw verify -Dnative -Dquarkus.native.container-build=true`: every `*IT` passes (about 70); then, for each of the 11 roots in turn, remove its annotation, rebuild, run every `*IT`, record which ITs fail, and restore (SC-003). A root whose removal fails no IT is a coverage gap: add a launch test that exercises it before closing this task. Record the table (root → failing ITs) in research.md R4
 
 **Checkpoint**: US2 acceptance scenarios 1–3 hold.
