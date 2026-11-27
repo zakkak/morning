@@ -148,6 +148,13 @@
                 </executions>
                 <configuration>
                     <argLine>@{argLine}</argLine>
+                    <!-- The same sentinels as surefire: the launched executable inherits this environment. -->
+                    <environmentVariables>
+                        <GITHUB_TOKEN>morning-test-sentinel-token</GITHUB_TOKEN>
+                        <GH_TOKEN></GH_TOKEN>
+                        <MORNING_TEST_LLM_KEY>sk-ant-test-sentinel-0123456789abcdefghij</MORNING_TEST_LLM_KEY>
+                    </environmentVariables>
+                    <excludedEnvironmentVariables>QUARKUS_LANGCHAIN4J_ANTHROPIC_API_KEY</excludedEnvironmentVariables>
                     <systemPropertyVariables>
                         <native.image.path>${project.build.directory}/${project.build.finalName}-runner</native.image.path>
                         <java.util.logging.manager>org.jboss.logmanager.LogManager</java.util.logging.manager>
