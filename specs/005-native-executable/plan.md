@@ -40,7 +40,7 @@ native build and the `*IT` classes.
 
 **Constraints**: no network in tests; secrets rules unchanged; TLS verification on.
 
-**Scale/Scope**: 11 registration roots, 6 IT classes, about 70 native tests.
+**Scale/Scope**: 11 registration roots, 6 IT classes, 69 native tests.
 
 No `NEEDS CLARIFICATION` remains.
 

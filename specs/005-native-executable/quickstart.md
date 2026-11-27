@@ -15,7 +15,7 @@ ls -la target/morning-1.0.0-SNAPSHOT-runner
 ./mvnw verify -Dnative     # add -Dquarkus.native.container-build=true as above
 ```
 
-Expected: every `*IT` passes (about 70 tests), with no network access.
+Expected: every `*IT` passes (69 tests), with no network access.
 
 To check that the test catches a missing registration (SC-003), remove the
 `@RegisterForReflection` line from `CiStatusSection`, rerun with `-Dit.test=CiCommandIT`: it fails

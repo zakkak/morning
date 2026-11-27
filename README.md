@@ -40,7 +40,7 @@ The GitHub token comes from `GITHUB_TOKEN`, `GH_TOKEN` or `gh auth token`. Needs
 ./target/morning-1.0.0-SNAPSHOT-runner --config examples/zakkak.yaml summary --no-llm
 ```
 
-- The build needs about 6 GB of memory and takes a few minutes.
+- The build needs 6–10 GB of memory and takes a few minutes.
 - The executable takes the same arguments as the jar. `-Dkey=value` arguments before the
   subcommand set configuration, as `java -D…` does.
 - It carries the CA certificates of the JDK that built it. Behind a TLS-intercepting proxy, pass

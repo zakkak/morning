@@ -73,6 +73,28 @@ resources read at run time. `application.properties` is handled by Quarkus. Keep
 - **Checked:** all 65 tests pass against the native executable (about 13 s of test time after a
   native build of about 1 min locally, 3 min in a container). Removing `CiStatusSection`'s
   annotation fails 14 of `CiCommandIT`'s 17 tests with the spike's original error.
+- **Every root, checked (2026-11-27, T014):** with `ConfigCommandIT`, 69 tests pass natively (358
+  JVM tests). Removing each root's annotation in turn and rerunning every IT:
+
+  | Root removed | Failing ITs |
+  |---|---|
+  | `ConfigFile` | `ConfigCommandIT` (only the reference config has an `llm:` block, `LlmSettings`) |
+  | `MyPrsSection` | none |
+  | `CiStatusSection` | `CiCommandIT`, `ConfigCommandIT`, `PrsVerdictsIT` |
+  | `ReviewCandidatesSection` | none |
+  | `SummarySection` | `ConfigCommandIT`, `SummaryCommandIT` |
+  | `Entries` | `CiCommandIT`, `PrsVerdictsIT`, `ReviewsCommandIT`, `SummaryCommandIT` |
+  | `SavedResult` | every IT that saves results (5 classes) |
+  | `CiRootCauseInput` | `CiCommandIT`, `PrsVerdictsIT` |
+  | `ReviewHintInput` | `ReviewsCommandIT` |
+  | `SummaryInput` | `SummaryCommandIT` |
+  | `PrRelatednessInput` | `PrsVerdictsIT` |
+
+  `MyPrsSection` and `ReviewCandidatesSection` are parsed natively by `PrsCommandIT` and
+  `ReviewsCommandIT` without their annotation: both are flat records (strings, lists, maps of
+  scalars), and Quarkus registers `@JsonSubTypes` targets themselves. Their annotations are
+  redundant today and kept so that a nested record added later is registered (the walk covers
+  it). So SC-003 holds for 9 of 11 roots; the other 2 have nothing left to catch.
 - **Coverage (spec US2):** every section type, including the nested `tracking` block
   (`ci-e2e.yaml`); `prs` verdicts and `all` (`PrsVerdictsTest`); a CI root cause with its enum and
   a cached second run (`CiCommandTest`); `reviews --explain`; the `summary` ranking; the sentinel
@@ -98,7 +120,7 @@ resources read at run time. `application.properties` is handled by Quarkus. Keep
 - **Build:** `./mvnw package -Dnative -DskipTests` with a local Mandrel (`GRAALVM_HOME` or
   `native-image` on `PATH`); add `-Dquarkus.native.container-build=true` to build in Quarkus's
   default Mandrel builder container (JDK 25 for this Quarkus release). The executable is
-  `target/morning-1.0.0-SNAPSHOT-runner`. Peak memory about 6 GB; about 1 min locally.
+  `target/morning-1.0.0-SNAPSHOT-runner`. Peak memory 6–10 GB (9.9 GB in a container build on 2026-11-27); about 1 min locally, 2 min in a container for `verify -Dnative`.
 - **Trust store:** the executable uses the CA certificates of the JDK that built it. Behind a
   TLS-intercepting proxy, pass the system store at run time, for example
   `-Djavax.net.ssl.trustStore=/etc/pki/ca-trust/extracted/java/cacerts` (Fedora; Debian:
@@ -111,3 +133,10 @@ resources read at run time. `application.properties` is handled by Quarkus. Keep
 `morning summary --no-llm` over saved results, three runs each: native 0.02–0.03 s and 57 MB peak;
 JVM 0.59–0.64 s and 170 MB. Network-bound commands are dominated by GitHub (`reviews` 48 s
 natively).
+
+Rechecked 2026-11-27 on the final build: native 0.03 s and 58 MB, JVM 0.64–0.66 s and 166–173 MB.
+
+**JVM and native share files (FR-003, 2026-11-27):** with one cache directory, a JVM `ci --no-llm`
+against live GitHub, then a native one (which continued from the window the JVM saved in
+`state.json`), and the reverse; `summary --no-llm` read the other build's `results/` both ways.
+All exit 0. `strings` on the executable finds no token or key, only the redaction patterns (FR-008).
