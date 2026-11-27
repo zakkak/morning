@@ -124,7 +124,9 @@ command that broke. Restore it: the test passes.
   native executable (spike: 0.03 s and 57 MB, against 0.6 s and 170 MB for the JVM build).
 - **SC-002**: Every command of the reference config gives the same output and exit code
   natively as on the JVM, on the smoke test's fixtures.
-- **SC-003**: Removing any one of the registrations makes the smoke test fail.
+- **SC-003**: Removing any registration that the application depends on makes the smoke test
+  fail. A registration that is redundant today (its type is already registered another way) is
+  kept for the types it will reach later; it has nothing to catch until then.
 - **SC-004**: A real morning run with the native executable (`morning all`, LLM included)
   completes without native-specific errors.
 

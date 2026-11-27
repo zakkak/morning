@@ -94,7 +94,7 @@ resources read at run time. `application.properties` is handled by Quarkus. Keep
   `ReviewsCommandIT` without their annotation: both are flat records (strings, lists, maps of
   scalars), and Quarkus registers `@JsonSubTypes` targets themselves. Their annotations are
   redundant today and kept so that a nested record added later is registered (the walk covers
-  it). So SC-003 holds for 9 of 11 roots; the other 2 have nothing left to catch.
+  it). SC-003 was reworded for this (2026-11-27): it holds for the 9 roots the application depends on.
 - **Coverage (spec US2):** every section type, including the nested `tracking` block
   (`ci-e2e.yaml`); `prs` verdicts and `all` (`PrsVerdictsTest`); a CI root cause with its enum and
   a cached second run (`CiCommandTest`); `reviews --explain`; the `summary` ranking; the sentinel
@@ -140,3 +140,17 @@ Rechecked 2026-11-27 on the final build: native 0.03 s and 58 MB, JVM 0.64–0.6
 against live GitHub, then a native one (which continued from the window the JVM saved in
 `state.json`), and the reverse; `summary --no-llm` read the other build's `results/` both ways.
 All exit 0. `strings` on the executable finds no token or key, only the redaction patterns (FR-008).
+
+## R8. Live native run (SC-004, T019)
+
+2026-11-27, by the maintainer: the native executable ran `all --explain` with
+`examples/zakkak.yaml` against live GitHub and the LLM. Every section rendered, with no
+native-specific error:
+- `my-prs`: 16 PRs, 10 relatedness verdicts (1 call, 9 cached);
+- `ci-status`: no failed jobs in the window, the all-green line;
+- `review-candidates`: 4 of 339 PRs with `--explain` hints (1 call, 3 cached), and the "Blocked on
+  their authors" line;
+- `summary`: 10 ranked items (1 call).
+
+In total: 3 calls, 12 cached, 5,588 input and 708 output tokens. The 12 cached answers came from earlier runs
+in the same cache directory.
