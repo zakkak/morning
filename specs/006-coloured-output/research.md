@@ -126,3 +126,18 @@ match the section's interests." → MUTED).
   `DisplayWidth` counts control characters as zero, so alignment is no worse. Worth a separate
   roadmap item: strip or replace C0/C1 controls in `tty` and `md` output.
 - stderr warnings stay plain (spec Assumptions).
+
+## R10. Live check (2026-11-29, T033)
+
+Read-only, `--no-llm`, through `script` for a terminal, `COLUMNS=140`, on the reference config.
+
+- `all` (JVM): ci-status, review-candidates and summary rendered with colour (bold headings and
+  headers, `✗ new`, `✗ new CI failure`, muted `none` and `not analysed`, green "All green" line);
+  every table line equally wide. `my-prs` failed both times (JVM and native) with GitHub HTTP 504 on
+  `BaseAndAttempts`, after the built-in retries. No GraphQL document, GitHub class or dependency
+  changed on this branch, so this is GitHub-side (see AGENTS.md, "GraphQL page timeouts").
+- JVM against native, `reviews` back to back in a terminal: byte-identical (FR-011, SC-005).
+- Plain output, counting `ESC` bytes (`ESC[` for the terminal cases): piped default 0, piped
+  `--format tty` 0, `NO_COLOR=1` in a terminal 0, `TERM=dumb` 0; `NO_COLOR=` (empty) coloured.
+- `./mvnw verify -Dnative -Dquarkus.native.container-build=true`: 70 native launch tests pass.
+- SC-006 (readability, dark and light theme) is the maintainer's judgement; not yet recorded.
