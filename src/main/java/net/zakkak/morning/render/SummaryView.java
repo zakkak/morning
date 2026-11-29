@@ -109,31 +109,31 @@ final class SummaryView {
      *
      * @param link renders (text, url) as a link for the output format
      */
-    static List<String> footer(SummaryReport r, BinaryOperator<String> link) {
-        List<String> out = new ArrayList<>();
+    static List<Line> footer(SummaryReport r, BinaryOperator<String> link) {
+        List<Line> out = new ArrayList<>();
         if (ranked(r)) {
             if (!r.unranked().isEmpty()) {
                 List<String> items = new ArrayList<>();
                 for (Item it : r.unranked()) {
                     items.add(link.apply(it.ref(), it.url()) + " (" + it.reason() + ")");
                 }
-                out.add("Not ranked by the LLM: " + String.join(", ", items));
+                out.add(Line.of("Not ranked by the LLM: " + String.join(", ", items)));
             }
             for (Map.Entry<String, Integer> m : r.moreReviews().entrySet()) {
-                out.add("More reviews: " + m.getValue() + " in " + m.getKey());
+                out.add(Line.of("More reviews: " + m.getValue() + " in " + m.getKey()));
             }
         }
         if (r.llmState() != null && !ranked(r) && !r.items().isEmpty()) {
-            out.add("LLM ranking: " + switch (r.llmState()) {
+            out.add(Line.of("LLM ranking: " + switch (r.llmState()) {
                 case "BUDGET" -> "not analysed (budget)";
                 case "LLM_ERROR" -> "not analysed (LLM error)";
                 case "UNREADABLE" -> "not analysed (unreadable answer)";
                 default -> "not analysed";
-            });
+            }));
         }
-        r.warnings().forEach(w -> out.add("note: " + w));
-        CiStatusView.llmLine(r.llm()).ifPresent(out::add);
-        out.add(r.runTotal().line());
+        r.warnings().forEach(w -> out.add(Line.of("note: " + w)));
+        CiStatusView.llmLine(r.llm()).map(Line::of).ifPresent(out::add);
+        out.add(Line.of(r.runTotal().line()));
         return out;
     }
 }

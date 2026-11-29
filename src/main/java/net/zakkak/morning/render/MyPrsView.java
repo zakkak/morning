@@ -126,10 +126,10 @@ final class MyPrsView {
     }
 
     /** {@code Verdicts (LLM):} and its entries, then notes, then the LLM line (contracts/cli.md). */
-    static List<String> footer(MyPrsReport report) {
-        List<String> out = new ArrayList<>(verdicts(report));
-        report.warnings().forEach(w -> out.add("note: " + w));
-        CiStatusView.llmLine(report.llm()).ifPresent(out::add);
+    static List<Line> footer(MyPrsReport report) {
+        List<Line> out = new ArrayList<>(verdicts(report).stream().map(Line::of).toList());
+        report.warnings().forEach(w -> out.add(Line.of("note: " + w)));
+        CiStatusView.llmLine(report.llm()).map(Line::of).ifPresent(out::add);
         return out;
     }
 

@@ -17,7 +17,7 @@ public final class TtyRenderer {
         } else {
             out.append(MyPrsView.table(report).renderBox(width, links));
         }
-        MyPrsView.footer(report).forEach(l -> out.append(l).append('\n'));
+        MyPrsView.footer(report).forEach(l -> out.append(l.text()).append('\n'));
         return out.toString();
     }
 
@@ -28,7 +28,7 @@ public final class TtyRenderer {
         } else {
             out.append(CiStatusView.table(report).renderBox(width, links));
         }
-        CiStatusView.footer(report).forEach(l -> out.append(l).append('\n'));
+        CiStatusView.footer(report).forEach(l -> out.append(l.text()).append('\n'));
         return out.toString();
     }
 
@@ -40,7 +40,7 @@ public final class TtyRenderer {
             out.append(ReviewCandidatesView.table(report).renderBox(width, links));
         }
         ReviewCandidatesView.footer(report, (text, url) -> links ? Table.OSC8_START + url + Table.OSC8_END + text
-                + Table.OSC8_START + Table.OSC8_END : text).forEach(l -> out.append(l).append('\n'));
+                + Table.OSC8_START + Table.OSC8_END : text).forEach(l -> out.append(l.text()).append('\n'));
         return out.toString();
     }
 
@@ -52,7 +52,7 @@ public final class TtyRenderer {
             out.append(SummaryView.table(report).renderBox(width, links));
         }
         SummaryView.footer(report, (text, url) -> links && url != null ? Table.OSC8_START + url + Table.OSC8_END + text
-                + Table.OSC8_START + Table.OSC8_END : text).forEach(l -> out.append(l).append('\n'));
+                + Table.OSC8_START + Table.OSC8_END : text).forEach(l -> out.append(l.text()).append('\n'));
         return out.toString();
     }
 }

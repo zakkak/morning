@@ -36,10 +36,10 @@ public final class MarkdownRenderer {
         } else {
             out.append(CiStatusView.table(report).renderMarkdown());
         }
-        List<String> footer = CiStatusView.footer(report);
+        List<Line> footer = CiStatusView.footer(report);
         if (!footer.isEmpty()) {
             out.append('\n');
-            footer.forEach(l -> out.append("- ").append(l).append('\n'));
+            footer.forEach(l -> out.append("- ").append(l.text()).append('\n'));
         }
         return out.toString();
     }
@@ -51,10 +51,10 @@ public final class MarkdownRenderer {
         } else {
             out.append(ReviewCandidatesView.table(report).renderMarkdown());
         }
-        List<String> footer = ReviewCandidatesView.footer(report, (text, url) -> "[" + text + "](" + url + ")");
+        List<Line> footer = ReviewCandidatesView.footer(report, (text, url) -> "[" + text + "](" + url + ")");
         if (!footer.isEmpty()) {
             out.append('\n');
-            footer.forEach(l -> out.append("- ").append(l).append('\n'));
+            footer.forEach(l -> out.append("- ").append(l.text()).append('\n'));
         }
         return out.toString();
     }
@@ -66,9 +66,9 @@ public final class MarkdownRenderer {
         } else {
             out.append(SummaryView.table(report).renderMarkdown());
         }
-        List<String> footer = SummaryView.footer(report, (text, url) -> url == null ? text : "[" + text + "](" + url + ")");
+        List<Line> footer = SummaryView.footer(report, (text, url) -> url == null ? text : "[" + text + "](" + url + ")");
         out.append('\n');
-        footer.forEach(l -> out.append("- ").append(l).append('\n'));
+        footer.forEach(l -> out.append("- ").append(l.text()).append('\n'));
         return out.toString();
     }
 }

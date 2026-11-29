@@ -78,17 +78,17 @@ final class ReviewCandidatesView {
      *
      * @param link renders (text, url) as a link for the output format
      */
-    static List<String> footer(ReviewCandidatesReport r, BinaryOperator<String> link) {
-        List<String> out = new ArrayList<>();
+    static List<Line> footer(ReviewCandidatesReport r, BinaryOperator<String> link) {
+        List<Line> out = new ArrayList<>();
         if (!r.blocked().isEmpty()) {
             List<String> items = new ArrayList<>();
             for (Blocked b : r.blocked()) {
                 items.add(link.apply("#" + b.number(), b.url()) + " (" + b.reason() + ")");
             }
-            out.add("Blocked on their authors: " + String.join(", ", items));
+            out.add(Line.of("Blocked on their authors: " + String.join(", ", items)));
         }
-        r.warnings().forEach(w -> out.add("note: " + w));
-        CiStatusView.llmLine(r.llm()).ifPresent(out::add);
+        r.warnings().forEach(w -> out.add(Line.of("note: " + w)));
+        CiStatusView.llmLine(r.llm()).map(Line::of).ifPresent(out::add);
         return out;
     }
 }

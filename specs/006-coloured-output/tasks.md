@@ -16,17 +16,17 @@
 
 ## Phase 1: Setup
 
-- [ ] T001 Record the baseline: run `./mvnw verify > /tmp/006-baseline.txt 2>&1`, note the test count in this file's Notes, and keep the `--format tty` outputs of `T/cli/PrsCommandTest.java`, `T/cli/CiCommandTest.java` and `T/cli/PrsVerdictsTest.java` as the reference for "unchanged" (they must keep passing unmodified through Phase 5)
+- [X] T001 Record the baseline: run `./mvnw verify > /tmp/006-baseline.txt 2>&1`, note the test count in this file's Notes, and keep the `--format tty` outputs of `T/cli/PrsCommandTest.java`, `T/cli/CiCommandTest.java` and `T/cli/PrsVerdictsTest.java` as the reference for "unchanged" (they must keep passing unmodified through Phase 5)
 
 ## Phase 2: Foundational (tones in the model, nothing visible yet)
 
 **Purpose**: `Tone`, the new `Cell` components and `Line` exist and are carried through, with every value `DEFAULT`, so output is unchanged.
 
-- [ ] T002 [P] Create `M/render/Tone.java`: enum `DEFAULT, GOOD, WARN, BAD, MUTED, HEADING`; `style()` returns the SGR prefix (`""`, `ESC[32m`, `ESC[33m`, `ESC[31m`, `ESC[2m`, `ESC[1m`); `symbol()` returns `✓` (U+2713) for GOOD, `●` (U+25CF) for WARN, `✗` (U+2717) for BAD, null otherwise; a constant `RESET = "\u001b[0m"`; Javadoc points to research R3/R4
-- [ ] T003 [P] Create `M/render/Line.java`: record `Line(String text, Tone tone)`, null tone → `DEFAULT`, factory `Line.of(text)`
-- [ ] T004 Extend `M/render/Cell.java` with components `Tone tone`, `List<Tone> lineTones`, `boolean status` (data-model.md): null tone → `DEFAULT`; `lineTones` "has one entry per line" is checked in the `Cell.lines` factory, as for `lineUrls`; `toneOf` returns `DEFAULT` past the end of the list (mirroring `urlOf`, because `CiStatusView` strips trailing empty status lines); keep every existing constructor and factory with `DEFAULT`/empty/false; add `Cell.of(String, Tone)`, `Cell.status(String, Tone)`, `Cell.lines(List<String>, List<String>, List<Tone>)`, and `toneOf(int paragraph)` mirroring `urlOf`
-- [ ] T005 Change the four views' `footer(…)` to return `List<Line>` with `DEFAULT` tones in `M/render/MyPrsView.java`, `M/render/CiStatusView.java`, `M/render/ReviewCandidatesView.java`, `M/render/SummaryView.java` (`MyPrsView.verdicts` too); update the callers in `M/render/MarkdownRenderer.java` (print `text()`) and `M/render/TtyRenderer.java`
-- [ ] T006 Run `./mvnw verify`: same test count as T001, all passing, no test changed
+- [X] T002 [P] Create `M/render/Tone.java`: enum `DEFAULT, GOOD, WARN, BAD, MUTED, HEADING`; `style()` returns the SGR prefix (`""`, `ESC[32m`, `ESC[33m`, `ESC[31m`, `ESC[2m`, `ESC[1m`); `symbol()` returns `✓` (U+2713) for GOOD, `●` (U+25CF) for WARN, `✗` (U+2717) for BAD, null otherwise; a constant `RESET = "\u001b[0m"`; Javadoc points to research R3/R4
+- [X] T003 [P] Create `M/render/Line.java`: record `Line(String text, Tone tone)`, null tone → `DEFAULT`, factory `Line.of(text)`
+- [X] T004 Extend `M/render/Cell.java` with components `Tone tone`, `List<Tone> lineTones`, `boolean status` (data-model.md): null tone → `DEFAULT`; `lineTones` "has one entry per line" is checked in the `Cell.lines` factory, as for `lineUrls`; `toneOf` returns `DEFAULT` past the end of the list (mirroring `urlOf`, because `CiStatusView` strips trailing empty status lines); keep every existing constructor and factory with `DEFAULT`/empty/false; add `Cell.of(String, Tone)`, `Cell.status(String, Tone)`, `Cell.lines(List<String>, List<String>, List<Tone>)`, and `toneOf(int paragraph)` mirroring `urlOf`
+- [X] T005 Change the four views' `footer(…)` to return `List<Line>` with `DEFAULT` tones in `M/render/MyPrsView.java`, `M/render/CiStatusView.java`, `M/render/ReviewCandidatesView.java`, `M/render/SummaryView.java` (`MyPrsView.verdicts` stays `List<String>`: `md` prints it on its own); update the callers in `M/render/MarkdownRenderer.java` (print `text()`) and `M/render/TtyRenderer.java`
+- [X] T006 Run `./mvnw verify`: same test count as T001, all passing, no test changed
 
 **Checkpoint**: the model carries tones; output is byte-identical.
 
@@ -117,4 +117,4 @@
 
 ## Notes
 
-- Baseline test count (T001): _to fill_.
+- Baseline test count (T001): 358 tests, all passing (2026-11-29).

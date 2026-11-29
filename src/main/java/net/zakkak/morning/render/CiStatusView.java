@@ -84,17 +84,17 @@ final class CiStatusView {
     }
 
     /** Footer lines, each only when non-empty. */
-    static List<String> footer(CiStatusReport r) {
-        List<String> out = new ArrayList<>();
+    static List<Line> footer(CiStatusReport r) {
+        List<Line> out = new ArrayList<>();
         if (!r.green().isEmpty()) {
-            out.add("All green: " + r.green().stream().map(g -> g.workflowName() + " (" + g.branch() + ")")
-                    .collect(Collectors.joining(", ")));
+            out.add(Line.of("All green: " + r.green().stream().map(g -> g.workflowName() + " (" + g.branch() + ")")
+                    .collect(Collectors.joining(", "))));
         }
         if (!r.cancelled().isEmpty()) {
-            out.add("Cancelled: " + r.cancelled().stream().map(CiStatusView::cancelled).collect(Collectors.joining(", ")));
+            out.add(Line.of("Cancelled: " + r.cancelled().stream().map(CiStatusView::cancelled).collect(Collectors.joining(", "))));
         }
-        r.warnings().forEach(w -> out.add("note: " + w));
-        llmLine(r.llm()).ifPresent(out::add);
+        r.warnings().forEach(w -> out.add(Line.of("note: " + w)));
+        llmLine(r.llm()).map(Line::of).ifPresent(out::add);
         return out;
     }
 
