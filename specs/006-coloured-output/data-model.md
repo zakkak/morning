@@ -32,8 +32,9 @@ New components, defaulted so every existing call site keeps compiling and behavi
 | `lineTones` | `List<Tone>` | One tone per `\n`-separated line; used instead of `tone` when not empty (mirrors `lineUrls`). |
 | `status` | `boolean` | A status cell: with colour on, each non-empty line gets its tone's symbol and a space in front. |
 
-Validation: `lineTones`, when not empty, has one entry per line (as `Cell.lines` checks
-`lineUrls`); a null tone is `DEFAULT`. New factories: `Cell.of(text, tone)`,
+Validation: `Cell.lines` checks that it gets one tone per line, as it does for `lineUrls`;
+a line past the end of `lineTones` is `DEFAULT` (as `urlOf` returns null); a null tone is
+`DEFAULT`. New factories: `Cell.of(text, tone)`,
 `Cell.status(text, tone)`, and a `Cell.lines` variant with tones.
 
 ## Line (record, new)

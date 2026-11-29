@@ -151,12 +151,13 @@ characters at several widths and check that every line has the same display widt
 ### Functional Requirements
 
 - **FR-001**: In `tty` format, when colour is enabled (FR-004), the output MUST style values by
-  class: "bad" (failing CI, failed jobs, conflicts, changes requested, new CI failures), "warn"
+  class: "bad" (failing CI, conflicts, changes requested, new CI failures), "warn"
   (pending or unknown states, review required, needs owner), "good" (passing, approved,
   mergeable, all green), "muted" (placeholders, "not analysed", cancelled) and "heading"
   (section headings and table headers). The exact mapping per column is fixed in the plan.
-- **FR-002**: Styling MUST NOT change the text: with the styling and symbols removed, the output
-  MUST equal the uncoloured output for the same report.
+- **FR-002**: Styling MUST NOT change the text. With the style codes removed, the output MUST
+  equal the uncoloured output of the same table, with each status cell's symbol and a space
+  added in front of its text.
 - **FR-003**: Meaning MUST NOT depend on colour alone. Every styled value keeps its word, and
   LLM output keeps its text label.
 - **FR-004**: Colour MUST be enabled only when all of these hold: the format is `tty`, stdout
@@ -190,16 +191,18 @@ characters at several widths and check that every line has the same display widt
 
 ### Measurable Outcomes
 
-- **SC-001**: In a terminal, for every section's reference fixture, every cell whose value has
-  a class other than "default" is styled with that class, and no other cell is (checked by
-  tests).
+- **SC-001**: In a terminal, every value listed in contracts/tty-output.md gets its tone and,
+  in status columns, its symbol, and unlisted values get none (checked by unit tests).
 - **SC-002**: With stdout redirected, with `NO_COLOR` set, and in `md` and `json` formats, the
   output of every command is byte-for-byte equal to its output before this feature (checked by
-  the existing launch tests, unchanged).
+  the existing launch tests, unchanged). This holds for output without wide or
+  zero-width characters. Where those appear, US4 changes only the alignment of `--format tty`
+  tables.
 - **SC-003**: For tables containing emojis, CJK and combining characters, every rendered line
   has the same display width at widths 60, 92 and 120 (checked by tests).
-- **SC-004**: With colour on, the styled output with styling and symbols removed equals the uncoloured
-  output for every reference fixture (checked by tests).
+- **SC-004**: With colour on, the output with style codes removed equals the uncoloured output
+  of the same table with the symbols added as text, for every reference table in the tests
+  (checked by tests).
 - **SC-005**: `./mvnw verify -Dnative` passes, and the native and JVM outputs are identical in
   a terminal and outside one.
 - **SC-006**: A live `morning all` in the maintainer's terminal (dark and light theme) is
