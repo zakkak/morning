@@ -43,14 +43,14 @@ public final class Table {
         int[] widths = columnWidths(width);
         StringBuilder out = new StringBuilder();
         border(out, widths, '┌', '┬', '┐');
-        List<Cell> headerCells = headers.stream().map(Cell::of).toList();
-        line(out, headerCells, widths, false);
+        List<Cell> headerCells = headers.stream().map(h -> Cell.of(h, Tone.HEADING)).toList();
+        line(out, headerCells, widths, false, colour);
         border(out, widths, '├', '┼', '┤');
         for (int r = 0; r < rows.size(); r++) {
             if (r > 0) {
                 border(out, widths, '├', '┼', '┤');
             }
-            line(out, rows.get(r), widths, links);
+            line(out, rows.get(r), widths, links, colour);
         }
         border(out, widths, '└', '┴', '┘');
         return out.toString();
@@ -135,22 +135,30 @@ public final class Table {
         out.append('\n');
     }
 
-    private static void line(StringBuilder out, List<Cell> cells, int[] widths, boolean links) {
+    /**
+     * One table row. Links, then styles, wrap only the visible text of each wrapped line, after its
+     * width is known, so neither counts towards widths and a style always ends before the border.
+     */
+    private static void line(StringBuilder out, List<Cell> cells, int[] widths, boolean links, boolean colour) {
         List<List<String>> wrapped = new ArrayList<>();
         List<List<String>> urls = new ArrayList<>();
+        List<List<Tone>> tones = new ArrayList<>();
         int height = 1;
         for (int i = 0; i < cells.size(); i++) {
             List<String> lines = new ArrayList<>();
             List<String> lineUrls = new ArrayList<>();
+            List<Tone> lineTones = new ArrayList<>();
             String[] paragraphs = cells.get(i).text().split("\n", -1);
             for (int p = 0; p < paragraphs.length; p++) {
                 for (String l : wrap(paragraphs[p], widths[i])) {
                     lines.add(l);
                     lineUrls.add(cells.get(i).urlOf(p));
+                    lineTones.add(cells.get(i).toneOf(p));
                 }
             }
             wrapped.add(lines);
             urls.add(lineUrls);
+            tones.add(lineTones);
             height = Math.max(height, lines.size());
         }
         for (int l = 0; l < height; l++) {
@@ -161,6 +169,9 @@ public final class Table {
                 String url = l < lines.size() ? urls.get(i).get(l) : null;
                 String shown = links && url != null && !text.isEmpty() ? OSC8_START + url + OSC8_END + text + OSC8_START + OSC8_END
                         : text;
+                if (colour && l < lines.size()) {
+                    shown = tones.get(i).get(l).apply(shown);
+                }
                 out.append(' ').append(shown).append(" ".repeat(Math.max(0, widths[i] - length(text)))).append(" │");
             }
             out.append('\n');

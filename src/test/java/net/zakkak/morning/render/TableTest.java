@@ -1,6 +1,7 @@
 package net.zakkak.morning.render;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.util.Arrays;
@@ -116,6 +117,47 @@ class TableTest {
         for (int width : new int[] { 10, 40, 80 }) {
             assertEquals(plain.renderBox(width, false), toned.renderBox(width, false, false));
             assertEquals(toned.renderBox(width, false), toned.renderBox(width, false, false));
+        }
+    }
+
+    private static String stripSgr(String s) {
+        return s.replaceAll("\u001b\\[[0-9;]*m", "");
+    }
+
+    private static Table toned() {
+        return new Table(List.of("PR", "Title", "CI"))
+                .add(List.of(new Cell("a/b#1", "https://x/1", List.of(), Tone.GOOD, List.of(), false),
+                        Cell.of(LONG_TITLE, Tone.BAD), Cell.of("passing", Tone.GOOD)))
+                .add(List.of(Cell.of("a/b#2"), Cell.of("short", Tone.MUTED),
+                        Cell.lines(List.of("1 failing", "1 pending"), java.util.Arrays.asList(null, null),
+                                List.of(Tone.BAD, Tone.WARN))));
+    }
+
+    /** Spec 006 US1, FR-006: every wrapped line is styled on its own, and borders never are. */
+    @Test
+    void stylesWrapEachLineAndStopBeforeTheBorder() {
+        String out = toned().renderBox(50, true, true);
+        int styledTitleLines = 0;
+        for (String line : out.split("\n")) {
+            if (line.contains(Tone.BAD.style())) {
+                styledTitleLines++;
+                int reset = line.lastIndexOf(Tone.RESET);
+                assertTrue(reset > 0 && reset < line.lastIndexOf('│'), line);
+            }
+            assertFalse(line.startsWith("\u001b"), "border styled: " + line);
+        }
+        assertTrue(styledTitleLines >= 3, "the long title wraps over several styled lines\n" + out);
+        assertTrue(out.contains(Tone.HEADING.style() + "Title" + Tone.RESET), out);
+        assertTrue(out.contains(Tone.GOOD.style() + Table.OSC8_START + "https://x/1"), "style outside the link\n" + out);
+        assertTrue(out.contains(Tone.WARN.style() + "1 pending" + Tone.RESET), out);
+    }
+
+    /** Spec 006 SC-004 (no status cells here): with the style codes removed, coloured equals plain. */
+    @Test
+    void strippedColourEqualsPlain() {
+        for (int width : new int[] { 40, 60, 80, 200 }) {
+            assertEquals(strip(toned().renderBox(width, true, false)), strip(stripSgr(toned().renderBox(width, true, true))),
+                    "width " + width);
         }
     }
 }
