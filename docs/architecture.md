@@ -34,7 +34,7 @@ document; `summary` reads those, so it does not fetch again (spec 004).
 | AI services | Named models `fast` and `deep`, structured outputs | 0006 | `deep`, for CI root causes (002) and the summary ranking (004); `fast`, for review hints (003) and relatedness verdicts (001 US2) |
 | Redaction filter | Strips token-like strings from any text sent to the LLM | 0003 | `SecretPatterns.redact` (002) |
 | Cache | `~/.cache/morning/`, keyed per section | 0008 | yes (002) |
-| Table renderer | Wraps cells to the terminal width; OSC-8 links on a TTY, markdown links with `--format md` | — | yes (001) |
+| Table renderer | Wraps cells to the terminal width in display columns; OSC-8 links on a TTY, markdown links with `--format md`; colours and status symbols on a TTY | — | yes (001); display width, colours and symbols (006) |
 | Native executable | Mandrel build; reflection registered at 11 JSON roots; GraphQL documents and prompts included | 0011 | yes (005) |
 
 ## CLI
@@ -264,6 +264,16 @@ libraries are unmaintained. It wraps cells to `--width` and grows rows verticall
 emits OSC-8 hyperlinks on a TTY and markdown links with `--format md`. `--format json`
 dumps the records.
 
+- **Display width (006):** widths are terminal columns per grapheme cluster (`DisplayWidth`, JDK
+  only: `\X`, `Character.isEmojiPresentation`, East Asian Wide ranges). Emoji and CJK count two,
+  combining marks and control characters none. Long words split only between clusters.
+- **Colour (006, `contracts/tty-output.md` in `specs/006-coloured-output/`):** views give cells,
+  lines and footer lines a `Tone` (good, warn, bad, muted, heading). Only `TtyRenderer` and `Table`
+  turn tones into SGR codes, and only when `TerminalInfo.colour()` holds: `--format tty`, stdout a
+  terminal, `NO_COLOR` unset or empty, `TERM` not `dumb`. Codes, like links, wrap the visible text
+  of each wrapped line after its width is known, and end before the border. Status cells get
+  `✓ ✗ ●` in front, before widths are computed. `md`, `json` and `results/` never see tones.
+
 ## My-PRs analysis (spec 001)
 
 1. **Fetch** (at most 2 requests, plus 1 per extra page of checks): search, then paging,
@@ -321,8 +331,11 @@ dumps the records.
 - `my-prs` shows at most 50 PRs (one search page) and warns when there are more.
 - Below about 92 columns the 7-column table is wider than the terminal: columns never
   shrink below 10 characters, and text is never truncated.
-- Cell widths count code points, so wide characters (CJK, emoji) misalign. Box-drawing
+- Terminals that disagree with the usual width rules (some emoji drawn one column wide, or `●`
+  and the box characters drawn wide in CJK-ambiguous mode) may still misalign. Box-drawing
   characters need a UTF-8 terminal; `--format md` avoids them.
+- Fetched text (PR titles, job names, LLM reasons) is printed as it is: control characters,
+  including escape sequences, are not stripped in `tty` or `md` output (006 research R9).
 
 ## Test strategy
 

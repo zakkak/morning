@@ -222,3 +222,12 @@ These summarise the constitution:
 - **Native trust store.** The executable carries the CA certificates of the JDK that built it.
   Behind a TLS-intercepting proxy, pass `-Djavax.net.ssl.trustStore=<system Java CA store>` at run
   time. hub4j then reports HTTP code -1; `ActionsFetcher` shows the cause instead.
+- **Display width.** Table widths are terminal columns, not code points: `DisplayWidth` walks
+  grapheme clusters (`\X`) and uses `Character.isEmojiPresentation` plus the East Asian Wide
+  ranges; no library needed (006 research R5). `⚠` (U+26A0) is one column by those rules but many
+  terminals draw it wide, so it is not used as a symbol.
+- **Colour is a `tty`-only concern.** Views give values a `Tone`; only `Table` and `TtyRenderer`
+  emit SGR codes, after wrapping (like OSC-8 links), and only when `TerminalInfo.colour()` holds.
+  `md`, `json` and `results/` never see tones. A new status value needs a tone in its view and a row
+  in `specs/006-coloured-output/contracts/tty-output.md`; launch tests never run in a terminal, so
+  `ToneMappingTest` is where tones are checked.

@@ -91,9 +91,9 @@
 
 - [ ] T032 Run `./mvnw verify -Dnative` (SC-005, FR-011); if a native-only failure appears, record it in research.md R7
 - [ ] T033 Live check per `specs/006-coloured-output/quickstart.md` (JVM and native, dark and light theme, the three plain-output commands print 0); the maintainer judges readability (SC-006); record the outcome in research.md
-- [ ] T034 [P] Update `docs/architecture.md`: "Rendering" (tones, colour decision, display width, codes after wrapping), "Known limitations" (terminals that disagree on emoji width; fetched text is not stripped of control characters, research R9), and the "Implemented" column
+- [X] T034 [P] Update `docs/architecture.md`: "Rendering" (tones, colour decision, display width, codes after wrapping), "Known limitations" (terminals that disagree on emoji width; fetched text is not stripped of control characters, research R9), and the "Implemented" column
 - [ ] T035 [P] Update `ROADMAP.md`: item 7 done with notes; item 13 without "wide characters"; add the control-character stripping item from research R9 as an idea, after the last item
-- [ ] T036 [P] Add lessons to `AGENTS.md` ("Lessons learned"): display width from the JDK (`\X`, `isEmojiPresentation`) instead of code points; styles applied after wrapping, like links; any new status value needs a tone in the view and a row in contracts/tty-output.md
+- [X] T036 [P] Add lessons to `AGENTS.md` ("Lessons learned"): display width from the JDK (`\X`, `isEmojiPresentation`) instead of code points; styles applied after wrapping, like links; any new status value needs a tone in the view and a row in contracts/tty-output.md
 - [ ] T037 Final `./mvnw verify`; grep `src/main` for hardcoded names (constitution); check that `pom.xml` has no new dependency compared with `main` (`git diff main -- pom.xml`, FR-012); commit
 
 ## Dependencies
