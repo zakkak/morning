@@ -198,6 +198,16 @@ class PrsCommandTest {
         }
     }
 
+    /** Spec 006 US2: stdout here is not a terminal, so no colour codes in any format (FR-004, FR-005). */
+    @Test
+    void noColourOutsideATerminal(QuarkusMainLauncher launcher) {
+        for (String format : new String[] { "tty", "md" }) {
+            LaunchResult result = launcher.launch("--no-llm", "--config", CONFIG, "prs", "--format", format);
+            assertEquals(0, result.exitCode(), result.getErrorOutput());
+            assertFalse(result.getOutput().contains("\u001b["), format + ": " + result.getOutput());
+        }
+    }
+
     @Test
     void globalOptionsWorkBeforeTheSubcommand(QuarkusMainLauncher launcher) {
         LaunchResult result = launcher.launch("--no-llm", "--config", CONFIG, "--format", "json", "prs");

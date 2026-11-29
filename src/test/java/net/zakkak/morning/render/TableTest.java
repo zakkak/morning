@@ -102,4 +102,20 @@ class TableTest {
         assertEquals(List.of("日本語", "のタイ", "トル"), Table.wrap("日本語のタイトル", 7));
         assertEquals(List.of("e\u0301e\u0301", "e\u0301"), Table.wrap("e\u0301e\u0301e\u0301", 2));
     }
+
+    /** Spec 006 US2: tones change nothing while colour is off. */
+    @Test
+    void tonesAreIgnoredWithoutColour() {
+        Table toned = new Table(List.of("PR", "CI"))
+                .add(List.of(Cell.of("a/b#1", Tone.BAD), Cell.status("2 failing", Tone.BAD)))
+                .add(List.of(Cell.of("a/b#2"), Cell.lines(List.of("x", "y"), java.util.Arrays.asList(null, null),
+                        List.of(Tone.GOOD, Tone.MUTED))));
+        Table plain = new Table(List.of("PR", "CI"))
+                .add(List.of(Cell.of("a/b#1"), Cell.of("2 failing")))
+                .add(List.of(Cell.of("a/b#2"), Cell.of("x\ny")));
+        for (int width : new int[] { 10, 40, 80 }) {
+            assertEquals(plain.renderBox(width, false), toned.renderBox(width, false, false));
+            assertEquals(toned.renderBox(width, false), toned.renderBox(width, false, false));
+        }
+    }
 }

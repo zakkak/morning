@@ -353,7 +353,8 @@ public class SectionRunner {
         return switch (format) {
             case json -> JsonRenderer.render(report);
             case md -> MarkdownRenderer.render(report);
-            case tty -> TtyRenderer.render(report, TerminalInfo.width(width), TerminalInfo.stdoutIsTerminal());
+            case tty -> TtyRenderer.render(report, TerminalInfo.width(width), TerminalInfo.stdoutIsTerminal(),
+                    TerminalInfo.colour());
         };
     }
 
@@ -371,7 +372,8 @@ public class SectionRunner {
         return switch (format) {
             case json -> JsonRenderer.render(report);
             case md -> MarkdownRenderer.render(report);
-            case tty -> TtyRenderer.render(report, TerminalInfo.width(width), TerminalInfo.stdoutIsTerminal());
+            case tty -> TtyRenderer.render(report, TerminalInfo.width(width), TerminalInfo.stdoutIsTerminal(),
+                    TerminalInfo.colour());
         };
     }
 
@@ -379,7 +381,8 @@ public class SectionRunner {
         return switch (format) {
             case json -> JsonRenderer.render(report);
             case md -> MarkdownRenderer.render(report);
-            case tty -> TtyRenderer.render(report, TerminalInfo.width(width), TerminalInfo.stdoutIsTerminal());
+            case tty -> TtyRenderer.render(report, TerminalInfo.width(width), TerminalInfo.stdoutIsTerminal(),
+                    TerminalInfo.colour());
         };
     }
 
@@ -387,7 +390,8 @@ public class SectionRunner {
         return switch (format) {
             case json -> JsonRenderer.render(report);
             case md -> MarkdownRenderer.render(report);
-            case tty -> TtyRenderer.render(report, TerminalInfo.width(width), TerminalInfo.stdoutIsTerminal());
+            case tty -> TtyRenderer.render(report, TerminalInfo.width(width), TerminalInfo.stdoutIsTerminal(),
+                    TerminalInfo.colour());
         };
     }
 

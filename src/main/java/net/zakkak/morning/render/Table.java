@@ -30,8 +30,16 @@ public final class Table {
         return this;
     }
 
-    /** Box-drawn table no wider than {@code width} where possible; OSC-8 links when asked. */
+    /** Box-drawn table no wider than {@code width} where possible; OSC-8 links when asked; no colour. */
     public String renderBox(int width, boolean links) {
+        return renderBox(width, links, false);
+    }
+
+    /**
+     * Box-drawn table no wider than {@code width} where possible; OSC-8 links and colour (tones and
+     * status symbols, 006) when asked. Without colour the output is exactly as before 006.
+     */
+    public String renderBox(int width, boolean links, boolean colour) {
         int[] widths = columnWidths(width);
         StringBuilder out = new StringBuilder();
         border(out, widths, '┌', '┬', '┐');

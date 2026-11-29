@@ -48,13 +48,13 @@
 
 **Independent Test**: the existing launch tests (all run with stdout not a terminal) pass unchanged; `TerminalInfoTest` covers every input of the decision.
 
-- [ ] T012 [P] [US2] Add tests to `T/render/TerminalInfoTest.java` for `colour(boolean terminal, Function<String,String> env)`: terminal + nothing set → true; not a terminal → false; `NO_COLOR=1` → false; `NO_COLOR=""` → true; `TERM=dumb` → false; `TERM=xterm-256color` → true
-- [ ] T013 [US2] Add `colour()` and `colour(boolean terminal, Function<String,String> env)` to `M/render/TerminalInfo.java`: `terminal && (env("NO_COLOR") is null or empty) && !"dumb".equals(env("TERM"))`, reading variables with `System.getenv(name)` only (ArchUnit rule `llmKeyPresenceIsCheckedInOnePlace`)
-- [ ] T014 [US2] Add a `colour` parameter to `Table.renderBox(int width, boolean links, boolean colour)` in `M/render/Table.java`; with `colour == false` the output is exactly today's. Keep `renderBox(width, links)` delegating with `false` for existing callers and tests
-- [ ] T015 [US2] Add a `boolean colour` parameter to the four `render` methods of `M/render/TtyRenderer.java`, passed to `renderBox`; with `false` nothing else changes
-- [ ] T016 [US2] In `M/cli/SectionRunner.java`'s four `case tty ->` branches, pass `TerminalInfo.colour()`; `md` and `json` branches unchanged
-- [ ] T017 [P] [US2] Add a test to `T/cli/PrsCommandTest.java`: with `--format tty` (stdout captured, so not a terminal) and with `--format md`, the output contains no `\u001b[` sequence (FR-004, FR-005); and a test to `T/render/TableTest.java`: `renderBox(w, false, false)` equals `renderBox(w, false)` for the sample table with tones set
-- [ ] T018 [US2] Run `./mvnw verify`: all T001 tests pass unchanged, plus the new ones
+- [X] T012 [P] [US2] Add tests to `T/render/TerminalInfoTest.java` for `colour(boolean terminal, Function<String,String> env)`: terminal + nothing set → true; not a terminal → false; `NO_COLOR=1` → false; `NO_COLOR=""` → true; `TERM=dumb` → false; `TERM=xterm-256color` → true
+- [X] T013 [US2] Add `colour()` and `colour(boolean terminal, Function<String,String> env)` to `M/render/TerminalInfo.java`: `terminal && (env("NO_COLOR") is null or empty) && !"dumb".equals(env("TERM"))`, reading variables with `System.getenv(name)` only (ArchUnit rule `llmKeyPresenceIsCheckedInOnePlace`)
+- [X] T014 [US2] Add a `colour` parameter to `Table.renderBox(int width, boolean links, boolean colour)` in `M/render/Table.java`; with `colour == false` the output is exactly today's. Keep `renderBox(width, links)` delegating with `false` for existing callers and tests
+- [X] T015 [US2] Add a `boolean colour` parameter to the four `render` methods of `M/render/TtyRenderer.java`, passed to `renderBox`; with `false` nothing else changes
+- [X] T016 [US2] In `M/cli/SectionRunner.java`'s four `case tty ->` branches, pass `TerminalInfo.colour()`; `md` and `json` branches unchanged
+- [X] T017 [P] [US2] Add a test to `T/cli/PrsCommandTest.java`: with `--format tty` (stdout captured, so not a terminal) and with `--format md`, the output contains no `\u001b[` sequence (FR-004, FR-005); and a test to `T/render/TableTest.java`: `renderBox(w, false, false)` equals `renderBox(w, false)` for the sample table with tones set
+- [X] T018 [US2] Run `./mvnw verify`: all T001 tests pass unchanged, plus the new ones
 
 **Checkpoint**: US2 done; colour can now be switched on safely.
 
