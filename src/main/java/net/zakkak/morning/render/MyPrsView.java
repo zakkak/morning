@@ -32,11 +32,12 @@ final class MyPrsView {
             table.add(List.of(
                     new Cell(pr.repo() + "#" + pr.number(), pr.url()),
                     Cell.of(pr.title()),
-                    Cell.of(review(pr)),
-                    Cell.of(ci(pr)),
-                    Cell.of(failures(s.failures(), f -> refs.getOrDefault(f, 0))),
-                    Cell.of(merge(pr)),
-                    Cell.of(s.actions().stream().map(Action::label).collect(Collectors.joining(", ")))));
+                    Cell.status(review(pr), reviewTone(pr)),
+                    Cell.status(ci(pr), ciTone(pr)),
+                    Cell.of(failures(s.failures(), f -> refs.getOrDefault(f, 0)))
+                            .withLineTones(failureTones(s.failures(), f -> refs.getOrDefault(f, 0))),
+                    Cell.status(merge(pr), mergeTone(pr)),
+                    Cell.of(s.actions().stream().map(Action::label).collect(Collectors.joining(", ")), actionTone(s.actions()))));
         }
         return table;
     }
@@ -55,6 +56,46 @@ final class MyPrsView {
             case CHANGES_REQUESTED -> "changes requested";
             case REVIEW_REQUIRED -> "review required";
         };
+    }
+
+    static Tone reviewTone(PullRequestNode pr) {
+        if (pr.reviewDecision() == null) {
+            return Tone.MUTED;
+        }
+        return switch (pr.reviewDecision()) {
+            case APPROVED -> Tone.GOOD;
+            case CHANGES_REQUESTED -> Tone.BAD;
+            case REVIEW_REQUIRED -> Tone.WARN;
+        };
+    }
+
+    static Tone ciTone(PullRequestNode pr) {
+        if (has(pr, Outcome.FAILURE)) {
+            return Tone.BAD;
+        }
+        if (has(pr, Outcome.PENDING)) {
+            return Tone.WARN;
+        }
+        return pr.checks().isEmpty() || has(pr, Outcome.CANCELLED) ? Tone.MUTED : Tone.GOOD;
+    }
+
+    private static boolean has(PullRequestNode pr, Outcome outcome) {
+        return pr.checks().stream().anyMatch(c -> c.outcome() == outcome);
+    }
+
+    static Tone mergeTone(PullRequestNode pr) {
+        return switch (pr.mergeable()) {
+            case MERGEABLE -> Tone.GOOD;
+            case CONFLICTING -> Tone.BAD;
+            case UNKNOWN -> Tone.WARN;
+        };
+    }
+
+    static Tone actionTone(List<Action> actions) {
+        if (actions.equals(List.of(Action.READY_TO_MERGE))) {
+            return Tone.GOOD;
+        }
+        return actions.equals(List.of(Action.DRAFT)) ? Tone.MUTED : Tone.DEFAULT;
     }
 
     private static String ci(PullRequestNode pr) {
@@ -84,19 +125,44 @@ final class MyPrsView {
     }
 
     static String failures(List<CheckFailure> failures, java.util.function.ToIntFunction<CheckFailure> ref) {
-        List<CheckFailure> ordered = new ArrayList<>(failures);
-        ordered.sort(java.util.Comparator.comparingInt(f -> f.failureClass().ordinal()));
-        Map<String, List<String>> byLabel = new LinkedHashMap<>();
-        for (CheckFailure f : ordered) {
-            byLabel.computeIfAbsent(label(f, ref.applyAsInt(f)), k -> new ArrayList<>()).add(f.check().name());
-        }
         List<String> lines = new ArrayList<>();
-        byLabel.forEach((label, names) -> {
+        byLabel(failures, ref).forEach((label, group) -> {
+            List<String> names = group.stream().map(f -> f.check().name()).toList();
             String shown = String.join("; ", names.subList(0, Math.min(NAMES_PER_CLASS, names.size())));
             String more = names.size() > NAMES_PER_CLASS ? " (+" + (names.size() - NAMES_PER_CLASS) + " more)" : "";
             lines.add(label + ": " + shown + more);
         });
         return String.join("\n", lines);
+    }
+
+    /** One tone per line of {@link #failures}: the group's verdict, if the rules left it to the LLM (006). */
+    static List<Tone> failureTones(List<CheckFailure> failures, java.util.function.ToIntFunction<CheckFailure> ref) {
+        return byLabel(failures, ref).values().stream().map(group -> failureTone(group.get(0))).toList();
+    }
+
+    static Tone failureTone(CheckFailure f) {
+        if (f.failureClass() != FailureClass.NOT_ANALYSED) {
+            return Tone.DEFAULT;
+        }
+        if (!f.verdict().analysed()) {
+            return Tone.MUTED;
+        }
+        return switch (f.verdict().related()) {
+            case RELATED -> Tone.BAD;
+            case UNSURE -> Tone.WARN;
+            case NOT_RELATED -> Tone.DEFAULT;
+        };
+    }
+
+    private static Map<String, List<CheckFailure>> byLabel(List<CheckFailure> failures,
+            java.util.function.ToIntFunction<CheckFailure> ref) {
+        List<CheckFailure> ordered = new ArrayList<>(failures);
+        ordered.sort(java.util.Comparator.comparingInt(f -> f.failureClass().ordinal()));
+        Map<String, List<CheckFailure>> byLabel = new LinkedHashMap<>();
+        for (CheckFailure f : ordered) {
+            byLabel.computeIfAbsent(label(f, ref.applyAsInt(f)), k -> new ArrayList<>()).add(f);
+        }
+        return byLabel;
     }
 
     /** A rule's class, else the verdict, with its number in the {@code Verdicts (LLM):} list. */
@@ -128,8 +194,8 @@ final class MyPrsView {
     /** {@code Verdicts (LLM):} and its entries, then notes, then the LLM line (contracts/cli.md). */
     static List<Line> footer(MyPrsReport report) {
         List<Line> out = new ArrayList<>(verdicts(report).stream().map(Line::of).toList());
-        report.warnings().forEach(w -> out.add(Line.of("note: " + w)));
-        CiStatusView.llmLine(report.llm()).map(Line::of).ifPresent(out::add);
+        report.warnings().forEach(w -> out.add(new Line("note: " + w, Tone.WARN)));
+        CiStatusView.llmLine(report.llm()).map(l -> new Line(l, Tone.MUTED)).ifPresent(out::add);
         return out;
     }
 

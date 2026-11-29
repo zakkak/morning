@@ -30,6 +30,11 @@ public final class Table {
         return this;
     }
 
+    /** The rows, for tests. */
+    List<List<Cell>> rows() {
+        return List.copyOf(rows);
+    }
+
     /** Box-drawn table no wider than {@code width} where possible; OSC-8 links when asked; no colour. */
     public String renderBox(int width, boolean links) {
         return renderBox(width, links, false);

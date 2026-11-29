@@ -78,12 +78,13 @@ final class SummaryView {
         int n = 1;
         for (int i = 0; i < r.items().size(); i++) {
             Item it = r.items().get(i);
-            t.add(List.of(Cell.of(String.valueOf(n++)), Cell.of(label(it.category())), item(it), Cell.of(it.reason())));
+            t.add(List.of(Cell.of(String.valueOf(n++)), Cell.status(label(it.category()), tone(it.category())), item(it),
+                    Cell.of(it.reason())));
             boolean lastOfSection = it.category() == Category.REVIEWS && (i + 1 == r.items().size()
                     || !it.section().equals(r.items().get(i + 1).section()));
             if (lastOfSection && r.moreReviews().containsKey(it.section())) {
                 t.add(List.of(Cell.of(""), Cell.of(""), Cell.of("and " + r.moreReviews().get(it.section()) + " more in "
-                        + it.section()), Cell.of("")));
+                        + it.section(), Tone.MUTED), Cell.of("")));
             }
         }
         return t;
@@ -92,6 +93,14 @@ final class SummaryView {
     private static Cell item(Item it) {
         String text = it.title() == null ? it.ref() : it.ref() + " " + it.title();
         return new Cell(text, it.url());
+    }
+
+    static Tone tone(Category c) {
+        return switch (c) {
+            case CHANGES_REQUESTED, MY_CI_FAILURES, NEW_CI_FAILURES -> Tone.BAD;
+            case NEEDS_OWNER -> Tone.WARN;
+            case REVIEWS -> Tone.DEFAULT;
+        };
     }
 
     static String label(Category c) {
@@ -124,16 +133,16 @@ final class SummaryView {
             }
         }
         if (r.llmState() != null && !ranked(r) && !r.items().isEmpty()) {
-            out.add(Line.of("LLM ranking: " + switch (r.llmState()) {
+            out.add(new Line("LLM ranking: " + switch (r.llmState()) {
                 case "BUDGET" -> "not analysed (budget)";
                 case "LLM_ERROR" -> "not analysed (LLM error)";
                 case "UNREADABLE" -> "not analysed (unreadable answer)";
                 default -> "not analysed";
-            }));
+            }, Tone.MUTED));
         }
-        r.warnings().forEach(w -> out.add(Line.of("note: " + w)));
-        CiStatusView.llmLine(r.llm()).map(Line::of).ifPresent(out::add);
-        out.add(Line.of(r.runTotal().line()));
+        r.warnings().forEach(w -> out.add(new Line("note: " + w, Tone.WARN)));
+        CiStatusView.llmLine(r.llm()).map(l -> new Line(l, Tone.MUTED)).ifPresent(out::add);
+        out.add(new Line(r.runTotal().line(), Tone.MUTED));
         return out;
     }
 }

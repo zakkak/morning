@@ -13,6 +13,8 @@ import net.zakkak.morning.ci.CiStatusReport;
 import net.zakkak.morning.ci.GroupSummary;
 import net.zakkak.morning.ci.JobFailure;
 import net.zakkak.morning.ci.KnownIssue;
+import net.zakkak.morning.ci.KnownIssueStatus;
+import net.zakkak.morning.ci.Novelty;
 import net.zakkak.morning.ci.RootCause;
 import net.zakkak.morning.ci.RunGroup;
 import net.zakkak.morning.ci.TrackedIssue;
@@ -48,31 +50,58 @@ final class CiStatusView {
                 List<String> issueLines = new ArrayList<>();
                 List<String> issueUrls = new ArrayList<>();
                 List<String> statusLines = new ArrayList<>();
+                List<Tone> statusTones = new ArrayList<>();
                 for (TrackedIssue t : f.tracked()) {
                     issueLines.add(t.ref().toString());
                     issueUrls.add(t.ref().url());
                     statusLines.add("");
+                    statusTones.add(Tone.DEFAULT);
                     for (KnownIssue k : t.knownIssues()) {
                         issueLines.add(k.ref().toString());
                         issueUrls.add(k.url());
                         statusLines.add(k.status().label());
+                        statusTones.add(statusTone(k.status()));
                     }
                 }
+                Tone issuesTone = Tone.DEFAULT;
                 if (issueLines.isEmpty()) {
                     issueLines.add("none");
                     issueUrls.add(null);
+                    issuesTone = Tone.MUTED;
                 }
                 table.add(List.of(
                         new Cell(g.workflowName() + " / " + g.key().branch() + " / #" + g.latest().number(), g.latest().url()),
                         Cell.of(g.latest().event()),
                         Cell.lines(f.jobs().stream().map(Job::name).toList(), f.jobs().stream().map(Job::url).toList()),
-                        Cell.of(f.novelty().label()),
-                        Cell.lines(issueLines, issueUrls),
-                        Cell.of(String.join("\n", statusLines).stripTrailing()),
-                        Cell.of(rootCause(f.rootCause()))));
+                        Cell.status(f.novelty().label(), noveltyTone(f.novelty())),
+                        issuesTone == Tone.MUTED ? Cell.lines(issueLines, issueUrls, List.of(Tone.MUTED))
+                                : Cell.lines(issueLines, issueUrls),
+                        Cell.of(String.join("\n", statusLines).stripTrailing()).withLineTones(statusTones).asStatus(),
+                        Cell.of(rootCause(f.rootCause()), rootCauseTone(f.rootCause()))));
             }
         }
         return table;
+    }
+
+    static Tone noveltyTone(Novelty n) {
+        return switch (n) {
+            case NEW -> Tone.BAD;
+            case SEEN_BEFORE_DIFFERENT -> Tone.WARN;
+            case SEEN_BEFORE -> Tone.MUTED;
+        };
+    }
+
+    static Tone statusTone(KnownIssueStatus s) {
+        return switch (s) {
+            case NEEDS_OWNER -> Tone.BAD;
+            case BEING_WORKED_ON, FIX_IN_PROGRESS, PR_OPEN -> Tone.WARN;
+            case FIXED, PR_MERGED -> Tone.GOOD;
+            case CLOSED_NOT_PLANNED, PR_CLOSED -> Tone.MUTED;
+        };
+    }
+
+    static Tone rootCauseTone(RootCause r) {
+        return r.state() == RootCause.State.ANALYSED ? Tone.DEFAULT : Tone.MUTED;
     }
 
     static String rootCause(RootCause r) {
@@ -87,14 +116,15 @@ final class CiStatusView {
     static List<Line> footer(CiStatusReport r) {
         List<Line> out = new ArrayList<>();
         if (!r.green().isEmpty()) {
-            out.add(Line.of("All green: " + r.green().stream().map(g -> g.workflowName() + " (" + g.branch() + ")")
-                    .collect(Collectors.joining(", "))));
+            out.add(new Line("All green: " + r.green().stream().map(g -> g.workflowName() + " (" + g.branch() + ")")
+                    .collect(Collectors.joining(", ")), Tone.GOOD));
         }
         if (!r.cancelled().isEmpty()) {
-            out.add(Line.of("Cancelled: " + r.cancelled().stream().map(CiStatusView::cancelled).collect(Collectors.joining(", "))));
+            out.add(new Line("Cancelled: " + r.cancelled().stream().map(CiStatusView::cancelled).collect(Collectors.joining(", ")),
+                    Tone.MUTED));
         }
-        r.warnings().forEach(w -> out.add(Line.of("note: " + w)));
-        llmLine(r.llm()).map(Line::of).ifPresent(out::add);
+        r.warnings().forEach(w -> out.add(new Line("note: " + w, Tone.WARN)));
+        llmLine(r.llm()).map(l -> new Line(l, Tone.MUTED)).ifPresent(out::add);
         return out;
     }
 

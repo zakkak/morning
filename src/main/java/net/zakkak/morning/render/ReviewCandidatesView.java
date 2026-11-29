@@ -38,9 +38,9 @@ final class ReviewCandidatesView {
             table.add(List.of(
                     new Cell("#" + c.pr().number(), c.pr().url()),
                     Cell.of(c.pr().title()),
-                    Cell.of(size(c)),
-                    Cell.of(why(c)),
-                    Cell.of(matches(c)),
+                    Cell.of(size(c), c.tooBig() ? Tone.WARN : Tone.DEFAULT),
+                    Cell.of(why(c)).withLineTones(whyTones(c)),
+                    Cell.of(matches(c), matches(c).equals("—") ? Tone.MUTED : Tone.DEFAULT),
                     Cell.of(score(c.score()))));
         }
         return table;
@@ -51,6 +51,21 @@ final class ReviewCandidatesView {
         String facts = WhyFacts.sentence(c.why());
         String llm = c.hint() == null ? "" : c.hint().label();
         return llm.isEmpty() ? facts : facts + "\n" + llm;
+    }
+
+    /** The facts line in the default tone, the LLM line (still labelled in text) muted (006). */
+    static List<Tone> whyTones(Candidate c) {
+        if (c.hint() == null || c.hint().label().isEmpty()) {
+            return List.of();
+        }
+        List<Tone> tones = new java.util.ArrayList<>();
+        for (String l : WhyFacts.sentence(c.why()).split("\n", -1)) {
+            tones.add(Tone.DEFAULT);
+        }
+        for (String l : c.hint().label().split("\n", -1)) {
+            tones.add(Tone.MUTED);
+        }
+        return tones;
     }
 
     /** The interests that made the PR relevant; review requests and re-reviews are in Why. */
@@ -87,8 +102,8 @@ final class ReviewCandidatesView {
             }
             out.add(Line.of("Blocked on their authors: " + String.join(", ", items)));
         }
-        r.warnings().forEach(w -> out.add(Line.of("note: " + w)));
-        CiStatusView.llmLine(r.llm()).map(Line::of).ifPresent(out::add);
+        r.warnings().forEach(w -> out.add(new Line("note: " + w, Tone.WARN)));
+        CiStatusView.llmLine(r.llm()).map(l -> new Line(l, Tone.MUTED)).ifPresent(out::add);
         return out;
     }
 }
