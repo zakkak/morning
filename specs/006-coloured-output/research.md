@@ -140,4 +140,4 @@ Read-only, `--no-llm`, through `script` for a terminal, `COLUMNS=140`, on the re
 - Plain output, counting `ESC` bytes (`ESC[` for the terminal cases): piped default 0, piped
   `--format tty` 0, `NO_COLOR=1` in a terminal 0, `TERM=dumb` 0; `NO_COLOR=` (empty) coloured.
 - `./mvnw verify -Dnative -Dquarkus.native.container-build=true`: 70 native launch tests pass.
-- SC-006 (readability, dark and light theme) is the maintainer's judgement; not yet recorded.
+- SC-006 (readability): judged OK by the maintainer on 2026-11-29.
