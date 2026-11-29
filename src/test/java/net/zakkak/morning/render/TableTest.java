@@ -71,4 +71,35 @@ class TableTest {
                 .renderMarkdown();
         assertTrue(md.contains("| [a/b#1](https://x/1) | a \\| b<br>c |"), md);
     }
+
+    private static Table wide() {
+        return new Table(List.of("PR", "Title", "CI"))
+                .add(List.of(Cell.of("a/b#1"), Cell.of("日本語のタイトル Fix 🐛 in ✅ checks"), Cell.of("passing")))
+                .add(List.of(Cell.of("a/b#2"), Cell.of("e\u0301te\u0301 👨‍👩‍👧 " + "日".repeat(50)), Cell.of("✗ 2 failing")))
+                .add(List.of(Cell.of("a/b#3"), Cell.of("plain"), Cell.of("⚠️ pending")));
+    }
+
+    /** Spec 006 US4, SC-003: wide and zero-width characters keep every line equally wide. */
+    @Test
+    void wideCharactersKeepLinesAligned() {
+        for (int width : new int[] { 40, 60, 92, 120 }) {
+            String out = strip(wide().renderBox(width, true));
+            String[] lines = out.split("\n");
+            int first = DisplayWidth.of(lines[0]);
+            for (String line : lines) {
+                assertEquals(first, DisplayWidth.of(line), width + ": " + line + "\n" + out);
+            }
+            assertTrue(first <= width, width + ": table is " + first + " wide\n" + out);
+            String flat = out.replaceAll("[│ ]", "").replace("\n", "");
+            assertTrue(flat.contains("日".repeat(50).substring(0, 10)), width + ": text lost\n" + out);
+            assertTrue(flat.contains("👨‍👩‍👧"), width + ": emoji sequence split\n" + out);
+        }
+    }
+
+    @Test
+    void wideWordsSplitBetweenCharacters() {
+        assertEquals(List.of("日本語の", "タイトル"), Table.wrap("日本語のタイトル", 8));
+        assertEquals(List.of("日本語", "のタイ", "トル"), Table.wrap("日本語のタイトル", 7));
+        assertEquals(List.of("e\u0301e\u0301", "e\u0301"), Table.wrap("e\u0301e\u0301e\u0301", 2));
+    }
 }

@@ -5,8 +5,8 @@ import java.util.List;
 
 /**
  * A minimal table renderer (architecture.md, "Rendering"): cells wrap to fit the width and rows
- * grow taller; nothing is truncated. Widths count code points, so wide characters (CJK, emoji)
- * may misalign — a known limitation.
+ * grow taller; nothing is truncated. Widths are terminal columns ({@link DisplayWidth}), so emoji
+ * and CJK text stay aligned; terminals that disagree about some emoji may still misalign.
  */
 public final class Table {
 
@@ -192,15 +192,27 @@ public final class Table {
         return lines;
     }
 
-    /** Split after the last '/', '-', ',', '#' or '.' that fits, else at the width. */
+    /**
+     * Split after the last '/', '-', ',', '#' or '.' that fits, else at the width; never inside a
+     * grapheme cluster ({@link DisplayWidth#fit}).
+     */
     private static int breakPoint(String word, int width) {
-        int hard = word.offsetByCodePoints(0, width);
+        int hard = DisplayWidth.fit(word, width);
         for (int i = hard; i > hard / 3; i--) {
-            if ("/-,#.".indexOf(word.charAt(i - 1)) >= 0) {
+            if ("/-,#.".indexOf(word.charAt(i - 1)) >= 0 && !continues(word, i)) {
                 return i;
             }
         }
         return hard;
+    }
+
+    /** Whether the character at {@code i} belongs to the cluster before it (a mark or a joiner). */
+    private static boolean continues(String word, int i) {
+        if (i >= word.length()) {
+            return false;
+        }
+        int type = Character.getType(word.codePointAt(i));
+        return type == Character.NON_SPACING_MARK || type == Character.ENCLOSING_MARK || type == Character.FORMAT;
     }
 
     private static int longestLine(String text) {
@@ -220,7 +232,7 @@ public final class Table {
     }
 
     static int length(CharSequence s) {
-        return Character.codePointCount(s, 0, s.length());
+        return DisplayWidth.of(s);
     }
 
     private static int sum(int[] values) {
