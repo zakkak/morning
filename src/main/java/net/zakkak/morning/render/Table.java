@@ -45,17 +45,18 @@ public final class Table {
      * status symbols, 006) when asked. Without colour the output is exactly as before 006.
      */
     public String renderBox(int width, boolean links, boolean colour) {
-        int[] widths = columnWidths(width);
+        List<List<Cell>> shown = colour ? rows.stream().map(r -> r.stream().map(Table::withSymbol).toList()).toList() : rows;
+        int[] widths = columnWidths(width, shown);
         StringBuilder out = new StringBuilder();
         border(out, widths, '┌', '┬', '┐');
         List<Cell> headerCells = headers.stream().map(h -> Cell.of(h, Tone.HEADING)).toList();
         line(out, headerCells, widths, false, colour);
         border(out, widths, '├', '┼', '┤');
-        for (int r = 0; r < rows.size(); r++) {
+        for (int r = 0; r < shown.size(); r++) {
             if (r > 0) {
                 border(out, widths, '├', '┼', '┤');
             }
-            line(out, rows.get(r), widths, links, colour);
+            line(out, shown.get(r), widths, links, colour);
         }
         border(out, widths, '└', '┴', '┘');
         return out.toString();
@@ -91,6 +92,29 @@ public final class Table {
      * {@value #MIN_COLUMN}. Below that the table overflows rather than truncating.
      */
     int[] columnWidths(int width) {
+        return columnWidths(width, rows);
+    }
+
+    /**
+     * A status cell's lines with their tone's symbol in front (006 US3). Applied before widths are
+     * computed, so the symbol counts towards the column width; empty lines and tones without a
+     * symbol are left alone.
+     */
+    static Cell withSymbol(Cell c) {
+        if (!c.status()) {
+            return c;
+        }
+        String[] paragraphs = c.text().split("\n", -1);
+        for (int p = 0; p < paragraphs.length; p++) {
+            String symbol = c.toneOf(p).symbol();
+            if (symbol != null && !paragraphs[p].isBlank()) {
+                paragraphs[p] = symbol + " " + paragraphs[p];
+            }
+        }
+        return new Cell(String.join("\n", paragraphs), c.url(), c.lineUrls(), c.tone(), c.lineTones(), true);
+    }
+
+    private int[] columnWidths(int width, List<List<Cell>> rows) {
         int n = headers.size();
         int[] natural = new int[n];
         int[] word = new int[n];

@@ -160,4 +160,44 @@ class TableTest {
                     "width " + width);
         }
     }
+
+    private static Table statuses(boolean symbolsAsText) {
+        java.util.function.BiFunction<String, Tone, Cell> cell = (text, tone) -> symbolsAsText
+                ? Cell.of(tone.symbol() == null ? text : tone.symbol() + " " + text)
+                : Cell.status(text, tone);
+        return new Table(List.of("PR", "Review", "Title"))
+                .add(List.of(Cell.of("a/b#1"), cell.apply("approved", Tone.GOOD), Cell.of(LONG_TITLE)))
+                .add(List.of(Cell.of("a/b#2"), cell.apply("review required", Tone.WARN), Cell.of("short")))
+                .add(List.of(Cell.of("a/b#3"), cell.apply("—", Tone.MUTED), Cell.of("日本語")));
+    }
+
+    /** Spec 006 US3: symbols only with colour, counted in the width; SC-004 with symbols. */
+    @Test
+    void statusSymbolsOnlyWithColour() {
+        String plain = statuses(false).renderBox(200, false, false);
+        String coloured = stripSgr(statuses(false).renderBox(200, false, true));
+        assertTrue(plain.contains("│ approved "), plain);
+        assertFalse(plain.contains("✓"), plain);
+        assertTrue(coloured.contains("│ ✓ approved "), coloured);
+        assertTrue(coloured.contains("│ ● review required │"), coloured);
+        assertTrue(coloured.contains("│ —      "), "muted cells get no symbol\n" + coloured);
+        assertEquals(DisplayWidth.of(plain.split("\n")[0]) + 2, DisplayWidth.of(coloured.split("\n")[0]),
+                "the status column widens by the symbol and its space");
+        for (int width : new int[] { 40, 60, 92, 120 }) {
+            String out = stripSgr(statuses(false).renderBox(width, false, true));
+            int first = DisplayWidth.of(out.split("\n")[0]);
+            for (String line : out.split("\n")) {
+                assertEquals(first, DisplayWidth.of(line), width + ": " + line + "\n" + out);
+            }
+            assertEquals(statuses(true).renderBox(width, false, false), out, "SC-004 at " + width);
+        }
+    }
+
+    @Test
+    void symbolsGoOnEachNonEmptyLine() {
+        Cell c = Cell.lines(List.of("", "Needs owner", "Closed (not planned)"), java.util.Arrays.asList(null, null, null),
+                List.of(Tone.DEFAULT, Tone.BAD, Tone.MUTED)).asStatus();
+        assertEquals("\n✗ Needs owner\nClosed (not planned)", Table.withSymbol(c).text());
+        assertEquals("x", Table.withSymbol(Cell.of("x", Tone.GOOD)).text(), "not a status cell");
+    }
 }

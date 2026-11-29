@@ -82,10 +82,10 @@
 
 **Independent Test**: status cells start with their symbol when colour is on, never when off; tables stay aligned.
 
-- [ ] T028 [US3] In `M/render/Table.java`, when `colour` is on and a cell has `status == true`, prefix each non-empty line whose tone has a symbol with `symbol + " "` *before* computing widths and wrapping, so the symbol counts towards the column width; MUTED and DEFAULT lines get no symbol; with colour off nothing is added
-- [ ] T029 [P] [US3] Add tests to `T/render/TableTest.java`: `Cell.status("approved", GOOD)` renders `✓ approved` with colour and `approved` without; a status column whose widest value gains a symbol widens by 2; every line has the same display width with symbols at widths 60, 92, 120; with style codes removed, output equals the uncoloured rendering of the same table whose status cells' text already starts with `symbol + " "` (SC-004)
-- [ ] T030 [P] [US3] Extend `T/render/ToneMappingTest.java`: every column marked "Status" in the contract is built with `status == true`, and no other column is
-- [ ] T031 [US3] Run `./mvnw verify`
+- [X] T028 [US3] In `M/render/Table.java`, when `colour` is on and a cell has `status == true`, prefix each non-empty line whose tone has a symbol with `symbol + " "` *before* computing widths and wrapping, so the symbol counts towards the column width; MUTED and DEFAULT lines get no symbol; with colour off nothing is added
+- [X] T029 [P] [US3] Add tests to `T/render/TableTest.java`: `Cell.status("approved", GOOD)` renders `✓ approved` with colour and `approved` without; a status column whose widest value gains a symbol widens by 2; every line has the same display width with symbols at widths 60, 92, 120; with style codes removed, output equals the uncoloured rendering of the same table whose status cells' text already starts with `symbol + " "` (SC-004)
+- [X] T030 [P] [US3] Extend `T/render/ToneMappingTest.java`: every column marked "Status" in the contract is built with `status == true`, and no other column is
+- [X] T031 [US3] Run `./mvnw verify`
 
 ## Phase 7: Polish & cross-cutting
 
