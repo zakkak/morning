@@ -83,7 +83,7 @@ final class PrJson {
         return new CheckAttempts(text(pr, "id"), byName);
     }
 
-    /** Open PRs of one repository, from the {@code others} block of BaseAndAttempts. */
+    /** Open PRs of one repository, from the {@code others} block of AttemptsAndPeers. */
     static List<PeerPr> peers(JsonNode repo) {
         List<PeerPr> peers = new ArrayList<>();
         for (JsonNode pr : repo.path("pullRequests").path("nodes")) {

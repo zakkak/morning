@@ -14,7 +14,8 @@ import java.util.regex.Pattern;
 public enum Query {
     MY_PRS("my-prs", "MyPrs"),
     PR_CHECKS_PAGE("pr-checks-page", "PrChecksPage"),
-    BASE_AND_ATTEMPTS("base-and-attempts", "BaseAndAttempts"),
+    ATTEMPTS_AND_PEERS("attempts-and-peers", "AttemptsAndPeers"),
+    BASE_HISTORY("base-history", "BaseHistory"),
     TRACKING_ISSUES("tracking-issues", "TrackingIssues"),
     ISSUE_STATUS("issue-status", "IssueStatus"),
     TOOL_ISSUE("tool-issue", "ToolIssue"),

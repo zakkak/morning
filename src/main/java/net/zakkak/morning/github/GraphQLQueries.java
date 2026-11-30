@@ -18,8 +18,8 @@ import io.smallrye.graphql.client.dynamic.api.DynamicGraphQLClient;
 /**
  * Runs the checked-in {@link Query} documents, with values only as variables. The single place
  * that touches {@link DynamicGraphQLClient} besides its producer (ArchUnit-enforced). Counts
- * requests for SC-001. Retries GitHub's transient 502/503/504 twice (003 research R2): every
- * query is read-only, so a retry is safe.
+ * requests for SC-001. Retries GitHub's transient failures twice (003 research R2, see
+ * {@link #isTransient}): every query is read-only, so a retry is safe.
  */
 public final class GraphQLQueries implements AutoCloseable {
 
@@ -56,13 +56,21 @@ public final class GraphQLQueries implements AutoCloseable {
         }
     }
 
-    /** True for an HTTP 502, 503 or 504 from the client; never for GraphQL errors or parse failures. */
+    /**
+     * True for an HTTP 502, 503 or 504; for an HTTP 200 whose body is not a GraphQL document
+     * (GitHub's "Unicorn!" page for a request that took too long); and for a connection GitHub
+     * closed. Never for GraphQL errors or other statuses.
+     */
     static boolean isTransient(Throwable cause) {
         for (Throwable t = cause; t != null; t = t.getCause()) {
-            Matcher m = STATUS.matcher(String.valueOf(t.getMessage()));
+            String message = String.valueOf(t.getMessage());
+            Matcher m = STATUS.matcher(message);
             if (m.find()) {
                 String code = m.group(1);
-                return code.equals("502") || code.equals("503") || code.equals("504");
+                return code.equals("502") || code.equals("503") || code.equals("504") || code.equals("200");
+            }
+            if (message.contains("Connection was closed")) {
+                return true;
             }
         }
         return false;

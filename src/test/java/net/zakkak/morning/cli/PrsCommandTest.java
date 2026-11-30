@@ -80,7 +80,8 @@ class PrsCommandTest {
         wiremock.resetRequests();
         stub("MyPrs", "search.json");
         stub("PrChecksPage", "checks-page.json");
-        stub("BaseAndAttempts", "base-and-attempts.json");
+        stub("AttemptsAndPeers", "attempts-and-peers.json");
+        BaseHistoryStubs.register(wiremock, Path.of("src/test/resources/fixtures/my-prs"));
     }
 
     private void stub(String operation, String fixture) throws IOException {
@@ -153,13 +154,44 @@ class PrsCommandTest {
 
         // Other people's PRs are fetched only for the repo that needs rule C.
         List<LoggedRequest> base = wiremock.find(postRequestedFor(urlEqualTo("/graphql"))
-                .withRequestBody(matchingJsonPath("$.operationName", equalTo("BaseAndAttempts"))));
+                .withRequestBody(matchingJsonPath("$.operationName", equalTo("AttemptsAndPeers"))));
         assertEquals(List.of("REPO_delta"), JSON.readTree(base.get(0).getBodyAsString()).path("variables")
                 .path("repoIds").valueStream().map(JsonNode::asText).toList());
 
-        // SC-001: search, one page, base-and-attempts.
-        assertEquals(3, report.path("apiRequests").asInt());
-        assertEquals(3, requests());
+        // SC-001: search, one page, attempts-and-peers, and one per failing PRs' base branch
+        // (alpha, beta, delta).
+        assertEquals(6, report.path("apiRequests").asInt());
+        assertEquals(6, requests());
+        for (String ref : List.of("REF_alpha_main", "REF_beta_main", "REF_delta_main")) {
+            assertEquals(1, wiremock.find(postRequestedFor(urlEqualTo("/graphql"))
+                    .withRequestBody(matchingJsonPath("$.operationName", equalTo("BaseHistory")))
+                    .withRequestBody(matchingJsonPath("$.variables.refId", equalTo(ref)))).size(), ref);
+        }
+        assertNoSecret(result);
+    }
+
+    /** A base branch GitHub cannot answer for only skips "fails on base" there, with a note. */
+    @Test
+    void failedBaseHistoryOnlySkipsThatRule(QuarkusMainLauncher launcher) throws IOException {
+        wiremock.register(post(urlEqualTo("/graphql")).atPriority(0)
+                .withRequestBody(matchingJsonPath("$.operationName", equalTo("BaseHistory")))
+                .withRequestBody(matchingJsonPath("$.variables.refId", equalTo("REF_alpha_main")))
+                .willReturn(aResponse().withStatus(504).withBody("<html>Gateway Timeout</html>")));
+
+        LaunchResult result = launcher.launch("--no-llm", "--config", CONFIG, "prs", "--format", "json");
+
+        assertEquals(0, result.exitCode(), result.getErrorOutput());
+        JsonNode report = JSON.readTree(result.getOutput());
+        JsonNode pr2 = report.path("prs").valueStream().filter(p -> p.path("number").asInt() == 2).findFirst().orElseThrow();
+        // #2's build failed on base too (jsonReportIsSortedAndClassified); without the history it is unknown.
+        assertEquals("CI_FAILURE", pr2.path("group").asText());
+        assertEquals("NOT_ANALYSED", pr2.path("failures").get(0).path("class").asText());
+        String note = report.path("warnings").get(0).asText();
+        assertTrue(note.startsWith("base branch example-org/alpha main not checked for \"fails on base\": "
+                + "GitHub request BaseHistory failed: "), note);
+        assertTrue(note.contains("Code=504") && !note.contains("Gateway Timeout</html>"), "status line only: " + note);
+        // 2 retries for alpha; beta's history still classifies #3.
+        assertEquals(6 + 2, report.path("apiRequests").asInt());
         assertNoSecret(result);
     }
 

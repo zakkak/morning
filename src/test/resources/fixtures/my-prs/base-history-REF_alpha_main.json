@@ -1,0 +1,52 @@
+{
+ "data": {
+  "base": {
+   "id": "REF_alpha_main",
+   "target": {
+    "history": {
+     "nodes": [
+      {
+       "oid": "a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3",
+       "committedDate": "2026-11-12T10:00:00Z",
+       "statusCheckRollup": null
+      },
+      {
+       "oid": "a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2",
+       "committedDate": "2026-11-11T10:00:00Z",
+       "statusCheckRollup": {
+        "contexts": {
+         "nodes": [
+          {
+           "__typename": "CheckRun",
+           "name": "build",
+           "status": "COMPLETED",
+           "conclusion": "FAILURE",
+           "completedAt": "2026-11-10T00:00:00Z"
+          }
+         ]
+        }
+       }
+      },
+      {
+       "oid": "a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+       "committedDate": "2026-11-10T10:00:00Z",
+       "statusCheckRollup": {
+        "contexts": {
+         "nodes": [
+          {
+           "__typename": "CheckRun",
+           "name": "build",
+           "status": "COMPLETED",
+           "conclusion": "SUCCESS",
+           "completedAt": "2026-11-10T00:00:00Z"
+          }
+         ]
+        }
+       }
+      }
+     ]
+    }
+   }
+  }
+ }
+}

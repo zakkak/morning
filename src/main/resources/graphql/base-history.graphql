@@ -1,0 +1,42 @@
+# Run once per distinct base branch of a failing PR (research R4): the last 30 commits of
+# the branch, with their checks, to tell whether a failing check also fails on base.
+# One branch per request: a busy branch alone takes several seconds (graalvm/mandrel
+# `default`: 7.3 s on 2026-11-30), and several in one request exceeded GitHub's ~10 s limit.
+# $refId is a Ref node ID from MyPrs, passed as a variable.
+query BaseHistory($refId: ID!) {
+  base: node(id: $refId) {
+    ... on Ref {
+      id
+      target {
+        ... on Commit {
+          history(first: 30) {
+            nodes {
+              oid
+              committedDate
+              statusCheckRollup {
+                contexts(first: 100) {
+                  nodes { ...CheckFields }
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}
+
+fragment CheckFields on StatusCheckRollupContext {
+  __typename
+  ... on CheckRun {
+    name
+    status
+    conclusion
+    completedAt
+  }
+  ... on StatusContext {
+    context
+    state
+    createdAt
+  }
+}

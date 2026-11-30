@@ -1,0 +1,53 @@
+{
+ "data": {
+  "base": {
+   "id": "REF_beta_main",
+   "target": {
+    "history": {
+     "nodes": [
+      {
+       "oid": "b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2",
+       "committedDate": "2026-11-12T10:00:00Z",
+       "statusCheckRollup": {
+        "contexts": {
+         "nodes": [
+          {
+           "__typename": "CheckRun",
+           "name": "test",
+           "status": "COMPLETED",
+           "conclusion": "SUCCESS",
+           "completedAt": "2026-11-10T00:00:00Z"
+          },
+          {
+           "__typename": "StatusContext",
+           "context": "ci/page-two",
+           "state": "PENDING",
+           "createdAt": "2026-11-10T00:00:00Z"
+          }
+         ]
+        }
+       }
+      },
+      {
+       "oid": "b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1",
+       "committedDate": "2026-11-11T10:00:00Z",
+       "statusCheckRollup": {
+        "contexts": {
+         "nodes": [
+          {
+           "__typename": "CheckRun",
+           "name": "test",
+           "status": "COMPLETED",
+           "conclusion": "FAILURE",
+           "completedAt": "2026-11-10T00:00:00Z"
+          }
+         ]
+        }
+       }
+      }
+     ]
+    }
+   }
+  }
+ }
+}

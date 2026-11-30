@@ -100,6 +100,21 @@ Quarkus 3.40.1 BOM, and GitHub's live GraphQL API (read-only queries).
 - **Spec impact:** FR-003 and acceptance scenario 2 say "base branch's latest commit". The
   plan reads that as "most recent base commit carrying the same check". SC-001 (3
   requests or fewer) still holds: search, base history, and at most one paging request.
+- **Update (2026-11-30): one request per base branch.** `BaseAndAttempts` failed on every live
+  run for two days (HTTP 504 after the retries, sometimes a 200 with GitHub's "Unicorn!" page or
+  a closed connection), while githubstatus.com reported no incident. Timed alone, read-only,
+  for the maintainer's 6 failing PRs: `attempts` and `others` answered; `bases` for the 5
+  branches got a 504. Per branch: graalvm/mandrel `default` 7.3 s (331 KB; every push adds
+  skipped Nightly runs), oracle/graal `master` 3.1 s, quarkusio/quarkus `main` 2.0 s, the other
+  two under 1 s. All 5 at depth 20 took 6.6 s, at depth 10 4.2 s.
+  - **Decision:** `base-history.graphql` (`node(id: $refId)`, depth 30 kept), one request per
+    distinct base branch; `attempts` and `others` stay together in `attempts-and-peers.graphql`.
+    A failed branch request becomes a note and leaves that branch's checks to the other rules,
+    instead of failing the section. SC-001 is amended to "+1 per distinct base branch".
+  - **Alternative:** one request for all branches with a shallower history (15). It keeps the
+    request count but sees fewer commits with checks (oracle/graal: 6 of 30 above) and still
+    grows with the number of branches.
+  - The retry now also covers a 200 that is not a GraphQL document and a closed connection.
 
 ## R5. "Likely flaky"
 

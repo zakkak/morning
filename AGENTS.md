@@ -170,7 +170,9 @@ These summarise the constitution:
 - **GraphQL page timeouts.** GitHub answers HTTP 502 when a GraphQL request takes more than about
   10 s. `files`, the head commit's `statusCheckRollup` and `reviewDecision` are the expensive
   fields (1–4 s each per 100 PRs). Scan light, then fetch details with `nodes(ids:)` for the few
-  rows that need them (003 research R1). `GraphQLQueries` retries 502/503/504 twice.
+  rows that need them (003 research R1). `GraphQLQueries` retries 502/503/504, a 200 that is not
+  GraphQL (GitHub's "Unicorn!" page) and a closed connection twice. Base-branch history is one
+  request per branch: one branch alone took 7.3 s (001 research R4, update of 2026-11-30).
 - **Open-PR scans.** `search` with `is:pr is:open -is:draft -author:@me` beats
   `repository.pullRequests(states: OPEN)`: drafts and my own PRs are dropped on the server. Search
   returns at most 1,000 results.

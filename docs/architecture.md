@@ -66,7 +66,7 @@ Common options:
 | Data | Client | How |
 |---|---|---|
 | My open PRs, reviews, checks | GraphQL | `my-prs.graphql`: `search` (org filters as `org:`/`-org:` qualifiers), `reviewDecision`, the head commit's `statusCheckRollup`. `contexts` are paged with `pr-checks-page.graphql` when there are more than 100 checks. |
-| Base-branch checks, earlier attempts, other people's PRs | GraphQL | `base-and-attempts.graphql`, one request, only when some check fails: `nodes(ids: $refIds)` → the last 30 base commits with their checks; `nodes(ids: $prIds)` → `checkSuites { checkRuns(filterBy: {checkType: ALL}) }` on each failing PR's head commit; `nodes(ids: $repoIds)` → the 30 most recently updated open PRs, only for repos where I have no other PR on that base (rule C). |
+| Base-branch checks, earlier attempts, other people's PRs | GraphQL | Only when some check fails. `base-history.graphql`, one request per distinct base branch of a failing PR: `node(id: $refId)` → the last 30 base commits with their checks (one branch can take 7 s; all of them in one request went past GitHub's limit). A failed request leaves "fails on base" out for that branch, with a note. `attempts-and-peers.graphql`, one request: `nodes(ids: $prIds)` → `checkSuites { checkRuns(filterBy: {checkType: ALL}) }` on each failing PR's head commit; `nodes(ids: $repoIds)` → the 30 most recently updated open PRs, only for repos where I have no other PR on that base (rule C). |
 | Tracking-issue comments and latest reopen | GraphQL | `tracking-issues.graphql`: 20 fixed alias slots (`@skip`), `comments(last: 30)` plus `timelineItems(last: 1, REOPENED_EVENT)` |
 | Linked issue status | GraphQL | `issue-status.graphql`: 50 fixed alias slots, `issueOrPullRequest`: `state`, `stateReason`, `assignees`, `closedByPullRequestsReferences(includeClosedPrs: true)`, cross-references (best effort) |
 | LLM tools: issue, search, file | GraphQL | `tool-issue.graphql`, `tool-search-issues.graphql`, `tool-file.graphql`; values as variables |
@@ -276,8 +276,9 @@ dumps the records.
 
 ## My-PRs analysis (spec 001)
 
-1. **Fetch** (at most 2 requests, plus 1 per extra page of checks): search, then paging,
-   then base-and-attempts if anything fails.
+1. **Fetch** (1 request, plus 1 per extra page of checks; if anything fails, 1 more plus 1 per
+   distinct base branch of a failing PR): search, then paging, then attempts-and-peers and
+   each base branch's history.
 2. **Classify** each failing check, first match wins:
    - *unrelated (fails on base)*: the most recent of the last 30 base commits that
      finished a check with the same name failed it;

@@ -1,32 +1,12 @@
-# Run only when some PR has a failing check (research R4, R5, R11). One request for all:
-#  - bases: the last 30 commits of each distinct base branch, with their checks, to tell
-#    whether a failing check also fails on base;
+# Run only when some PR has a failing check (research R5, R11). One request for both:
 #  - attempts: every check run (all attempts) on each failing PR's head commit, to spot
 #    checks that failed but passed in an earlier attempt;
 #  - others: recently updated open PRs by anyone, only for repositories where I have no
 #    other open PR on the same base to compare with (an empty list otherwise).
+# The base branches' histories are a separate request per branch (base-history.graphql):
+# together they took GitHub past its ~10 s limit (research R4, update of 2026-11-30).
 # Values are node IDs from MyPrs, passed as variables.
-query BaseAndAttempts($refIds: [ID!]!, $prIds: [ID!]!, $repoIds: [ID!]!) {
-  bases: nodes(ids: $refIds) {
-    ... on Ref {
-      id
-      target {
-        ... on Commit {
-          history(first: 30) {
-            nodes {
-              oid
-              committedDate
-              statusCheckRollup {
-                contexts(first: 100) {
-                  nodes { ...CheckFields }
-                }
-              }
-            }
-          }
-        }
-      }
-    }
-  }
+query AttemptsAndPeers($prIds: [ID!]!, $repoIds: [ID!]!) {
   attempts: nodes(ids: $prIds) {
     ... on PullRequest {
       id

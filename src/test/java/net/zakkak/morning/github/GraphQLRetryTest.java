@@ -16,11 +16,16 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 import com.github.tomakehurst.wiremock.WireMockServer;
+import com.github.tomakehurst.wiremock.http.Fault;
 import com.github.tomakehurst.wiremock.stubbing.Scenario;
 
 import io.smallrye.graphql.client.dynamic.api.DynamicGraphQLClientBuilder;
 
-/** 003 research R2: transient 502/503/504 are retried twice; nothing else is. */
+/**
+ * 003 research R2: transient failures are retried twice: HTTP 502/503/504, a 200 that is not a
+ * GraphQL document (GitHub's error page) and a closed connection. GraphQL errors and auth
+ * failures are not.
+ */
 class GraphQLRetryTest {
 
     private static final String BAD_GATEWAY = "<html><head><title>502 Bad Gateway</title></head></html>";
@@ -81,10 +86,29 @@ class GraphQLRetryTest {
         assertEquals(1, github.requests());
     }
 
+    /** GitHub sometimes answers a slow request with HTTP 200 and its "Unicorn!" HTML page. */
     @Test
-    void unparsableSuccessIsNotRetried() {
+    void errorPageWithOkStatusIsRetried() {
+        respond(Scenario.STARTED, "ok", 200, "<html><title>Unicorn! · GitHub</title></html>");
+        respond("ok", "ok", 200, DATA);
+        assertEquals("zakkak", github.execute(Query.MY_PRS, Map.of("q", "x")).path("viewer").path("login").asText());
+        assertEquals(2, github.requests());
+    }
+
+    @Test
+    void unparsableSuccessGivesUpAfterTwoRetries() {
         respond(Scenario.STARTED, Scenario.STARTED, 200, "not json");
-        assertThrows(GitHubException.class, () -> github.execute(Query.MY_PRS, Map.of("q", "x")));
-        assertEquals(1, github.requests());
+        GitHubException e = assertThrows(GitHubException.class, () -> github.execute(Query.MY_PRS, Map.of("q", "x")));
+        assertTrue(e.getMessage().contains("Code=200"), e.getMessage());
+        assertEquals(3, github.requests());
+    }
+
+    @Test
+    void closedConnectionIsRetried() {
+        wm.stubFor(post(urlEqualTo("/graphql")).inScenario("retry").whenScenarioStateIs(Scenario.STARTED)
+                .willReturn(aResponse().withFault(Fault.EMPTY_RESPONSE)).willSetStateTo("ok"));
+        respond("ok", "ok", 200, DATA);
+        assertEquals("zakkak", github.execute(Query.MY_PRS, Map.of("q", "x")).path("viewer").path("login").asText());
+        assertEquals(2, github.requests());
     }
 }

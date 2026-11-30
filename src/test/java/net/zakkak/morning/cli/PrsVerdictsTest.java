@@ -92,7 +92,8 @@ class PrsVerdictsTest {
         wiremock.resetMappings();
         wiremock.resetRequests();
         graphql("MyPrs", "search.json");
-        graphql("BaseAndAttempts", "base-and-attempts.json");
+        graphql("AttemptsAndPeers", "attempts-and-peers.json");
+        BaseHistoryStubs.register(wiremock, Path.of(FIXTURES));
         graphql("PrRelatedness", "pr-relatedness.json");
         wiremock.register(get(urlPathEqualTo(REPO)).willReturn(aResponse().withHeader("Content-Type", "application/json")
                 .withBody("{\"full_name\": \"example-org/alpha\", \"name\": \"alpha\", \"owner\": {\"login\": \"example-org\"}, \"url\": \"" + server.baseUrl() + REPO + "\"}")));
@@ -208,9 +209,9 @@ class PrsVerdictsTest {
         assertFalse(p12.path("actions").toString().contains("FIX_CI"));
         assertEquals(List.of(11, 12), doc.path("prs").valueStream().map(p -> p.path("number").asInt()).toList());
         assertEquals(2, doc.path("llm").path("calls").asInt());
-        // R13: 1 search + 1 base-and-attempts + 1 files request; 1 REST for the repository and 2 per
-        // uncached job (501, 502, 503, 601)
-        assertEquals(3 + 1 + 8, doc.path("apiRequests").asInt());
+        // R13: 1 search + 1 attempts-and-peers + 1 base branch + 1 files request; 1 REST for the
+        // repository and 2 per uncached job (501, 502, 503, 601)
+        assertEquals(4 + 1 + 8, doc.path("apiRequests").asInt());
         assertEquals(1 + 8, restRequests());
     }
 
@@ -258,7 +259,7 @@ class PrsVerdictsTest {
         assertEquals("NOT_ANALYSED", verdict(pr(doc, 12), "docs build").path("state").asText());
         assertEquals("CI_FAILURE", pr(doc, 12).path("group").asText());
         assertTrue(doc.path("llm").isNull());
-        assertEquals(2, doc.path("apiRequests").asInt(), "SC-001 unchanged");
+        assertEquals(3, doc.path("apiRequests").asInt(), "SC-001: search, attempts-and-peers, 1 base branch");
     }
 
     @Test

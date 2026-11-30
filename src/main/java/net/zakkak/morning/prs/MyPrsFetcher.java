@@ -11,18 +11,22 @@ import com.fasterxml.jackson.databind.JsonNode;
 
 import jakarta.enterprise.context.ApplicationScoped;
 import net.zakkak.morning.config.MyPrsSection;
+import net.zakkak.morning.github.GitHubException;
 import net.zakkak.morning.github.GraphQLQueries;
 import net.zakkak.morning.github.Query;
 
 /**
- * Fetches and analyses one {@code my-prs} section with at most 2 requests plus 1 per extra page of
- * checks (SC-001):
+ * Fetches and analyses one {@code my-prs} section with 1 request, plus 1 per extra page of checks
+ * and, when some check fails, 1 plus 1 per distinct base branch of a failing PR (SC-001):
  * <ol>
  * <li>{@code MyPrs}: search with rollups;</li>
  * <li>{@code PrChecksPage}: only for PRs with more than 100 checks;</li>
- * <li>{@code BaseAndAttempts}: only when some check fails. It also fetches other people's open
+ * <li>{@code AttemptsAndPeers}: only when some check fails. It also fetches other people's open
  * PRs, but only for repositories where a failing PR of mine has no other PR of mine on the same
- * base to compare with (rule C, research R11).</li>
+ * base to compare with (rule C, research R11);</li>
+ * <li>{@code BaseHistory}: one per base branch of a failing PR (research R4). Together they took
+ * GitHub past its time limit, so each branch is its own request, and a failed one only leaves
+ * the "fails on base" rule out for that branch, with a note.</li>
  * </ol>
  */
 @ApplicationScoped
@@ -63,12 +67,18 @@ public class MyPrsFetcher {
             List<String> repoIds = new ArrayList<>(new LinkedHashSet<>(failing.stream()
                     .filter(pr -> myPeers(pr, prs).isEmpty()).map(PullRequestNode::repoId)
                     .filter(id -> id != null).toList()));
-            JsonNode data = github.execute(Query.BASE_AND_ATTEMPTS,
-                    Map.of("refIds", refIds, "prIds", prIds, "repoIds", repoIds));
-            for (JsonNode ref : data.path("bases")) {
-                if (ref.hasNonNull("id")) {
-                    BaseHistory h = PrJson.baseHistory(ref);
-                    bases.put(h.refId(), h);
+            JsonNode data = github.execute(Query.ATTEMPTS_AND_PEERS, Map.of("prIds", prIds, "repoIds", repoIds));
+            for (String refId : refIds) {
+                try {
+                    JsonNode ref = github.execute(Query.BASE_HISTORY, Map.of("refId", refId)).path("base");
+                    if (ref.hasNonNull("id")) {
+                        BaseHistory h = PrJson.baseHistory(ref);
+                        bases.put(h.refId(), h);
+                    }
+                } catch (GitHubException e) {
+                    PullRequestNode pr = failing.stream().filter(p -> refId.equals(p.baseRefId())).findFirst().orElseThrow();
+                    warnings.add("base branch " + pr.repo() + " " + pr.baseRefName()
+                            + " not checked for \"fails on base\": " + e.getMessage());
                 }
             }
             for (JsonNode pr : data.path("attempts")) {

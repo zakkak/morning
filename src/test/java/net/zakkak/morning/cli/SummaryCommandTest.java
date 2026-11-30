@@ -178,12 +178,13 @@ class SummaryCommandTest {
         seed();
         // my-prs works (001 fixtures); ci-status and review-candidates get 404s from GitHub
         for (String[] stub : List.of(new String[] { "MyPrs", "search.json" }, new String[] { "PrChecksPage", "checks-page.json" },
-                new String[] { "BaseAndAttempts", "base-and-attempts.json" })) {
+                new String[] { "AttemptsAndPeers", "attempts-and-peers.json" })) {
             wiremock.register(post(urlEqualTo("/graphql"))
                     .withRequestBody(matchingJsonPath("$.operationName", equalTo(stub[0])))
                     .willReturn(aResponse().withHeader("Content-Type", "application/json")
                             .withBody(Files.readString(Path.of("src/test/resources/fixtures/my-prs", stub[1])))));
         }
+        BaseHistoryStubs.register(wiremock, Path.of("src/test/resources/fixtures/my-prs"));
         LaunchResult result = launcher.launch("--config", CONFIG, "--no-llm", "--format", "md");
 
         assertEquals(1, result.exitCode(), result.getErrorOutput());
@@ -289,12 +290,13 @@ class SummaryCommandTest {
     @Test
     void allWithoutASummaryStillPrintsTheTotal(QuarkusMainLauncher launcher) throws IOException {
         for (String[] stub : List.of(new String[] { "MyPrs", "search.json" }, new String[] { "PrChecksPage", "checks-page.json" },
-                new String[] { "BaseAndAttempts", "base-and-attempts.json" })) {
+                new String[] { "AttemptsAndPeers", "attempts-and-peers.json" })) {
             wiremock.register(post(urlEqualTo("/graphql"))
                     .withRequestBody(matchingJsonPath("$.operationName", equalTo(stub[0])))
                     .willReturn(aResponse().withHeader("Content-Type", "application/json")
                             .withBody(Files.readString(Path.of("src/test/resources/fixtures/my-prs", stub[1])))));
         }
+        BaseHistoryStubs.register(wiremock, Path.of("src/test/resources/fixtures/my-prs"));
         LaunchResult result = launcher.launch("--config", "src/test/resources/config/summary-none.yaml", "--format", "md");
 
         assertEquals(0, result.exitCode(), result.getErrorOutput());

@@ -177,7 +177,9 @@ section type, missing `repo`, a secret-looking value.
 ### Measurable Outcomes
 
 - **SC-001**: With 50 open PRs or fewer, `morning prs --no-llm` uses at most 3 GitHub API
-  requests in a typical run, plus 1 per PR with more than 100 checks.
+  requests in a typical run, plus 1 per PR with more than 100 checks and 1 per distinct base
+  branch of a PR with a failing check. *(Amended 2026-11-30: base histories are one request per
+  branch, because one request for all of them went past GitHub's time limit; research R4.)*
 - **SC-002**: The output order matches FR-004 for every fixture scenario.
 - **SC-003**: No GitHub token or LLM key value appears in output, logs, or any prompt
   (verified by test).

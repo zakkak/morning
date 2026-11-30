@@ -13,3 +13,6 @@ Hand-written GraphQL responses in the shape recorded from GitHub's live API on 2
 | #7 | `lint` fails, no base counterpart but also fails on my #8 (rule A); a second page adds failing status `ci/page-two` (pending on base) | CI_FAILURE |
 | #8 | `lint` also fails on my #7 (rule A); `deploy` was cancelled (rule B, not a failure) | OTHER |
 | #9 | my only PR in `solo-org/delta`; `e2e` fails on 2 of 3 other people's PRs to `main` (rule C; a `release` PR, #9 itself and #104's pass from 2026-09-01, outside the 14-day window, are ignored; counting it would make a 2–2 tie) | OTHER |
+
+Base-branch histories are one file per branch, `base-history-<refId>.json`, served by
+`BaseHistoryStubs` for that `refId`; other branches (`REF_delta_main`) get `base: null`.
